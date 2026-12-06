@@ -657,4 +657,23 @@ describe('App routing & startup IndexedDB garbage collection', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     select.remove();
   });
+
+  it('resets scroll position to top when navigating from Catalog footer to /docs/quick-start', async () => {
+    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <App />
+      </MemoryRouter>
+    );
+
+    scrollToSpy.mockClear();
+    const footer = screen.getByRole('contentinfo');
+    fireEvent.click(within(footer).getByRole('link', { name: /Quick Start/i }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /Getting Started with/i })
+    ).toBeInTheDocument();
+    expect(scrollToSpy).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'auto' });
+  });
 });

@@ -9,6 +9,11 @@ Version headings use `[MAJOR.MINOR.PATCH]` (with an optional `.a-z` suffix) clas
 - **`PATCH`**: Localized bug fixes, small UI polish, or targeted hardening without new features or breaking changes.
 - **`.a-z` suffix**: Follow-up documentation, audit, or metadata entries under the same release without changing app behavior.
 
+## [2.6.2]
+
+### Fixed
+- **Route Navigation Scroll Reset (`App.tsx`)**: Reset window scroll position to the top (`0, 0`) on route changes without a `#hash`, fixing footer and cross-page links landing scrolled down from the previous page's scroll offset.
+
 ## [2.6.1]
 
 ### Changed

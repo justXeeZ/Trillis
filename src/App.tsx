@@ -54,6 +54,16 @@ function AppShell() {
   const gcRanRef = useRef(false);
 
   useEffect(() => {
+    if (!location.hash && typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      try {
+        window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      } catch {
+        // JSDOM does not implement window.scrollTo
+      }
+    }
+  }, [location.pathname, location.hash]);
+
+  useEffect(() => {
     if (gcRanRef.current) return;
     if (catalogRecovery !== null) return;
     if (location.pathname.startsWith('/editor') || location.pathname.endsWith('/edit')) {
