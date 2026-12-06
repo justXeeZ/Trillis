@@ -219,7 +219,7 @@ describe('CourseItemDrawer', () => {
       'bg-[var(--status-skipped-bg)]',
       'text-[var(--status-skipped-text)]'
     );
-    expect(lessonChip).toHaveTextContent('Ch1 · L1');
+    expect(lessonChip).toHaveTextContent('Ch1 / L1');
     expect(lessonChip.querySelector('svg')).toHaveClass('lucide-ban');
     expect(supChip).toHaveClass(
       'border-[var(--tag-teal-border)]',
@@ -329,7 +329,7 @@ describe('CourseItemDrawer', () => {
     expect(notesTab).toBeInTheDocument();
     fireEvent.click(notesTab);
     expect(screen.getByText('Key Study Notes')).toBeInTheDocument();
-    expect(screen.getByText(`About ${guideCourse.chapters[0].title}`)).toBeInTheDocument();
+    expect(screen.queryByText(`About ${guideCourse.chapters[0].title}`)).not.toBeInTheDocument();
 
     const chapterBreadcrumbBtn = screen.getByRole('button', {
       name: guideCourse.chapters[0].title,
@@ -658,5 +658,33 @@ describe('CourseItemDrawer', () => {
       })
     );
     expect(onSelectItem).toHaveBeenLastCalledWith('demo201-ch2-six-lesson-deep-dive');
+  });
+
+  it('hides keyboard shortcut hints below 768px and keeps drawer header single-line on mobile', () => {
+    render(
+      <CourseItemDrawer
+        course={demoCourse}
+        item={findCourseItem(demoCourse, 'demo201-ch1-l1-course-overview-tree-structure')!}
+        status="todo"
+        statuses={{}}
+        onChangeStatus={vi.fn()}
+        onSelectItem={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+
+    const dialog = screen.getByRole('dialog');
+    const headerRow = dialog.firstElementChild as HTMLElement;
+    expect(headerRow).toHaveClass('flex-nowrap');
+
+    const materialsTab = screen.getByRole('tab', { name: 'Materials' });
+    expect(materialsTab).toHaveClass('px-2', 'text-xs', 'min-[410px]:px-2.5', 'min-[410px]:text-sm');
+
+    const learningBtn = screen.getByRole('button', { name: /^Learning/i });
+    const labelSpan = within(learningBtn).getByText('Learning');
+    expect(labelSpan).toHaveClass('sr-only', 'min-[370px]:not-sr-only');
+
+    const shortcutsHint = screen.getByText(/Shortcuts:/i).closest('p');
+    expect(shortcutsHint).toHaveClass('hidden', 'md:block');
   });
 });

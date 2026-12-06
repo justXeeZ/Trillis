@@ -1,9 +1,10 @@
-import { useRef, useState, type DragEvent } from 'react';
+import { useEffect, useRef, useState, type DragEvent } from 'react';
+import type { AssessmentImportResult } from '@/lib/assessmentExchange';
 import { buildAssessmentExport, parseAssessmentImport } from '@/lib/assessmentExchange';
 import { downloadBlob } from '@/lib/browserDownload';
 import { deriveFileId, slugify } from '@/lib/courseIds';
 import { readBlobAsText } from '@/lib/fileRead';
-import { putFile } from '@/lib/fileStore';
+import { deleteFile, putFile } from '@/lib/fileStore';
 import {
   EXPECTED_EXTENSIONS_BY_KIND,
   MAX_IMPORT_FILE_BYTES,
@@ -59,15 +60,29 @@ export function useMaterialsEditorState({
   const [feedbackByRow, setFeedbackByRow] = useState<Record<string, RowFeedback>>({});
   const [draggingKey, setDraggingKey] = useState<string | null>(null);
   const [builderRowIndex, setBuilderRowIndex] = useState<number | null>(null);
-  const [importOpenByRow, setImportOpenByRow] = useState<Record<string, boolean>>({});
-  const [importTextByRow, setImportTextByRow] = useState<Record<string, string>>({});
-  const [importErrorByRow, setImportErrorByRow] = useState<Record<string, string | null>>({});
   const [pendingModeSwitch, setPendingModeSwitch] = useState<PendingModeSwitch | null>(null);
 
   const resolvedRowKeys =
     rowKeys.length === resources.length
       ? rowKeys
       : resources.map((_, idx) => rowKeys[idx] ?? `row-sync-${idx}`);
+
+  const resourcesRef = useRef(resources);
+  const resolvedRowKeysRef = useRef(resolvedRowKeys);
+  const isMountedRef = useRef(true);
+  const rowOpSeqRef = useRef<Record<string, number>>({});
+
+  useEffect(() => {
+    resourcesRef.current = resources;
+    resolvedRowKeysRef.current = resolvedRowKeys;
+  }, [resources, resolvedRowKeys]);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const getMode = (key: string, res: LessonResource): ResourceMode => {
     if (modes[key]) return modes[key];
@@ -78,6 +93,15 @@ export function useMaterialsEditorState({
 
   const updateRow = (index: number, patch: Partial<LessonResource>) => {
     onChange(resources.map((r, idx) => (idx === index ? { ...r, ...patch } : r)));
+  };
+
+  const updateRowByKey = (key: string, patch: Partial<LessonResource>): boolean => {
+    const liveIdx = resolvedRowKeysRef.current.indexOf(key);
+    if (liveIdx === -1) return false;
+    onChange(
+      resourcesRef.current.map((r, idx) => (idx === liveIdx ? { ...r, ...patch } : r))
+    );
+    return true;
   };
 
   const handleAddMaterial = () => {
@@ -102,19 +126,16 @@ export function useMaterialsEditorState({
       setModes(omitKey);
       setTouchedKinds(omitKey);
       setFeedbackByRow(omitKey);
-      setImportOpenByRow(omitKey);
-      setImportTextByRow(omitKey);
-      setImportErrorByRow(omitKey);
     }
     onChange(resources.filter((_, idx) => idx !== index));
   };
 
   const handleSwapMaterials = (indexA: number, indexB: number) => {
     if (indexA < 0 || indexB < 0 || indexA >= resources.length || indexB >= resources.length || indexA === indexB) return;
-    setRowKeys((prev) => {
+    setRowKeys(() => {
       const next = [...resolvedRowKeys];
       [next[indexA], next[indexB]] = [next[indexB], next[indexA]];
-      return next.length === prev.length ? next : next;
+      return next;
     });
     const nextResources = [...resources];
     [nextResources[indexA], nextResources[indexB]] = [nextResources[indexB], nextResources[indexA]];
@@ -128,8 +149,6 @@ export function useMaterialsEditorState({
       delete next[key];
       return next;
     });
-    setImportOpenByRow((prev) => ({ ...prev, [key]: false }));
-    setImportErrorByRow((prev) => ({ ...prev, [key]: null }));
 
     const current = resources[index];
     if (!current) return;
@@ -170,9 +189,20 @@ export function useMaterialsEditorState({
     const isInteractiveEligible = nextKind === 'exam' || nextKind === 'assignment';
     if (!isInteractiveEligible && getMode(key, current) === 'interactive') {
       setModes((prev) => ({ ...prev, [key]: 'link' }));
-      setImportOpenByRow((prev) => ({ ...prev, [key]: false }));
-      setImportErrorByRow((prev) => ({ ...prev, [key]: null }));
       updateRow(index, { kind: nextKind, assessment: undefined, url: current.url ?? '' });
+    } else if (isInteractiveEligible && current.assessment) {
+      const nextAssessment =
+        nextKind === 'exam'
+          ? {
+              ...current.assessment,
+              mode: nextKind,
+              questions: current.assessment.questions.map(({ hint: _hint, ...rest }) => rest),
+            }
+          : { ...current.assessment, mode: nextKind };
+      updateRow(index, {
+        kind: nextKind,
+        assessment: nextAssessment,
+      });
     } else {
       updateRow(index, { kind: nextKind });
     }
@@ -188,9 +218,66 @@ export function useMaterialsEditorState({
     }
   };
 
-  const processFileUpload = async (index: number, key: string, file: File) => {
-    const current = resources[index];
+  const applyImportedAssessment = (
+    key: string,
+    result: Extract<AssessmentImportResult, { ok: true }>
+  ) => {
+    const liveIdx = resolvedRowKeysRef.current.indexOf(key);
+    const current = liveIdx >= 0 ? resourcesRef.current[liveIdx] : undefined;
     if (!current) return;
+    const nextKind: ResourceKind = result.kind ?? result.assessment.mode;
+    const defaultTitle =
+      result.assessment.mode === 'exam' ? 'Interactive Exam' : 'Interactive Assignment';
+    const nextTitle = current.title.trim() || result.title?.trim() || defaultTitle;
+    const applied = updateRowByKey(key, {
+      title: nextTitle,
+      kind: nextKind,
+      url: undefined,
+      file: undefined,
+      assessment: result.assessment,
+    });
+    if (!applied) return;
+    setModes((prev) => ({ ...prev, [key]: 'interactive' }));
+    setTouchedKinds((prev) => ({ ...prev, [key]: true }));
+    setFeedbackByRow((prev) => ({
+      ...prev,
+      [key]: result.warnings.length > 0 ? { warning: result.warnings.join(' ') } : {},
+    }));
+  };
+
+  const isRowOpStale = (key: string, seq: number): boolean =>
+    !isMountedRef.current ||
+    rowOpSeqRef.current[key] !== seq ||
+    resolvedRowKeysRef.current.indexOf(key) === -1;
+
+  const processFileUpload = async (index: number, key: string, file: File) => {
+    const initial = resources[index];
+    if (!initial) return;
+    const seq = (rowOpSeqRef.current[key] ?? 0) + 1;
+    rowOpSeqRef.current[key] = seq;
+
+    const ext = extractExtension(file.name);
+    const looksLikeJson = ext === '.json' || file.type.toLowerCase().includes('json');
+    if (looksLikeJson && file.size > 0 && file.size <= MAX_IMPORT_FILE_BYTES) {
+      try {
+        const content = await readBlobAsText(file);
+        if (isRowOpStale(key, seq)) return;
+        const imported = await parseAssessmentImport(content, courseCode);
+        if (isRowOpStale(key, seq)) return;
+        if (imported.ok) {
+          applyImportedAssessment(key, imported);
+          return;
+        }
+      } catch {
+        if (isRowOpStale(key, seq)) return;
+        // Fall through to standard file upload handling for non-assessment or unreadable JSONs
+      }
+    }
+
+    const liveIdx = resolvedRowKeysRef.current.indexOf(key);
+    const current = liveIdx >= 0 ? resourcesRef.current[liveIdx] : undefined;
+    if (!current) return;
+
     const kindWasTouched = Boolean(touchedKinds[key]);
     const validation = validateMaterialFile(file, current.kind);
     if (!validation.ok) {
@@ -203,21 +290,38 @@ export function useMaterialsEditorState({
     try {
       await putFile(fileId, file, file.name, mimeType);
     } catch (err) {
+      if (isRowOpStale(key, seq)) return;
       const msg = err instanceof Error ? err.message : 'Failed to store uploaded file in IndexedDB.';
       setFeedbackByRow((prev) => ({ ...prev, [key]: { error: msg } }));
       return;
     }
 
-    const nextKind = kindWasTouched ? current.kind : validation.suggestedKind;
-    const nextTitle = current.title.trim() ? current.title : file.name;
-    setModes((prev) => ({ ...prev, [key]: 'upload' }));
-    updateRow(index, {
+    if (isRowOpStale(key, seq)) {
+      void deleteFile(fileId);
+      return;
+    }
+
+    const latestIdx = resolvedRowKeysRef.current.indexOf(key);
+    const latest = latestIdx >= 0 ? resourcesRef.current[latestIdx] : undefined;
+    if (!latest) {
+      void deleteFile(fileId);
+      return;
+    }
+
+    const nextKind = kindWasTouched ? latest.kind : validation.suggestedKind;
+    const nextTitle = latest.title.trim() ? latest.title : file.name;
+    const updated = updateRowByKey(key, {
       title: nextTitle,
       kind: nextKind,
       url: undefined,
       assessment: undefined,
       file: { id: fileId, name: file.name, mimeType, sizeBytes: file.size },
     });
+    if (!updated) {
+      void deleteFile(fileId);
+      return;
+    }
+    setModes((prev) => ({ ...prev, [key]: 'upload' }));
 
     if (!kindWasTouched) {
       setFeedbackByRow((prev) => ({ ...prev, [key]: { autoSuggested: true, suggestedKind: validation.suggestedKind } }));
@@ -237,51 +341,49 @@ export function useMaterialsEditorState({
     if (droppedFile) void processFileUpload(index, key, droppedFile);
   };
 
-  const handleImportFileChange = async (key: string, file: File | undefined) => {
-    if (!file) return;
-    setImportErrorByRow((prev) => ({ ...prev, [key]: null }));
-    if (file.size > MAX_IMPORT_FILE_BYTES) {
-      setImportErrorByRow((prev) => ({ ...prev, [key]: 'Assessment JSON file exceeds the 50 MB import size limit.' }));
-      return;
-    }
-    try {
-      const content = await readBlobAsText(file);
-      setImportTextByRow((prev) => ({ ...prev, [key]: content }));
-    } catch {
-      setImportErrorByRow((prev) => ({ ...prev, [key]: 'Could not read the selected assessment JSON file.' }));
-    }
-  };
-
-  const handleApplyAssessmentImport = async (index: number, key: string) => {
+  const handleImportFileChange = async (index: number, key: string, file: File | undefined) => {
     const current = resources[index];
-    if (!current) return;
-    const rawText = importTextByRow[key] ?? '';
-    if (!rawText.trim()) {
-      setImportErrorByRow((prev) => ({ ...prev, [key]: 'Paste or upload assessment JSON first.' }));
+    if (!current || !file) return;
+    const seq = (rowOpSeqRef.current[key] ?? 0) + 1;
+    rowOpSeqRef.current[key] = seq;
+    setFeedbackByRow((prev) => ({ ...prev, [key]: {} }));
+    if (file.size > MAX_IMPORT_FILE_BYTES) {
+      setFeedbackByRow((prev) => ({
+        ...prev,
+        [key]: { error: 'Assessment JSON file exceeds the 50 MB import size limit.' },
+      }));
       return;
     }
+    let content: string;
+    try {
+      content = await readBlobAsText(file);
+    } catch {
+      if (isRowOpStale(key, seq)) return;
+      setFeedbackByRow((prev) => ({
+        ...prev,
+        [key]: { error: 'Could not read the selected assessment JSON file.' },
+      }));
+      return;
+    }
+    if (isRowOpStale(key, seq)) return;
     let result;
     try {
-      result = await parseAssessmentImport(rawText, courseCode);
+      result = await parseAssessmentImport(content, courseCode);
     } catch {
-      setImportErrorByRow((prev) => ({ ...prev, [key]: 'Failed to import assessment data. Please check browser storage availability.' }));
+      if (isRowOpStale(key, seq)) return;
+      setFeedbackByRow((prev) => ({
+        ...prev,
+        [key]: { error: 'Failed to import assessment data. Please check browser storage availability.' },
+      }));
       return;
     }
+    if (isRowOpStale(key, seq)) return;
     if (!result.ok) {
-      setImportErrorByRow((prev) => ({ ...prev, [key]: result.error }));
+      setFeedbackByRow((prev) => ({ ...prev, [key]: { error: result.error } }));
       return;
     }
 
-    const nextKind: ResourceKind = result.kind ?? result.assessment.mode;
-    const defaultTitle = result.assessment.mode === 'exam' ? 'Interactive Exam' : 'Interactive Assignment';
-    const nextTitle = current.title.trim() || result.title?.trim() || defaultTitle;
-    setModes((prev) => ({ ...prev, [key]: 'interactive' }));
-    setTouchedKinds((prev) => ({ ...prev, [key]: true }));
-    updateRow(index, { title: nextTitle, kind: nextKind, url: undefined, file: undefined, assessment: result.assessment });
-    setImportOpenByRow((prev) => ({ ...prev, [key]: false }));
-    setImportTextByRow((prev) => ({ ...prev, [key]: '' }));
-    setImportErrorByRow((prev) => ({ ...prev, [key]: null }));
-    setFeedbackByRow((prev) => ({ ...prev, [key]: result.warnings.length > 0 ? { warning: result.warnings.join(' ') } : {} }));
+    applyImportedAssessment(key, result);
   };
 
   const handleExportAssessment = async (index: number, key: string) => {
@@ -326,10 +428,10 @@ export function useMaterialsEditorState({
 
   return {
     resolvedRowKeys, feedbackByRow, draggingKey, setDraggingKey, builderRowIndex, setBuilderRowIndex,
-    importOpenByRow, importTextByRow, importErrorByRow, pendingModeSwitch, getMode,
+    pendingModeSwitch, getMode,
     handleAddMaterial, handleRemoveMaterial, updateRow, handleSwapMaterials,
     handleSwitchMode, handleKindChange, processFileUpload, handleDrop,
-    handleImportFileChange, handleApplyAssessmentImport, handleExportAssessment,
+    handleImportFileChange, handleExportAssessment,
     handleRemoveFile: (index: number, key: string) => {
       updateRow(index, { file: undefined });
       setFeedbackByRow((prev) => {
@@ -342,15 +444,6 @@ export function useMaterialsEditorState({
       setTouchedKinds((prev) => ({ ...prev, [key]: true }));
       updateRow(index, { kind: nextKind });
       setFeedbackByRow((prev) => ({ ...prev, [key]: {} }));
-    },
-    handleToggleImportOpen: (key: string) => {
-      setImportOpenByRow((prev) => ({ ...prev, [key]: !prev[key] }));
-      setImportErrorByRow((prev) => ({ ...prev, [key]: null }));
-    },
-    handleCloseImport: (key: string) => setImportOpenByRow((prev) => ({ ...prev, [key]: false })),
-    handleImportTextChange: (key: string, value: string) => {
-      setImportTextByRow((prev) => ({ ...prev, [key]: value }));
-      setImportErrorByRow((prev) => ({ ...prev, [key]: null }));
     },
     handleBuilderSave,
     confirmPendingModeSwitch: () => {

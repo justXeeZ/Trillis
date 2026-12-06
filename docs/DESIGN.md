@@ -1,100 +1,207 @@
 # Design System & UI Rules
 
-For the complete list of shared components, hooks, utilities, and CSS/JS tokens, see [`COMPONENTS.md`](./COMPONENTS.md). For schema invariants and non-goals, see [`DATA_MODEL.md`](./DATA_MODEL.md).
+Central design principles, visual scales, and reusable component blueprints. For the complete inventory of shared components, hooks, and utilities, see [`COMPONENTS.md`](./COMPONENTS.md). For schema invariants and persistence keys, see [`DATA_MODEL.md`](./DATA_MODEL.md).
 
-## 1. Palette Intent & Theme Sources
-- **Reuse pre-existing tokens first:** Always build with the **88** semantic CSS variable pairs in `src/index.css` and `ROADMAP_COLORS` / `DARK_ROADMAP_SVG_COLORS` / `RESOURCE_BADGE_STYLES` in `src/lib/theme.ts` instead of hardcoding `slate-*`, `dark:bg-[#...]`, or one-off hex colors. Keep inline `style={{}}` restricted strictly to dynamic runtime geometry/CSS variables (pan/zoom transforms, filter opacity, progress widths, popover clamping, image zoom widths, and editor sticky CSS variables).
+---
+
+## 1. Palette, Surfaces & Theme Sources
+
+- **Token-first rule:** Build with the **89** semantic CSS variable pairs in `src/index.css` and the palettes in `src/lib/theme.ts` (`ROADMAP_COLORS`, `DARK_ROADMAP_SVG_COLORS`, `RESOURCE_BADGE_STYLES`). Never hardcode `slate-*`, `dark:bg-[#...]`, or one-off hex colors. Restrict inline `style={{}}` strictly to dynamic runtime geometry or CSS variables (pan/zoom transforms, filter opacity, progress widths, popover clamping, image zoom widths, and measured sticky offsets).
 - **Sources of truth (inspect code; do not duplicate literals in docs):**
-  - Surface/border/text CSS variables, `.dark` overrides, `.roadmap-svg` rules, `.link-dotted`, `.dark .katex` rules, and global `--scrollbar-*` custom scrollbar rules: `src/index.css`
-  - Pre-paint `.dark` FOUC guard and body base classes: `index.html`
+  - Semantic CSS variables, `.dark` overrides, `.dashed-box`, `.recommended-group-box`, `.link-dotted`, `.editor-entry-*`, `.roadmap-svg`, `.font-roadmap`, `prefers-reduced-motion`, and global `--scrollbar-*` rules: `src/index.css`
+  - Pre-paint `.dark` FOUC guard and `<body>` base classes: `index.html`
   - Theme mode store (`'light' | 'dark' | 'system'`): `src/store/useThemeStore.ts` & `src/store/ThemeProvider.tsx`
-  - SVG palette (`ROADMAP_COLORS`, `DARK_ROADMAP_SVG_COLORS`) and material kind badge classes (`RESOURCE_BADGE_STYLES`): `src/lib/theme.ts`
-  - SVG tree geometry and label-wrapping constants: `src/lib/layoutTree.ts`
-- **4-tier neutral surface hierarchy (Light & Dark):**
-  - **Canvas (`--surface-canvas`):** Page background (`<main>` and `<body>`). Note: keep `index.html` `<body>` pre-CSS classes (`bg-[#efede8]` / `dark:bg-[#0b0f17]`) synced with `--surface-canvas` and `--text-primary` in both modes.
-  - **Surface-1 (`--surface-1`):** Primary cards, `CourseHeader`, `ProgressStrip`, `EditorStickyBar`, drawers (`DrawerShell`), and modal dialogs (`ModalShell`). `ProgressStrip` stays neutral Surface-1 in Dark mode—never a warm/reddish warning tint.
-  - **Surface-2 / Elevated headers (`--surface-2`, `--surface-chapter-header`, `--surface-editor-header`):** `ChecklistSpineCard` / `ChecklistView` chapter and spine-supplement headers use `--surface-chapter-header`, `EditorCardHeader` (across `ChapterEditorCard`, `LessonEditorCard`, `SupplementEditorCard`) uses `--surface-editor-header`, and secondary chips/bars use `--surface-2`.
-  - **Inset controls (`--surface-inset`):** Form inputs (`fieldInputClass` in `FormField`/editor/modals), filter pill containers, file dropzones, and `CodeBlock` / code previews (`--syntax-*` token pairs) use `--surface-inset` with `--border-strong` / `--border-subtle` so controls never blend into Surface-1 in Dark mode. Global custom scrollbars (`--scrollbar-track`, `--scrollbar-thumb`, `--scrollbar-thumb-hover`, `--scrollbar-thumb-active`, paired with `color-scheme: light` / `dark`) keep scrollable containers cohesive across Chromium/WebKit and Firefox.
-- **Persistent sticky dark `Navbar` exception:** `src/components/Navbar.tsx` stays sticky at the top (`sticky top-0 z-40`) and dark (`bg-slate-900 text-white`) in **both** Light and Dark modes, with a Violet-Purple (`from-violet-600 to-purple-600`) `+ New Course` CTA and `text-violet-400` Bookmark icon; all other routes, drawers, and modals support both Light and Dark themes.
-- **Semantic accents:**
-  - **Violet-Purple (`--cta-bg`, `--accent-purple`, `--recommended-*`):** Primary CTAs, bookmarks, `CourseCard` progress bars (`1%–99%`), and Recommended containers (`1.5px dashed var(--recommended-border)` + `--recommended-bg` + purple star header in `RecommendedGroupBox`).
-  - **Amber (`--tag-amber-*`, `--accent-amber`):** Chapter tags, chapter drawer accents & `<100%` progress bar, and `.editor-entry-amber` focus borders.
-  - **Burnt Peach (`--tag-peach-*`, `--accent-peach`):** Sub-lesson tags, lesson drawer accents, and `.editor-entry-peach` focus borders.
-  - **Teal (`--tag-teal-*`, `--accent-teal`):** Supplement tags, supplement drawer accents, and `.editor-entry-teal` focus borders.
-  - **Semantic Status:** Green `Done` / `Passed` / `100%` (`--status-done-*`, `--accent-done`), Purple `Learning` (`--status-learning-*`), Slate `Skipped` (`--status-skipped-*`), Orange `Warning` / `Flag` / `1%–99%` ProgressStrip badge (`--status-warning-*`), Blue `Info` (`--status-info-*`), and Red `Danger` / `Not Passed` (`--status-danger-*`, `--danger-solid-*`).
-- **Light/Dark rules:** Tailwind CSS v4 `@custom-variant dark (&:where(.dark, .dark *));` in `src/index.css` plus the synchronous `index.html` script reading `THEME_STORAGE_KEY` (`college_course_trees_theme`) prevent FOUC across `'light' | 'dark' | 'system'`.
+  - SVG palette & resource badge styles: `src/lib/theme.ts`
+  - SVG tree geometry & label wrapping: `src/lib/layoutTree.ts`
 
-## 2. Anti-Drift Scales (Spacing, Typography, Shape, Depth & States)
+### 4-Tier Neutral Surface Hierarchy (Light & Dark)
+| Tier | Token(s) | Used For |
+|---|---|---|
+| **Canvas** | `--surface-canvas` | Page background (`<body>` and `<main>`). Keep `index.html` `<body>` pre-CSS classes synced with `--surface-canvas` and `--text-primary` in both modes. |
+| **Surface-1** | `--surface-1` | Primary cards, `CourseHeader`, `ProgressStrip`, `EditorStickyBar`, modals (`ModalShell`), drawers (`DrawerShell`), and `.roadmap-canvas-frame`. |
+| **Surface-2 / Elevated Headers** | `--surface-2`, `--surface-chapter-header`, `--surface-editor-header` | Checklist spine headers (`--surface-chapter-header`), editor card headers (`--surface-editor-header`), nested toolbars (`MediaControlBar`), close buttons, and secondary chips. |
+| **Inset Controls** | `--surface-inset` | Form inputs (`fieldInputClass`), filter pill trays, upload dropzones, and `CodeBlock` / syntax-highlighted previews (`--syntax-*`), paired with `--border-strong` or `--border-subtle`. |
 
-### Typography Scale & Math/Icon Rules
-- **Font families:** System sans-serif body stack (`src/index.css`); `.font-roadmap` (`Balsamiq Sans` via `@fontsource/balsamiq-sans`, no external Google Fonts) for SVG tree labels and checklist/drawer roadmap titles; `font-mono` for course codes, slugs, derived IDs, position tags (`Ch1`, `Ch1 / L3`, `Ch1 · L3`, `S1`), percentages, file sizes, `<kbd>` shortcuts, and JSON blocks.
+- **Global chrome exceptions & scrollbars:**
+  - `Navbar` (`src/components/Navbar.tsx`) stays sticky (`sticky top-0 z-40`) and dark (`bg-slate-900 text-white`) in **both** Light and Dark modes, with a Violet-Purple (`from-violet-600 to-purple-600`) `+ New Course` CTA and `text-violet-400` `Bookmark` icon. All other surfaces support both themes.
+  - Global custom scrollbars (`--scrollbar-*` + `color-scheme: light` / `dark` in `src/index.css`) keep scrollable containers cohesive across Chromium/WebKit and Firefox.
+
+### Semantic Accents
+- **Violet-Purple (`--cta-bg`, `--accent-purple`, `--accent-purple-soft-bg`, `--recommended-*`):** Primary CTAs, bookmarks, `CourseCard` active progress bars (`1%–99%`), utility dialog icon badges, and Recommended containers.
+- **Amber (`--tag-amber-*`, `--accent-amber`, `.editor-entry-amber`):** Chapters (tags, drawers, `<100%` progress, editor focus).
+- **Burnt Peach (`--tag-peach-*`, `--accent-peach`, `.editor-entry-peach`):** Sub-lessons (tags, drawers, editor focus).
+- **Teal (`--tag-teal-*`, `--accent-teal`, `.editor-entry-teal`):** Supplements (tags, drawers, editor focus).
+- **Status Tokens:** Green `Done` / `Passed` / `100%` (`--status-done-*`, `--accent-done`), Purple `Learning` (`--status-learning-*`), Slate `Skipped` (`--status-skipped-*`), Orange `Warning` / `Flag` / `1%–99%` `ProgressStrip` badge (`--status-warning-*`), Blue `Info` (`--status-info-*`), and Red `Danger` / `Not Passed` (`--status-danger-*`, `--danger-solid-*`).
+
+---
+
+## 2. Visual Scales & Interaction States
+
+### Typography & Math
+- **Font families:** System sans-serif body stack (`src/index.css`); `.font-roadmap` (`Balsamiq Sans` bundled via `@fontsource/balsamiq-sans`, no external Google Fonts) for SVG tree labels and checklist/drawer roadmap titles; `font-mono` for course codes, slugs, IDs, position tags, percentages, file sizes, `<kbd>` keycaps, and code/JSON blocks.
 - **Type scale:**
-  - `text-[11px]` (uppercase `tracking-wider` micro-labels, `<kbd>` keycaps, position/status tags, inline error messages — keep `>= 11px`; reserve `text-[10px]` only for tight option/prerequisite keycaps).
-  - `text-xs` (`12px`, form inputs/labels, secondary metadata, dense toolbar actions).
-  - `text-sm` (`14px`, standard body copy, tabs, drawer/checklist rows).
-  - `text-base` (`16px`) / `text-lg` (`18px`, card/drawer section headings).
-  - `text-xl`–`text-3xl` (page titles) and `text-3xl sm:text-5xl` (`CatalogPage` hero `h1`).
-- **Math & Icons:** Render inline (`$...$`, `\(...\)`) and display (`$$...$$`, `\[...\]`) LaTeX everywhere exam/assignment questions, choices, hints, or explanations appear using `RichMathText` (including `AssessmentReviewPhase` and `AssessmentSettingsBar` preview). Use `lucide-react` exclusively (`Info` / `Layers` for supplements rather than `Sparkles`).
+  - `text-[11px]`: Uppercase `tracking-wider` micro-labels, `<kbd>` keycaps, position/status tags, form hints, and inline `role="alert"` errors (keep `>= 11px`; reserve `text-[10px]` only for tight option/prerequisite keycaps).
+  - `text-xs` (`12px`): Form labels, compact inputs (`xs`), secondary metadata, dense toolbar actions.
+  - `text-sm` (`14px`): Standard body copy, standard inputs (`sm`), tabs, drawer/checklist rows.
+  - `text-base` (`16px`) / `text-lg` (`18px`): Dialog titles (`DialogHeader`), card/drawer section headings.
+  - `text-xl`–`text-3xl`: Page titles (`text-3xl sm:text-5xl` for `CatalogPage` hero `h1`).
+- **Math rendering:** Render inline (`$...$`, `\(...\)`) and display (`$$...$$`, `\[...\]`) LaTeX everywhere assessment prompts, choices, hints, explanations, or previews appear using `RichMathText` (`trust: false`, lazy-loaded KaTeX CSS).
 
-### Spacing, Radius, Shadow & Z-Index Scales
-- **Spacing:** Use standard Tailwind 4px grid (`gap-1.5`/`2`/`3`/`4`, `px-3`/`4`/`6`, `py-1.5`/`2`/`3`, section stacks `space-y-5`/`6`/`8`). On `< sm` viewports where `TOUCH_TARGET_44_CLASS` expands `::after` hit boxes, widen adjacent toolbar gaps (`max-sm:gap-4` on `MaterialViewerModal` header actions); for tight reorder/header button rows (`ReorderButtons`, `EditorCardHeader`, `CustomFieldsEditor`, `MaterialRow`, `QuestionListSidebar`, and `CourseHeader` extra actions), use `TOUCH_TARGET_COMPACT_CLASS` (`-inset-x-0.5` × `44px`) with `max-sm:gap-1.5` so controls stay compact without overlapping adjacent hit areas.
-- **Border Radii:** `rounded-sm` (`ResourceBadge`, `ResourceKindSelect`), `rounded` (`4px`, position tags, inline badges, `<kbd>`, `DangerButton`), `rounded-md` (`6px`, inputs, `Button`, segmented controls), `rounded-lg` (`8px`, cards, `ModalShell`, `ConfirmDialog`, collapsible sections), `rounded-xl` (`12px`, `.roadmap-canvas-frame`, `AssessmentBuilderModal`, `AssessmentRunnerModal`, `MaterialViewerModal`, `DataFormatsPage` sections), `rounded-full` (pill CTAs, filter/score badges, status circles).
-- **Shadows:** `shadow-xs` (surface cards & checklist containers), `shadow-lg` (`QuickStatusPill`, `EditorStickyBar` menu, `ErrorBoundary`, `ModalLoadingFallback`), `shadow-2xl` (`ModalShell` modals and `DrawerShell`).
+### Spacing, Radii, Shadows & Z-Index
+- **Spacing:** Standard Tailwind 4px grid (`gap-1.5`/`2`/`3`/`4`, `px-3`/`4`/`6`, `py-1.5`/`2`/`3`, section stacks `space-y-5`/`6`/`8`). Where `TOUCH_TARGET_44_CLASS` expands `< sm` hit boxes, widen adjacent toolbar gaps (`max-sm:gap-4`); for dense reorder/header rows, use `TOUCH_TARGET_COMPACT_CLASS` with `max-sm:gap-1.5`.
+- **Border Radii:**
+  - `rounded-sm`: `ResourceBadge`, `ResourceKindSelect`.
+  - `rounded` (`4px`): Position/status tags, inline badges, `<kbd>`, `DangerButton`, `xs` inputs, filter pills.
+  - `rounded-md` (`6px`): `Button`, `sm` inputs, segmented controls, active TOC indicators.
+  - `rounded-lg` (`8px`): Surface cards, compact `ModalShell` dialogs, `EmptyState`, collapsible sections, `MediaControlBar`.
+  - `rounded-xl` (`12px`): `.roadmap-canvas-frame`, full-height workspace modals, documentation sections.
+  - `rounded-full`: Circular `DialogHeader` icon badges, pill CTAs, score badges, status circles.
+- **Shadows:** `shadow-xs` (surface cards & checklist containers), `shadow-lg` (floating menus/popovers, `QuickStatusPill`, `ErrorBoundary`, `ModalLoadingFallback`), `shadow-2xl` (`ModalShell` and `DrawerShell`).
 - **Z-Index Layers:**
-  - `z-[5]`: Lesson-nested `SupplementEditorCard` sticky header (`SupplementEditorCard.tsx`).
+  - `z-[5]`: Lesson-nested `SupplementEditorCard` sticky header.
   - `z-10`: `LessonEditorCard` & chapter-nested `SupplementEditorCard` sticky headers; `CourseCard` top action row.
   - `z-20`: `ChapterEditorCard` & spine `SupplementEditorCard` sticky headers.
-  - `z-30`: `EditorStickyBar` (`sticky top-16 z-30`).
+  - `z-30`: Page-level sticky bars (`EditorStickyBar`, mobile `DataFormatsPage` section bar).
   - `z-40`: Global sticky `Navbar`, `EditorStickyBar` `+ Add` dropdown, and `DrawerShell` backdrop.
-  - `z-[45]`: `DrawerShell` slide-over panel (sits cleanly above `Navbar` `z-40` and below `z-50` modals).
-  - `z-50`: `ModalShell` / `ModalLoadingFallback` overlays (`--backdrop-modal`), `QuickStatusPill`, and `Skip to main content` focus link.
+  - `z-[45]`: `DrawerShell` slide-over panel (above `Navbar`, below modals).
+  - `z-50`: `ModalShell` / `ModalLoadingFallback`, `QuickStatusPill`, and `Skip to main content` link.
 
-### Interactive State Matrix & Touch Targets
+### Interactive State Matrix
 | State | Required Treatment |
 |---|---|
-| **Default** | Semantic `--surface-*` / `--text-*` / `--border-*` meeting WCAG 2.1 AA contrast in both Light and Dark modes. |
-| **Hover** | Subtle `--surface-hover` for neutral controls; `--cta-bg-hover` / `--solid-bg-hover` / `--danger-solid-bg` + `--danger-solid-text` for action/delete controls; `ghostIconButtonClass` icon-only color shifts without hover backgrounds (`CourseCard`); `.link-dotted` dotted underlines on hover (`a.link-dotted` adds `cursor: pointer`, while `<button>` triggers like `CatalogPage` `"Backup & Restore Progress"` keep default cursor; `CourseItemDrawer` custom link fields use `cursor-pointer` + URL-only dotted hover underline); `--svg-*-hover` (`--svg-supplement-hover` darkened to match chapter/lesson transitions) for SVG nodes. |
-| **Focus-visible** | Visible keyboard focus ring via `--border-focus` (or scoped `--accent-amber`/`peach`/`teal` inside `.editor-entry-*`); `.link-dotted` also reveals dotted underlines on `:focus-visible`; `ModalShell` / `DrawerShell` pass `initialFocusRef` so top-right `X` close buttons do not flash an unintended ring on mouse open. |
-| **Disabled** | `disabled:opacity-35` / `disabled:opacity-40` / `disabled:opacity-50` + `disabled:cursor-not-allowed`. |
-| **Active / Selected** | Underline (`border-[var(--accent-purple)]`) for page tabs; `--solid-bg` + `--solid-text` for segmented pills; `.node-highlighted` (`--svg-edge-color`) on SVG nodes. |
-| **Touch hit targets** | Keep mobile (`< sm`) interactive icon buttons and compact controls at `>= 44px` vertical hit height without breaking desktop density: use `TOUCH_TARGET_44_CLASS` (`44×44px` `::after`) for standalone controls and `TOUCH_TARGET_COMPACT_CLASS` (`-inset-x-0.5` × `44px`) for tightly spaced reorder/header action rows. |
+| **Default** | Semantic `--surface-*` / `--text-*` / `--border-*` meeting WCAG 2.1 AA contrast (`>= 4.5:1` text, `>= 3:1` UI) in Light and Dark modes. |
+| **Hover** | Neutral controls use `--surface-hover`; primary/solid/danger actions use `--cta-bg-hover` / `--solid-bg-hover` / `--danger-solid-bg` + `--danger-solid-text`; icon-only card actions (`ghostIconButtonClass`) shift icon color without hover backgrounds; links use `.link-dotted` dotted underlines (`a.link-dotted` gets `cursor: pointer`, while `<button>` triggers that open modals keep default cursor); SVG nodes use `--svg-*-hover`. |
+| **Focus-visible** | `focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)]` (or scoped `--accent-amber`/`peach`/`teal` inside `.editor-entry-*`). `.link-dotted` reveals its dotted underline on `:focus-visible`. `ModalShell` and `DrawerShell` focus the dialog container via `initialFocusRef` so close buttons do not flash a focus ring on mouse open. |
+| **Disabled** | `disabled:cursor-not-allowed` with `disabled:opacity-50` (`Button`, inputs) or `disabled:opacity-35` (`DangerButton`). |
+| **Active / Selected** | Bottom underline (`border-[var(--accent-purple)]`) for page tabs; `--solid-bg` + `--solid-text` for segmented/filter pills; `.node-highlighted` (`--svg-edge-color`) on SVG nodes. |
+| **Touch targets (`< sm`)** | Maintain `>= 44px` vertical hit height without bloating desktop density: `TOUCH_TARGET_44_CLASS` (`44×44px` `::after`) for standalone icon/compact controls; `TOUCH_TARGET_COMPACT_CLASS` (`-inset-x-0.5 × 44px`) for tightly spaced action/reorder rows. |
 
-## 3. Layout & View Behavior Rules
-- **Page shell (`src/App.tsx`):** Persistent sticky top `Navbar` (`h-16`) above `<main className="min-h-[calc(100vh-64px)] ...">` (`bg-[var(--surface-canvas)] text-[var(--text-primary)]`). Unmatched routes (`*`) render `NotFoundPage` (`CourseNotFoundView`).
-- **Container widths per layout type:**
-  - `max-w-5xl`: Standard pages and study views (`Navbar`, `CatalogPage`, `CourseHeader`, `CoursePage` including `ProgressStrip`, `CourseTreeCanvas`, `ChecklistView`, `CourseEditorPage`, `EditorStickyBar`).
-  - `max-w-6xl`: Multi-column documentation layout (`DataFormatsPage`, with a `sticky top-16 z-30 lg:hidden` current-section breadcrumb bar on mobile/tablet, desktop sticky TOC at `sticky top-20` inside a stretched flex sidebar with a neutral `rounded-md` sliding active indicator, and `scroll-mt-28 lg:scroll-mt-20` on sections).
-- **Responsive `CourseHeader` & `Navbar`:** Keep `Bookmark` separate in `CourseHeader` and keep the top header row `flex-nowrap`. On `sm:`+, action buttons expand labels on hover/focus (`duration-300 ease-out`); on `< sm`, collapse extra actions behind `ChevronLeft` at uniform `h-8 min-w-8 px-2!` widths (`32px`, matching `ChevronLeft` and `Bookmark`) using `touchTargetCompact` in a single-line tray (`justify-end gap-0.5 max-w-48 overflow-x-clip`) that expands to the left of `ChevronLeft` without scrollbars or wrapping. In `Navbar`, hide the `"Bookmarked"` label below `sm:` (keeping icon + count badge) and compact gaps so right-side controls never collide at `375px`.
-- **Sticky editor stack (below `h-16` `Navbar`):** `EditorStickyBar` (`sticky top-16 z-30`, showing breadcrumbs such as `Ch1 › Ch1 / L1` or `S1 › S1 / S1`, `+ Add` menu with `Add Chapter` / `Add Supplement`, `Collapse all`, `Save`, and validation alert) → `ChapterEditorCard` / spine `SupplementEditorCard` (`--editor-chapter-sticky-top`, `z-20`) → `LessonEditorCard` / chapter supplement (`--editor-lesson-sticky-top`, `z-10`) → lesson supplement (`--editor-lesson-supplement-sticky-top`, `z-[5]`), measured dynamically via `useMeasuredHeight` (`ResizeObserver`) and matched with CSS-var `scroll-mt-*` offsets for Live Tree Preview jumps.
-- **Tree canvas (`CourseTreeCanvas.tsx`):** Center at `100%` zoom on desktop and fit-to-width on `< sm` initial mount, supporting smooth zoom up to `250%`, pinch-to-zoom, and clamped 2D panning. Dim (`opacity: 0.3`) non-matching nodes (including multi-lesson chapters with zero matching sub-lessons or supplements, and non-trackable supplements when filtering by status), hide `'todo'` corner badges on leaf nodes, and style all-skipped `0/0` chapter/spine-supplement pills via `renderContainerProgressBadge` (`statusSkippedFill`).
-- **Checklist (`ChecklistView.tsx` + `ChecklistSpineCard.tsx`):** Render interactive status toggles directly on leaf chapter / leaf spine-supplement headers; strike through parent titles when all required children are done; dim non-matching items under active filters.
-- **Course Item Drawer (`CourseItemDrawer.tsx` + `DrawerShell.tsx` + `RecommendedPrerequisites.tsx`):**
-  - Standardize on `Materials` and `Notes` tabs across chapters, sub-lessons, and supplements; use `Overview` when a multi-lesson chapter or spine parent supplement has zero `resources` (hiding empty parent materials; keeping empty states on leaf items).
-  - Hide the `Notes` tab whenever `notes` is empty; allow inline `done` checkmark toggles in `DrawerChildList` without navigating; display `weekRange` unconditionally when present; render `customFields` borderlessly below the summary (with `ConfirmDialog` `variant="external"` before opening custom links).
-  - Style neutral `RecommendedPrerequisites` chips with subtle target-kind accent tints (`--tag-*-bg/45` + `--tag-*-border`) and compact `ChX` / `ChX · LY` position tags.
-- **Modals & Drawers:** Use `ModalShell` (`--backdrop-modal`) / `DrawerShell` (`--backdrop-drawer`, `h-dvh`), `ModalLoadingFallback` for lazy-loaded modals, `DialogHeader` (circular `h-9 w-9 rounded-full` semantic icon badge: `--accent-purple-*` for utility dialogs `ExportCourseDialog` / `ImportCourseDialog` / `ProgressBackupDialog`, `--status-warning-*` for `UnsavedChangesDialog` / external `ConfirmDialog`, `--status-danger-*` for destructive `ConfirmDialog`), `ConfirmDialog` (`variant="danger" | "external"`), `dvh` sizing (fixed height `h-[92dvh] sm:h-[min(90dvh,780px)]` with internal scrolling and pinned footers on `AssessmentRunnerModal` and `AssessmentBuilderModal`; `MaterialViewerModal` `h-dvh` in fullscreen / `h-[92vh]` windowed), and `useDialogFocus` (`Tab` trap, focus restore, topmost `Escape`, exiting native/modal fullscreen before closing `MaterialViewerModal`).
-- **Media control bar (`MediaControlBar`):** Unified custom control bar (`rounded-lg border-[var(--border-subtle)] bg-[var(--surface-2)]`) placing the seek slider on its own full-width top row on `< sm` (`flex-wrap`) and inline on `sm:+`, with `touchTarget44` buttons, speed menu, and shortcuts popover.
-- **Upload dropzone card (`MaterialUploadDropzone` + `MaterialRow`):** Uses `.dashed-box` with `--surface-inset` (`border-[var(--border-focus)] bg-[var(--surface-hover)]` while dragging) across all viewports containing the `Choose File` trigger and `"Expected for <kind>"` format tip while no file is attached (moving the tip to `MaterialUploadPanel` once a file is attached).
-- **Dashed containers:** Standardized across three canonical types built on `.dashed-box` (`1.5px dashed var(--border-strong)` in `src/index.css`), separate from the purple `.recommended-group-box` accent container:
-  1. **Empty-state:** `EmptyState` (`.dashed-box rounded-lg p-4 text-sm text-[var(--text-muted)]`) for empty material/result lists (`MaterialList`, `AssessmentResultsPhase`) and `.dashed-box` muted inline notes (`AssessmentSettingsBar`).
-  2. **Dropzone / staged-file bar:** `.dashed-box rounded-md bg-[var(--surface-inset)]` for file upload dropzones (`MaterialUploadDropzone`, adding `--border-focus` / `--surface-hover` on drag), loaded file bars (`ImportCourseDialog`, `ProgressBackupDialog`), and unconfigured interactive material prompts (`MaterialInteractivePanel`).
-  3. **Dashed action button:** `Button` `variant="dashed"` with `tone="amber" | "peach" | "teal"` (`.dashed-box bg-[var(--surface-2)]` + target tag accent text/hover tokens) for inline child-item creation (`Add Sub-Lesson`, `Add Child Supplement` in `ChapterEditorCard`, `LessonEditorCard`, `SupplementEditorCard`).
+---
+
+## 3. Component & Layout Blueprints
+
+### 3.1 Pages & Containers
+- **App shell (`src/App.tsx`):** Persistent sticky `Navbar` (`h-16`) above `<main className="min-h-[calc(100vh-64px)] bg-[var(--surface-canvas)] text-[var(--text-primary)]">`. Unmatched routes (`*`) render `NotFoundPage` (`CourseNotFoundView`).
+- **Container widths:**
+  - `mx-auto max-w-5xl px-4 sm:px-6`: Standard application pages (`Navbar`, `CatalogPage`, `CourseHeader`, `CoursePage`, `CourseEditorPage`, `EditorStickyBar`).
+  - `mx-auto max-w-6xl px-4 sm:px-6`: Multi-column documentation layouts (`DataFormatsPage`).
+- **Page anatomy:**
+  - **Back navigation:** `.link-dotted` `<Link>` with `ArrowLeft` (`h-4 w-4 shrink-0`) above the page title.
+  - **Vertical rhythm:** `py-6` or `py-8` outer padding; `space-y-5` / `space-y-6` / `space-y-8` between sections.
+  - **Sticky sidebars / TOCs:** Clear the `h-16` `Navbar` with `sticky top-20` on desktop (`lg:+`), provide a `sticky top-16 z-30 lg:hidden` section bar on mobile/tablet when needed, and apply `scroll-mt-28 lg:scroll-mt-20` to anchor targets.
+  - **Not-found / error states:** Reuse `CourseNotFoundView` for missing courses or 404 routes.
+  - **Container title placement:** Place headings **inside** self-contained widget/panel cards whose border defines the module (`Table of Contents`, `Recommended Prerequisites`, `ProgressSummaryCard`, Notes card, `Course Metadata`) and header-band cards (`RecommendedGroupBox`, `ChecklistSpineCard`, `EditorCardHeader`). Place headings **outside** above collection/list shells (`DrawerChildList`, `MaterialList` / `EmptyState`) where the inner box holds only row items or a dashed empty state.
+
+### 3.2 Buttons & Action Controls
+Use shared primitives from `src/components/ui/buttonStyles.ts`, `Button.tsx`, `DangerButton.tsx`, and `FilePickerButton.tsx` instead of ad-hoc `<button>` styling:
+
+| Primitive / Variant | When to Use | Key Styling |
+|---|---|---|
+| `Button` `variant="primary"` | Main Violet-Purple CTA (Save, Create, Submit, Confirm external link). | `--cta-bg`, `--cta-border`, `--cta-text`. |
+| `Button` `variant="solid"` | High-contrast neutral primary action or selected toggle state. | `--solid-bg`, `--solid-text`. |
+| `Button` `variant="secondary"` | Default cancel, secondary toolbar, or utility button. | `--surface-1`, `--border-strong`, `--text-secondary`. |
+| `Button` `variant="danger-solid"` | Final destructive confirmation inside `ConfirmDialog` or primary delete CTA. | `--danger-solid-bg`, `--danger-solid-text`. |
+| `Button` `variant="dashed"` | Inline child-item creation (`tone="neutral" \| "amber" \| "peach" \| "teal"`). | `.dashed-box bg-[var(--surface-2)]` + target tag accent. |
+| `DangerButton` | Secondary/inline delete or remove action (cards, editor rows, remove file). | `rounded`, `--status-danger-border`/`text` on `--surface-1`, fills solid danger on hover/focus. |
+| `ghostIconButtonClass` | Compact icon-only card actions (`neutral` / `danger` / `purple` + `active`). | `h-7 w-7`, `TOUCH_TARGET_44_CLASS`, color shift only (no hover background). |
+| `FilePickerButton` | Any file upload trigger (`sr-only` `<input type="file">`, resets `value` after pick). | Standard `buttonClass` + accessible label. |
+| `ReorderButtons` | Up/Down ordering controls in lists and editor cards. | Square icon pair with `TOUCH_TARGET_COMPACT_CLASS` and `max-sm:gap-1.5`. |
+
+- **Sizes:** `xs` (`px-2 py-1 text-xs`) for dense rows/toolbars; `sm` (`px-3 py-1.5 text-xs`) for secondary panels/cards; `md` (`px-3.5 py-1.5 text-sm`) for modal footers and primary actions.
+
+### 3.3 Icons, Badges, Tags & Pills
+
+#### Icons
+- **Library:** Use `lucide-react` exclusively.
+- **Size scale:** `h-3 w-3` (inside compact status badges), `h-3.5 w-3.5` (dense strips & `xs`/`sm` buttons), `h-4 w-4` (default for buttons, `X` close controls, `ItemStatusIcon` `size="sm"`), `h-5 w-5` (`ItemStatusIcon` `size="md"`, `DialogHeader` icons, section headings).
+- **Canonical semantic mapping:**
+  - Status (`ItemStatusIcon`): `CheckCircle2` (done), `BookOpen` (learning), `Ban` (skipped), `Circle` (todo).
+  - Domain: `Bookmark` (bookmarks), `Info` / `Layers` (supplements — never `Sparkles`), `Star` (recommended), `X` (close).
+- **Layout & a11y:** Always include `shrink-0` in flex rows. Add `aria-hidden="true"` on decorative icons inside labeled elements, and `aria-label` on icon-only buttons.
+
+#### Badges, Tags & Pills (5 Canonical Families)
+| Family | Component / Source | Shape & Tokens |
+|---|---|---|
+| **Resource kind badge** | `ResourceBadge` (`RESOURCE_BADGE_STYLES` in `src/lib/theme.ts`) | `rounded-sm px-1.5 py-0.5 text-xs font-medium dark:ring-1 dark:ring-inset dark:ring-white/15`. |
+| **Status badge** | `ItemStatusBadge` (`src/components/ItemStatusBadge.tsx`) | `rounded border px-1.5 py-0.5`, `--status-learning-*` / `--status-skipped-*`, leading `h-3 w-3` icon. |
+| **Position / entity tag** | Inline `<span>` (`Ch1`, `S1`, etc.) | `rounded font-mono text-[11px]`, `--tag-amber-*` / `--tag-peach-*` / `--tag-teal-*`. |
+| **Neutral metadata / filter pill** | Inline `<span>` / `<button>` (course code, term, scores, filters) | `rounded` or `rounded-full`, `--surface-2` + `--border-subtle` (or `--solid-bg` when active). |
+| **Circular dialog icon badge** | `DialogHeader` (`src/components/ui/DialogHeader.tsx`) | `h-9 w-9 rounded-full` with `accent` (`--accent-purple-soft-bg`), `warning` (`--status-warning-*`), or `danger` (`--status-danger-*`). |
+
+### 3.4 Modals (`ModalShell`)
+All modal dialogs wrap `ModalShell` (`z-50`, `--backdrop-modal`, `bg-[var(--surface-1)]`, `shadow-2xl`, `useDialogFocus` for `Tab` trap, focus restore, and topmost `Escape` via `dialogStack`). Lazy-loaded modals use `ModalLoadingFallback` as their `<Suspense>` fallback.
+
+- **Archetype A — Compact Utility & Confirmation Dialogs** (`ConfirmDialog`, `ExportCourseDialog`, `ImportCourseDialog`, `ProgressBackupDialog`, `UnsavedChangesDialog`):
+  - `maxWidthClass="max-w-md"` (or `max-w-lg` for multi-field import/backup), `rounded-lg`, `panelClassName="p-5"` or `"p-6"`.
+  - Top: `DialogHeader` with circular `h-9 w-9 rounded-full` icon badge (`tone="accent"` for utility dialogs, `tone="warning"` for unsaved changes / external links, `tone="danger"` for destructive confirmations) and optional `X` close button.
+  - Body: Concise copy (`text-sm text-[var(--text-secondary)]`) and inset details (`--surface-inset`) when previewing URLs or files.
+  - Footer: Right-aligned `flex items-center justify-end gap-2` (`secondary` cancel on left, `primary` or `danger-solid` confirm on right). Keep mobile footer actions on one line without overflow at `375px`.
+- **Archetype B — Full-Height Workspace Modals** (`AssessmentRunnerModal`, `AssessmentBuilderModal`, `MaterialViewerModal`):
+  - `rounded-xl`, fixed viewport height (`h-[92dvh] sm:h-[min(90dvh,780px)]`, or `h-dvh` in viewer fullscreen) with `flex flex-col` layout, internal scrollable body, and pinned header/footer so height never jumps between states.
+  - Custom `onEscape` when fullscreen or nested menus must dismiss before closing the modal.
+- **Command Palette (`SearchModal`):** Uses `ModalShell` with `align="top"` (`pt-20`) and `initialFocusRef` pointing to the search input.
+
+### 3.5 Drawers (`DrawerShell`)
+- **Reusable shell (`src/components/DrawerShell.tsx`):** Right slide-over (`fixed top-0 right-0 z-[45] h-dvh w-full sm:max-w-[600px]`, `z-40` `--backdrop-drawer` overlay, `border-l border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 sm:p-6 shadow-2xl`).
+  - **Header slot:** Single-line (`flex-nowrap`) `headerLeft` (`Materials`/`Notes` tabs scale smoothly from `text-xs px-2` below `410px` to `text-sm px-2.5` at `410px+` with `TOUCH_TARGET_COMPACT_CLASS`) + `headerRight` (`StatusSegmentedControl` `compactMobile` steps cleanly from icon-only `< 370px` to compacted labels `370px–449px` (`px-1.5 text-[11px]`) and `text-xs px-2`/`px-2.5` at `450px+`) + `h-8 w-8 rounded-lg bg-[var(--surface-2)]` `X` close button (`TOUCH_TARGET_44_CLASS`), separated by `border-b border-[var(--border-subtle)] pb-4`.
+  - **Body:** `flex-1 py-5` scrollable content.
+  - **Footer slot:** Optional `mt-auto border-t border-[var(--border-subtle)] pt-4` (e.g., `DrawerNavFooter` with Prev/Next + `hidden md:block` shortcut legend).
+  - **Focus:** `useDialogFocus` wired to `drawerRef` with topmost `Escape`.
+- **Course Item Drawer (`CourseItemDrawer`):**
+  - Tabs: `Materials` and `Notes` (use `Overview` when a multi-lesson chapter or spine parent supplement has zero `resources`; hide `Notes` when empty).
+  - Allow inline `done` checkmark toggles in `DrawerChildList` without navigating; display `weekRange` when present; render `customFields` borderlessly below summary (`cursor-pointer` + URL-only dotted hover underline, guarded by `ConfirmDialog` `variant="external"`).
+  - Style `RecommendedPrerequisites` chips with subtle target-kind accent tints (`--tag-*-bg/45` + `--tag-*-border`), canonical slash position tags (`ChX` / `ChX / LY`), and status icon.
+
+### 3.6 Strips, Bars & Sticky Stacks
+- **Global `Navbar`:** `sticky top-0 z-40 h-16`, always dark; hides `"Bookmarked"` label below `sm:` (keeping icon + count) and compacts gaps to prevent `375px` collisions.
+- **Primary page bars (`Surface-1`):**
+  - `CourseHeader`: Keeps `Bookmark` separate and the top row `flex-nowrap`. On `sm:+`, action buttons expand labels on hover/focus (`duration-300 ease-out`); on `< sm`, extra actions collapse behind `ChevronLeft` in a single-line tray at uniform `32px` widths (`touchTargetCompact`).
+  - `ProgressStrip`: Neutral `Surface-1` bar combining `% Done` badge (`0%` neutral, `1%–99%` warning orange, `100%` done green), `ItemStatusBadge` counts, and shared `SegmentedFilterTray` (`--surface-inset` + `--solid-bg` active pill, matching `AssessmentResultsPhase`; `ResizeObserver` compacts text before wrapping).
+  - **Sticky editor stack:** `EditorStickyBar` (`sticky top-16 z-30`, breadcrumbs, `+ Add` menu, `Collapse all`, `Save`, validation alert) → `ChapterEditorCard` / spine `SupplementEditorCard` (`--editor-chapter-sticky-top`, `z-20`) → `LessonEditorCard` / chapter supplement (`--editor-lesson-sticky-top`, `z-10`) → lesson supplement (`--editor-lesson-supplement-sticky-top`, `z-[5]`), measured dynamically via `useMeasuredHeight` and matched with `scroll-mt-*` offsets.
+- **Nested / contextual bars (`Surface-2`):**
+  - `MediaControlBar`: `rounded-lg border-[var(--border-subtle)] bg-[var(--surface-2)]`; places the seek slider on a full-width top row on `< sm` (`flex-wrap`) and inline on `sm:+`, with `touchTarget44` buttons, speed menu, and shortcuts popover.
+
+### 3.7 Forms, Dashed Containers & Accent Boxes
+- **Form fields:** Wrap labeled controls in `FormField` (`text-xs font-medium text-[var(--text-secondary)]` label, optional `headerRight`, `text-[11px]` muted hint, `role="alert"` danger error) and style inputs/selects/textareas with `fieldInputClass` (`--surface-inset`, `--border-strong`, `hasError` danger border/ring).
+- **Dashed containers (`.dashed-box`: `1.5px dashed var(--border-strong)`):** Standardize on three canonical types:
+  1. **Empty-state:** `EmptyState` (`.dashed-box rounded-lg p-4 text-sm text-[var(--text-muted)]`) for empty material/filter lists and `.dashed-box` muted inline notes.
+  2. **Dropzone / staged-file bar:** `.dashed-box rounded-md bg-[var(--surface-inset)]` for upload dropzones (`MaterialUploadDropzone`, adding `--border-focus` + `--surface-hover` on drag), loaded file bars (`ImportCourseDialog`, `ProgressBackupDialog`), and unconfigured interactive material prompts (`MaterialInteractivePanel`).
+  3. **Dashed action button:** `Button` `variant="dashed"` with `tone="amber" | "peach" | "teal"` for inline child-item creation in editor cards.
+- **Purple accent container:** `RecommendedGroupBox` (`.recommended-group-box`: `1.5px dashed var(--recommended-border)` + `--recommended-bg` + purple star header) is reserved exclusively for pinned recommended materials.
+- **Informational notes:** Passive explanatory or mode-guidance notes (e.g., `AssessmentOverviewPhase` exam/assignment rules) render borderlessly as inline secondary text (`text-xs text-[var(--text-secondary)]`) paired with a leading `<Info />` icon (`--status-info-text`), rather than wrapping prose inside bordered or `--surface-inset` boxes.
+
+### 3.8 Study Views (Tree Canvas & Checklist)
+- **`CourseTreeCanvas`:** Centered at `100%` zoom on desktop and fit-to-width on `< sm` mount; smooth zoom (`50%–250%`), pinch-to-zoom, and clamped 2D panning. Both `CoursePage` and `EditorPreviewPanel` place the hint/zoom toolbar outside above `.roadmap-canvas-frame`, which renders a static subtle `24px` dot-grid background (`--canvas-grid-dot`). Dim (`opacity: 0.3`) non-matching nodes under active filters, hide `'todo'` corner badges on leaves, and render all-skipped `0/0` parent pills with `statusSkippedFill`.
+- **`ChecklistView` + `ChecklistSpineCard`:** Collapsible spine cards (`--surface-chapter-header`) with inline status toggles on leaf headers, strikethrough on parent titles when all required children are done, and dimming for non-matching items under filters.
+
+---
 
 ## 4. Copy Tone, Accessibility & Keyboard Shortcuts
-- **Tone of voice:** Concise, student-focused, action-first labels (`"All Courses"`, `"Course Tree"`, `"Syllabus Checklist"`, `"Edit Course"`, `"Export Course"`, `"Backup Progress"`, `"Download SVG"`, `"Delete Course"`, `"Data formats"`). Validation errors must name the exact chapter, lesson, supplement, or material and explain how to fix it.
-- **Semantics:** Use `<header>`, `<nav>`, `<main>`, `<footer>` (avoid nesting `<header>` inside `<main>`), `role="tablist"` / `role="tab"` / `aria-selected`, `role="dialog" aria-modal="true"` with `aria-label` or `aria-labelledby`, `role="alert"` for errors, and `aria-label` on all icon-only buttons.
-- **Keyboard shortcuts:**
-  - Global (`src/App.tsx`): `Ctrl/Cmd+K` toggles `SearchModal`; `/` opens `SearchModal` when focus is outside editable controls (`isTypingTarget`: `INPUT`, `TEXTAREA`, `SELECT`, `contentEditable`).
-  - Modals & drawers: `Escape` closes only the topmost layer (`dialogStack`), or exits fullscreen first in `MaterialViewerModal`.
-  - `CourseItemDrawer` (`useDrawerNavigation.ts`): `L` (Learning), `D` (Done), `S` (Skip) on trackable items; `ArrowLeft` / `ArrowRight` (previous/next spine item) when not typing.
-  - `CourseTreeCanvas`: `<g role="button" tabIndex={0}>` (`Enter` / `Space` to open, `Shift+Enter` / `Shift+Space` to toggle `done`, `M` / `Shift+F10` for `QuickStatusPill`), plus `Shift+Click` and right-click.
-  - `MaterialViewerModal` video player: `Space` play/pause, `ArrowLeft` / `ArrowRight` seek 5s, `F` fullscreen, `Escape` close/exit fullscreen.
 
-## 5. Checklist: When Building a New Page or Component
+- **Tone of voice:** Concise, student-focused, action-first labels (`"All Courses"`, `"Course Tree"`, `"Syllabus Checklist"`, `"Edit Course"`, `"Export Course"`, `"Backup Progress"`, `"Download SVG"`, `"Delete Course"`, `"Data formats"`). Validation errors must name the exact chapter, lesson, supplement, or material and explain how to fix it.
+- **Semantics & motion:** Use `<header>`, `<nav>`, `<main>`, `<footer>` (never nest `<header>` inside `<main>`), `role="tablist"` / `role="tab"` / `aria-selected`, `role="dialog" aria-modal="true"` with `aria-label` or `aria-labelledby`, `role="alert"` for errors, and `aria-label` on all icon-only buttons. Respect `prefers-reduced-motion` (global CSS guard + JS checks for smooth scrolling/animations).
+- **Keyboard shortcuts:**
+  - **Global (`src/App.tsx`):** `Ctrl/Cmd+K` toggles `SearchModal`; `/` opens `SearchModal` when focus is outside editable controls (`isTypingTarget`).
+  - **Modals & drawers:** `Escape` closes only the topmost layer (`dialogStack`), or exits fullscreen first in `MaterialViewerModal`.
+  - **`CourseItemDrawer` (`useDrawerNavigation.ts`):** `L` (Learning), `D` (Done), `S` (Skip) on trackable items; `ArrowLeft` / `ArrowRight` (prev/next spine item) when not typing.
+  - **`CourseTreeCanvas`:** `<g role="button" tabIndex={0}>` (`Enter` / `Space` to open, `Shift+Enter` / `Shift+Space` to toggle `done`, `M` / `Shift+F10` for `QuickStatusPill`), plus `Shift+Click` and right-click.
+  - **`MaterialViewerModal` video player:** `Space` play/pause, `ArrowLeft` / `ArrowRight` seek 5s, `F` fullscreen, `Escape` exit fullscreen/close.
+
+---
+
+## 5. Authoring Outline & Pre-Merge Checklist
+
+### Starting a New Page, Component, or Feature
 1. **Run the Reuse-First Gate:** Check [`COMPONENTS.md`](./COMPONENTS.md) and [`CHANGE_PROTOCOL.md`](./CHANGE_PROTOCOL.md) §0 before writing new primitives, hooks, or helpers.
-2. **Use the 4-tier CSS variable palette:** Wrap pages in `<main className="min-h-[calc(100vh-64px)] bg-[var(--surface-canvas)] text-[var(--text-primary)]">` and verify Light + Dark contrast (`>= 4.5:1` text, `>= 3:1` UI). Never hardcode `slate-*` or `#121926`/`#1b2436`/`#0d131f` surfaces.
-3. **Keep `Navbar` sticky and dark** in both modes; clear `h-16` (`top-20`) on any sticky page sidebar.
-4. **Match container width & responsive rules:** `mx-auto max-w-5xl px-4 sm:px-6` (`max-w-6xl` for wide docs), `>= 44×44px` mobile touch hit areas (`TOUCH_TARGET_44_CLASS`), and verify `0` horizontal overflow at `375px`, `768px`, `1280px`, and `1920px` plus `200%` zoom.
-5. **Use `BRAND` (`src/config/brand.ts`)** for product copy, never persistence/export keys (`DATA_MODEL.md`).
-6. **Wire routing, GC & accessibility:** Register routes in `src/App.tsx`, respect unsaved editor GC rules, use semantic landmarks/headings, `useDialogFocus` for overlays, `RichMathText` for math-capable fields, and `prefers-reduced-motion` safety.
-7. **Add Vitest + Testing Library tests** under `__tests__/` and update [`COMPONENTS.md`](./COMPONENTS.md) / [`CHANGELOG.md`](./CHANGELOG.md).
+2. **Pick the structural shell first:**
+   - **New Page:** Wrap in `<main>` (`--surface-canvas`), choose `max-w-5xl` (app) or `max-w-6xl` (wide docs), add `.link-dotted` back link if nested, clear `h-16` `Navbar` on any sticky elements (`top-16` / `top-20`), and register the route in `src/App.tsx`.
+   - **New Modal:** Wrap `ModalShell`, pick Archetype A (`max-w-md` + `DialogHeader`) or Archetype B (`rounded-xl` + fixed `dvh` height + `ModalLoadingFallback` if lazy), and wire `initialFocusRef`.
+   - **New Drawer:** Wrap `DrawerShell` (`headerLeft`, `headerRight`, `footer`) rather than building a custom slide-over.
+   - **New Bar / Strip / Form / Card:** Pick the right surface tier (`Surface-1` primary, `Surface-2` nested, `Inset` inputs), use `Button` / `DangerButton` / `FormField` / `EmptyState`, and follow the icon & badge taxonomies in §3.3.
+3. **Wire domain & safety hooks:** Use `BRAND` (`src/config/brand.ts`) for UI copy (never storage/export keys), `RichMathText` for math-capable text, `ConfirmDialog` (`variant="external"`) for user-supplied external links, and respect unsaved editor GC rules.
+
+### Pre-Merge Verification Checklist
+- [ ] **Tokens & contrast:** Zero hardcoded `slate-*` or raw hex surfaces; Light + Dark contrast passes WCAG 2.1 AA (`>= 4.5:1` text, `>= 3:1` UI).
+- [ ] **Responsive & zoom:** `0` horizontal overflow at `375px` (mobile), `768px` (tablet), `1280px` / `1920px` (desktop), and `200%` zoom; mobile icon controls meet `44px` touch target height.
+- [ ] **Keyboard & a11y:** Logical `Tab` order, visible focus rings, `Escape` layering via `useDialogFocus`, semantic landmarks, `aria-label` on icon-only buttons, and `prefers-reduced-motion` safety.
+- [ ] **Tests & docs:** Add Vitest + Testing Library tests under `__tests__/`, and update [`COMPONENTS.md`](./COMPONENTS.md), [`DESIGN.md`](./DESIGN.md) (if introducing a new pattern), and [`CHANGELOG.md`](./CHANGELOG.md).

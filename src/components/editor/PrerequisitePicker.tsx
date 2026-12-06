@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { DisclosureButton } from '@/components/ui/DisclosureButton';
 import {
   formatChapterPositionTag,
   formatChapterSupplementTag,
@@ -159,26 +159,20 @@ export function PrerequisitePicker({
 
   return (
     <div data-prereq-for={currentId}>
-      <button
-        type="button"
-        aria-expanded={isOpen}
+      <DisclosureButton
+        variant="secondary"
+        size="xs"
+        expanded={isOpen}
         onClick={() => setIsOpen((prev) => !prev)}
-        className="flex w-full items-center justify-between gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2.5 py-1.5 text-left text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-hover)]"
+        className="w-full justify-between border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2.5 py-1.5 text-left text-[var(--text-secondary)]"
       >
-        <span className="flex items-center gap-1.5">
-          {isOpen ? (
-            <ChevronUp className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
-          ) : (
-            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
-          )}
-          <span>Prerequisites (click to toggle)</span>
-        </span>
+        <span>Prerequisites (click to toggle)</span>
         {selectedIds.length > 0 && (
-          <span className="rounded bg-[var(--surface-warm-muted)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--text-primary)]">
+          <span className="ml-auto rounded bg-[var(--surface-warm-muted)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--text-primary)]">
             {selectedIds.length} selected
           </span>
         )}
-      </button>
+      </DisclosureButton>
       {isOpen && (
         <div className="mt-1.5 space-y-2 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-2.5">
           {groups.map((group) => (

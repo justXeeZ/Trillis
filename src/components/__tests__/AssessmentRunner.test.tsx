@@ -619,11 +619,13 @@ describe('AssessmentRunnerModal', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
 
-    // Start assignment -> check Instructions, Questions, and Show Hint hit targets
+    // Instructions appear in Overview before starting
+    expect(screen.getByText('Instructions')).toBeInTheDocument();
+    expect(screen.getByText('Read carefully.')).toBeInTheDocument();
+
+    // Start assignment -> Instructions toggle is absent, Questions and Show Hint have 44px hit targets
     fireEvent.click(screen.getByRole('button', { name: 'Start Assignment' }));
-    expect(screen.getByRole('button', { name: 'Instructions' }).className).toContain(
-      'max-sm:after:h-[44px]'
-    );
+    expect(screen.queryByRole('button', { name: 'Instructions' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Questions' }).className).toContain(
       'max-sm:after:h-[44px]'
     );
@@ -728,5 +730,111 @@ describe('AssessmentRunnerModal', () => {
     const flaggedEmpty = screen.getByRole('status');
     expect(flaggedEmpty).toHaveTextContent('No flagged questions');
     expect(flaggedEmpty.className).toContain('dashed-box');
+  });
+
+  it('supports timeLimitMinutes countdown in Assignment mode and Questions disclosure button', () => {
+    vi.useFakeTimers();
+    const resource: LessonResource = {
+      title: 'Timed Assignment',
+      kind: 'assignment',
+      assessment: {
+        mode: 'assignment',
+        timeLimitMinutes: 2,
+        questions: [
+          {
+            id: 'q1',
+            type: 'true-false',
+            header: { text: 'Statement 1' },
+            options: ['True', 'False'],
+            correctIndices: [0],
+          },
+        ],
+      },
+    };
+
+    renderWithProgress(
+      <AssessmentRunnerModal
+        isOpen
+        courseSlug="cs101"
+        itemId="cs101-timed-assignment"
+        resource={resource}
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('2 min')).toBeInTheDocument();
+    expect(screen.getByText(/The timer starts when you click Start Assignment/i)).toBeInTheDocument();
+    expect(screen.getByLabelText('Question navigator color key')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start Assignment' }));
+    expect(screen.getByLabelText('Time remaining')).toHaveTextContent('02:00');
+    expect(screen.queryByLabelText('Question navigator color key')).not.toBeInTheDocument();
+
+    // Flag button works in Assignment mode as well as Exam mode
+    const flagBtn = screen.getByRole('button', { name: 'Flag question' });
+    fireEvent.click(flagBtn);
+    expect(screen.getByRole('button', { name: 'Unflag question' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+
+    const questionsToggle = screen.getByRole('button', { name: /^Questions$/i });
+    expect(questionsToggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(questionsToggle);
+    expect(questionsToggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('region', { name: 'Question Navigator' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Close questions drawer' })).toBeInTheDocument();
+
+    // Escape closes the Questions drawer without opening Leave assessment dialog
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(questionsToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('Leave assessment?')).not.toBeInTheDocument();
+
+    act(() => {
+      vi.advanceTimersByTime(120_000);
+    });
+    expect(screen.getByText('0%')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Flagged (1)' })).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
+  it('guards against Object.prototype key collisions when question id is "toString"', () => {
+    const resource: LessonResource = {
+      title: 'Proto Key Safety',
+      kind: 'assignment',
+      assessment: {
+        mode: 'assignment',
+        questions: [
+          {
+            id: 'toString',
+            type: 'true-false',
+            header: { text: 'Prototype key question' },
+            hint: 'Should start closed',
+            correctIndices: [0],
+          },
+        ],
+      },
+    };
+
+    renderWithProgress(
+      <AssessmentRunnerModal
+        isOpen
+        courseSlug="cs101"
+        itemId="cs101-proto"
+        resource={resource}
+        onClose={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start Assignment' }));
+    expect(screen.getByRole('button', { name: 'Show Hint' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('Should start closed')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Check Answer' })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('radio', { name: /True/i }));
+    const checkBtn = screen.getByRole('button', { name: 'Check Answer' });
+    expect(checkBtn).toBeEnabled();
+    fireEvent.click(checkBtn);
+    expect(screen.getByText(/Correct/i)).toBeInTheDocument();
   });
 });

@@ -112,10 +112,7 @@ describe('Lazy modal immediate-input commit race regression (React.lazy + Suspen
     const dialog = await screen.findByRole('dialog', {}, { timeout: 5000 });
     const scope = within(dialog);
 
-    fireEvent.change(scope.getByLabelText(/Assessment title/i), {
-      target: { value: 'Midterm Diagnostic' },
-    });
-    fireEvent.change(scope.getByLabelText(/Question text/i), {
+    fireEvent.change(scope.getByLabelText(/Question Header/i), {
       target: { value: 'What is $2 + 2$?' },
     });
 
@@ -123,12 +120,18 @@ describe('Lazy modal immediate-input commit race regression (React.lazy + Suspen
       await new Promise((r) => setTimeout(r, 0));
     });
 
-    expect(scope.getByLabelText(/Assessment title/i)).toHaveValue('Midterm Diagnostic');
+    expect(scope.getByLabelText(/Question Header/i)).toHaveValue('What is $2 + 2$?');
     fireEvent.click(scope.getByRole('button', { name: /^Save$/i }));
 
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({
-        suggestedTitle: 'Midterm Diagnostic',
+        assessment: expect.objectContaining({
+          questions: [
+            expect.objectContaining({
+              header: { text: 'What is $2 + 2$?' },
+            }),
+          ],
+        }),
       })
     );
   });

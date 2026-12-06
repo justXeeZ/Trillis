@@ -52,7 +52,7 @@ export function DrawerNavFooter({
           <ChevronRight className="h-3.5 w-3.5 shrink-0" />
         </Button>
       </div>
-      <p className="mt-2.5 text-center text-xs text-[var(--text-muted)]">
+      <p className="mt-2.5 hidden text-center text-xs text-[var(--text-muted)] md:block">
         Shortcuts:{' '}
         {showStatusShortcuts && (
           <>

@@ -3,6 +3,7 @@ import { downloadBlob } from '@/lib/browserDownload';
 import { deriveFileId, slugify } from '@/lib/courseIds';
 import { readBlobAsText } from '@/lib/fileRead';
 import { putFile } from '@/lib/fileStore';
+import { validateMathText, type MathValidationIssue } from '@/lib/mathRender';
 import {
   MAX_IMPORT_FILE_BYTES,
   extractExtension,
@@ -96,7 +97,7 @@ export function normalizeAssessmentDraft(draft: AssessmentData): AssessmentData 
       ...(q.header.imageFile ? { imageFile: q.header.imageFile } : {}),
     };
 
-    const trimmedHint = q.hint?.trim();
+    const trimmedHint = draft.mode === 'assignment' ? q.hint?.trim() : undefined;
     const trimmedExplanation = q.explanation?.trim();
     const points =
       typeof q.points === 'number' && Number.isFinite(q.points) ? q.points : undefined;
@@ -352,4 +353,105 @@ export function deleteQuestionFromDraft(
 ): AssessmentData {
   if (prev.questions.length <= 1) return prev;
   return { ...prev, questions: prev.questions.filter((_, i) => i !== idx) };
+}
+
+export type BuilderTab = 'edit' | 'preview' | 'settings';
+
+export type BuilderJumpTarget =
+  | { tab: 'edit'; questionIndex: number; field: 'prompt' }
+  | { tab: 'edit'; questionIndex: number; field: 'points' }
+  | { tab: 'edit'; questionIndex: number; field: 'option'; optionIndex: number }
+  | { tab: 'edit'; questionIndex: number; field: 'accepted-answer'; answerIndex: number }
+  | { tab: 'edit'; questionIndex: number; field: 'hint' }
+  | { tab: 'edit'; questionIndex: number; field: 'explanation' }
+  | { tab: 'settings'; field: 'instructions' | 'timeLimit' | 'passingScore' };
+
+export function getJumpTargetFromZodPath(
+  path: readonly PropertyKey[]
+): BuilderJumpTarget | null {
+  if (path.length === 0) return null;
+  if (path[0] === 'questions' && typeof path[1] === 'number') {
+    const questionIndex = path[1];
+    const sub = path[2] ? String(path[2]) : '';
+    if (sub === 'points') {
+      return { tab: 'edit', questionIndex, field: 'points' };
+    }
+    if (sub === 'options' || sub === 'correctIndices') {
+      const optionIndex = typeof path[3] === 'number' ? path[3] : 0;
+      return { tab: 'edit', questionIndex, field: 'option', optionIndex };
+    }
+    if (sub === 'acceptedAnswers') {
+      const answerIndex = typeof path[3] === 'number' ? path[3] : 0;
+      return { tab: 'edit', questionIndex, field: 'accepted-answer', answerIndex };
+    }
+    if (sub === 'hint') {
+      return { tab: 'edit', questionIndex, field: 'hint' };
+    }
+    if (sub === 'explanation') {
+      return { tab: 'edit', questionIndex, field: 'explanation' };
+    }
+    return { tab: 'edit', questionIndex, field: 'prompt' };
+  }
+  const top = String(path[0]);
+  if (top === 'timeLimitMinutes') {
+    return { tab: 'settings', field: 'timeLimit' };
+  }
+  if (top === 'passingScorePercent') {
+    return { tab: 'settings', field: 'passingScore' };
+  }
+  if (top === 'instructions') {
+    return { tab: 'settings', field: 'instructions' };
+  }
+  return null;
+}
+
+export interface QuestionMathIssues {
+  prompt: MathValidationIssue | null;
+  options: Array<MathValidationIssue | null>;
+  hint: MathValidationIssue | null;
+  explanation: MathValidationIssue | null;
+}
+
+export function getQuestionMathIssues(
+  question: AssessmentQuestion,
+  mode: 'exam' | 'assignment'
+): QuestionMathIssues {
+  const prompt = validateMathText(question.header.text ?? '');
+  const options =
+    question.type === 'short-answer'
+      ? []
+      : (question.options ?? []).map((opt) => validateMathText(opt));
+  const hint = mode === 'assignment' ? validateMathText(question.hint ?? '') : null;
+  const explanation = validateMathText(question.explanation ?? '');
+  return { prompt, options, hint, explanation };
+}
+
+export function hasQuestionMathIssues(
+  question: AssessmentQuestion,
+  mode: 'exam' | 'assignment'
+): boolean {
+  const issues = getQuestionMathIssues(question, mode);
+  return Boolean(
+    issues.prompt ||
+      issues.hint ||
+      issues.explanation ||
+      issues.options.some((optIssue) => optIssue !== null)
+  );
+}
+
+export interface BuilderSnapshot {
+  draft: AssessmentData;
+  title: string;
+  kind: 'exam' | 'assignment' | undefined;
+}
+
+export function areBuilderSnapshotsEqual(
+  a: BuilderSnapshot,
+  b: BuilderSnapshot
+): boolean {
+  return (
+    a.title === b.title &&
+    a.kind === b.kind &&
+    JSON.stringify(a.draft) === JSON.stringify(b.draft)
+  );
 }

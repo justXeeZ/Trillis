@@ -25,7 +25,7 @@ import {
 import { MAX_IMPORT_FILE_BYTES } from '@/lib/materialValidation';
 import * as courseIds from '@/lib/courseIds';
 import { EXAMPLE_COURSE_EXPORT } from '@/data/exampleCourseExport';
-import { NavigationGuardProvider } from '@/context/NavigationGuardContext';
+import { NavigationGuardProvider } from '@/context/NavigationGuardProvider';
 import { CourseEditorPage } from '@/pages/CourseEditorPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import App from '@/App';
@@ -709,15 +709,16 @@ describe('CourseEditorPage & editor components', () => {
     fireEvent.click(lessonScope.getByRole('button', { name: /^Interactive$/i }));
     expect(lessonScope.queryByLabelText(/Material URL/i)).not.toBeInTheDocument();
 
-    // Open Build / Edit -> AssessmentBuilderModal
-    fireEvent.click(lessonScope.getByRole('button', { name: /Build \/ Edit/i }));
+    fireEvent.change(lessonScope.getByLabelText(/Material title/i), {
+      target: { value: 'Midterm Diagnostic' },
+    });
+
+    // Open Build -> AssessmentBuilderModal
+    fireEvent.click(lessonScope.getByRole('button', { name: /^Build$/i }));
     const builderDialog = await screen.findByRole('dialog', {}, { timeout: 5000 });
     const builderScope = within(builderDialog);
 
-    fireEvent.change(builderScope.getByLabelText(/Assessment title/i), {
-      target: { value: 'Midterm Diagnostic' },
-    });
-    fireEvent.change(builderScope.getByLabelText(/Question text/i), {
+    fireEvent.change(builderScope.getByLabelText(/Question Header/i), {
       target: { value: 'What is $2 + 2$?' },
     });
     fireEvent.click(builderScope.getByRole('button', { name: /^Save$/i }));
@@ -731,7 +732,9 @@ describe('CourseEditorPage & editor components', () => {
       'Midterm Diagnostic'
     );
 
-    // Export JSON produces formatted .assessment.json envelope and revokes Blob URL
+    expect(lessonScope.getByRole('button', { name: /^Edit$/i })).toBeInTheDocument();
+
+    // Export produces formatted .assessment.json envelope and revokes Blob URL
     const originalCreateObjectURL = URL.createObjectURL;
     const originalRevokeObjectURL = URL.revokeObjectURL;
     const createObjectURLMock = vi.fn(
@@ -754,7 +757,7 @@ describe('CourseEditorPage & editor components', () => {
 
     try {
       vi.useFakeTimers();
-      fireEvent.click(lessonScope.getByRole('button', { name: /Export JSON/i }));
+      fireEvent.click(lessonScope.getByRole('button', { name: /^Export$/i }));
 
       await vi.advanceTimersByTimeAsync(1000);
       vi.useRealTimers();
@@ -796,11 +799,12 @@ describe('CourseEditorPage & editor components', () => {
       });
     }
 
-    // Inline Import JSON: malformed JSON shows role="alert", valid JSON updates row
-    fireEvent.click(lessonScope.getByRole('button', { name: /Import JSON/i }));
-    const pasteBox = lessonScope.getByLabelText(/Paste assessment JSON/i);
-    fireEvent.change(pasteBox, { target: { value: '{not valid json' } });
-    fireEvent.click(lessonScope.getByRole('button', { name: /Apply Import/i }));
+    // Direct Import: malformed JSON shows role="alert", valid JSON updates row
+    const importInput = lessonScope.getByLabelText('Import assessment JSON file');
+    const badFile = new File(['{not valid json'], 'bad.assessment.json', {
+      type: 'application/json',
+    });
+    fireEvent.change(importInput, { target: { files: [badFile] } });
 
     await waitFor(() => {
       expect(lessonScope.getByRole('alert')).toHaveTextContent(/Invalid JSON/i);
@@ -830,12 +834,24 @@ describe('CourseEditorPage & editor components', () => {
         ],
       },
     };
-    fireEvent.change(pasteBox, { target: { value: JSON.stringify(validEnvelope) } });
-    fireEvent.click(lessonScope.getByRole('button', { name: /Apply Import/i }));
+    const validFile = new File([JSON.stringify(validEnvelope)], 'lab-quiz.assessment.json', {
+      type: 'application/json',
+    });
+    fireEvent.change(importInput, { target: { files: [validFile] } });
 
     await waitFor(() => {
       expect(lessonScope.getByText(/Assignment · 2 questions/i)).toBeInTheDocument();
     });
+
+    // Switching Resource kind from assignment to exam without opening Builder syncs assessment.mode
+    fireEvent.change(lessonScope.getByLabelText(/Resource kind/i), {
+      target: { value: 'exam' },
+    });
+    expect(lessonScope.getByText(/Exam · 2 questions/i)).toBeInTheDocument();
+    fireEvent.change(lessonScope.getByLabelText(/Resource kind/i), {
+      target: { value: 'assignment' },
+    });
+    expect(lessonScope.getByText(/Assignment · 2 questions/i)).toBeInTheDocument();
 
     // Save course -> assessment persisted with 3-way XOR (no url, no file)
     const stickyBar = screen.getByTestId('editor-sticky-bar');
@@ -851,6 +867,125 @@ describe('CourseEditorPage & editor components', () => {
     expect(savedResource?.assessment?.questions).toHaveLength(2);
   });
 
+  it('auto-converts valid assessment JSON uploads to interactive mode + exam/assignment category, while keeping non-assessment JSON as normal uploads', async () => {
+    await clearStoredFiles();
+    renderEditor('/editor/new');
+    expandChapter1AndLesson1();
+
+    const lessonCard = document.querySelector('[data-edit-lesson]') as HTMLElement;
+    const lessonScope = within(lessonCard);
+
+    fireEvent.click(lessonScope.getByRole('button', { name: /Add Material/i }));
+    fireEvent.click(lessonScope.getByRole('button', { name: /^Upload$/i }));
+
+    const kindSelect = lessonScope.getByLabelText(/Resource kind/i) as HTMLSelectElement;
+    expect(kindSelect.value).toBe('document');
+
+    const validAssignmentJson = JSON.stringify({
+      format: ASSESSMENT_EXPORT_FORMAT,
+      version: 1,
+      exportedAt: '2026-12-06T00:00:00.000Z',
+      title: 'Homework Sheet 1',
+      kind: 'assignment',
+      assessment: {
+        mode: 'assignment',
+        shuffleQuestions: false,
+        questions: [
+          {
+            id: 'q1',
+            type: 'mcq',
+            header: { text: 'Compute $1 + 1$' },
+            options: ['1', '2'],
+            correctIndices: [1],
+            points: 1,
+          },
+        ],
+      },
+    });
+    const assignmentFile = new File([validAssignmentJson], 'hw1.assessment.json', {
+      type: 'application/json',
+    });
+    fireEvent.change(lessonScope.getByLabelText(/Upload material file/i), {
+      target: { files: [assignmentFile] },
+    });
+
+    await waitFor(() => {
+      expect(lessonScope.getByText(/Assignment · 1 question/i)).toBeInTheDocument();
+    });
+    expect(kindSelect.value).toBe('assignment');
+    expect((lessonScope.getByLabelText(/Material title/i) as HTMLInputElement).value).toBe(
+      'Homework Sheet 1'
+    );
+    expect(lessonScope.getByRole('button', { name: /^Interactive$/i })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    expect(screen.queryByText(/Assessment JSON imported\./i)).not.toBeInTheDocument();
+    expect(await listFileIds()).toHaveLength(0);
+
+    // Non-assessment .json falls back to regular file upload and preserves user-typed title
+    fireEvent.click(lessonScope.getByRole('button', { name: /Add Material/i }));
+    const materialRows = lessonCard.querySelectorAll('[data-error-key*=".resources."]');
+    const secondRowScope = within(materialRows[1] as HTMLElement);
+    fireEvent.change(secondRowScope.getByLabelText(/Material title/i), {
+      target: { value: 'Custom Sample Data' },
+    });
+    fireEvent.click(secondRowScope.getByRole('button', { name: /^Upload$/i }));
+
+    const regularJsonFile = new File(['{"rows":[1,2,3]}'], 'sample-data.json', {
+      type: 'application/json',
+    });
+    fireEvent.change(secondRowScope.getByLabelText(/Upload material file/i), {
+      target: { files: [regularJsonFile] },
+    });
+
+    await waitFor(() => {
+      expect(secondRowScope.getByText('sample-data.json')).toBeInTheDocument();
+    });
+    expect((secondRowScope.getByLabelText(/Resource kind/i) as HTMLSelectElement).value).toBe(
+      'lab'
+    );
+    expect((secondRowScope.getByLabelText(/Material title/i) as HTMLInputElement).value).toBe(
+      'Custom Sample Data'
+    );
+    expect(await listFileIds()).toHaveLength(1);
+
+    // Switching row 0 from assignment (with hint) to exam strips hints before Save
+    const firstRowScope = within(materialRows[0] as HTMLElement);
+    const assignmentWithHint = JSON.stringify({
+      format: ASSESSMENT_EXPORT_FORMAT,
+      version: 1,
+      title: 'Homework Hint Test',
+      kind: 'assignment',
+      assessment: {
+        mode: 'assignment',
+        questions: [
+          {
+            id: 'qh1',
+            type: 'true-false',
+            header: { text: 'Hinted Q' },
+            hint: 'Should be stripped in exam',
+            correctIndices: [0],
+          },
+        ],
+      },
+    });
+    fireEvent.change(firstRowScope.getByLabelText(/Import assessment JSON file/i), {
+      target: {
+        files: [new File([assignmentWithHint], 'hinted.assessment.json', { type: 'application/json' })],
+      },
+    });
+    await waitFor(() => {
+      expect(firstRowScope.getByText(/Assignment · 1 question/i)).toBeInTheDocument();
+    });
+    fireEvent.change(firstRowScope.getByLabelText(/Resource kind/i), { target: { value: 'exam' } });
+    expect(firstRowScope.getByText(/Exam · 1 question/i)).toBeInTheDocument();
+
+    fireEvent.click(within(screen.getByTestId('editor-sticky-bar')).getByRole('button', { name: /^Save$/i }));
+    const savedCourse = loadCoursesCatalog().find((c) => c.slug === 'cs101-new-college-course');
+    expect(savedCourse?.chapters[0]?.lessons[0]?.resources[0]?.assessment?.questions[0]?.hint).toBeUndefined();
+  });
+
   it('clears interactive assessment when switching back to Link mode or changing kind away from exam/assignment', () => {
     renderEditor('/editor/new');
     expandChapter1AndLesson1();
@@ -862,8 +997,6 @@ describe('CourseEditorPage & editor components', () => {
     const kindSelect = lessonScope.getByLabelText(/Resource kind/i) as HTMLSelectElement;
     fireEvent.change(kindSelect, { target: { value: 'exam' } });
     fireEvent.click(lessonScope.getByRole('button', { name: /^Interactive$/i }));
-    fireEvent.click(lessonScope.getByRole('button', { name: /Import JSON/i }));
-
     const validEnvelope = {
       format: ASSESSMENT_EXPORT_FORMAT,
       version: 1,
@@ -880,10 +1013,12 @@ describe('CourseEditorPage & editor components', () => {
         ],
       },
     };
-    fireEvent.change(lessonScope.getByLabelText(/Paste assessment JSON/i), {
-      target: { value: JSON.stringify(validEnvelope) },
+    const validFile = new File([JSON.stringify(validEnvelope)], 'exam.assessment.json', {
+      type: 'application/json',
     });
-    fireEvent.click(lessonScope.getByRole('button', { name: /Apply Import/i }));
+    fireEvent.change(lessonScope.getByLabelText('Import assessment JSON file'), {
+      target: { files: [validFile] },
+    });
 
     return waitFor(() => {
       expect(lessonScope.getByText(/Exam · 1 question/i)).toBeInTheDocument();
@@ -952,7 +1087,7 @@ describe('CourseEditorPage & editor components', () => {
     expect(screen.getByTestId('catalog-destination')).toBeInTheDocument();
   });
 
-  it('renders Live Tree Preview unframed (framed={false}) and uses 4-tier Light/Dark classes without legacy washes', async () => {
+  it('renders Live Tree Preview with framed dot-grid canvas and uses 4-tier Light/Dark classes without legacy washes', async () => {
     renderEditor('/editor/new');
 
     const mainEl = document.querySelector('main') as HTMLElement;
@@ -962,9 +1097,11 @@ describe('CourseEditorPage & editor components', () => {
     expect(mainEl.innerHTML).not.toContain('#ffe599');
     expect(mainEl.innerHTML).not.toContain('yellow-950');
 
-    // Preview tab renders CourseTreeCanvas with framed={false} (no duplicate .roadmap-canvas-frame)
+    // Preview tab renders CourseTreeCanvas with framed dot-grid and zoom toolbar outside the canvas frame
     fireEvent.click(screen.getByRole('tab', { name: /Live Tree Preview/i }));
-    expect(document.querySelector('.roadmap-canvas-frame')).toBeNull();
+    const canvasFrame = document.querySelector('.roadmap-canvas-frame');
+    expect(canvasFrame).not.toBeNull();
+    expect(canvasFrame?.querySelector('button[aria-label="Zoom in"]')).toBeNull();
     expect(document.querySelector('svg.roadmap-svg')).not.toBeNull();
 
     // ImportCourseDialog uses updated Light/Dark dialog & inset classes
@@ -1726,7 +1863,6 @@ describe('CourseEditorPage & editor components', () => {
       target: { value: 'exam' },
     });
     fireEvent.click(lessonScope.getByRole('button', { name: /^Interactive$/i }));
-    fireEvent.click(lessonScope.getByRole('button', { name: /Import JSON/i }));
 
     const matFileInput = lessonScope.getByLabelText('Import assessment JSON file');
     const oversizedAssessmentFile = new File(['{}'], 'huge.assessment.json', {

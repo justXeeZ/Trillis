@@ -3,7 +3,7 @@ import { CheckCircle2 } from 'lucide-react';
 import type { ProgressStats } from '@/store/useProgressStore';
 import type { StatusFilter } from '@/components/CourseTreeCanvas';
 import { ItemStatusBadge } from '@/components/ItemStatusBadge';
-import { TOUCH_TARGET_44_CLASS } from '@/components/ui/buttonStyles';
+import { SegmentedFilterTray } from '@/components/ui/SegmentedFilterTray';
 
 interface ProgressStripProps {
   stats: ProgressStats;
@@ -68,23 +68,12 @@ interface StatusFilterPillsProps {
 
 function StatusFilterPills({ statusFilter, onChangeFilter }: StatusFilterPillsProps) {
   return (
-    <div className="inline-flex items-center rounded border border-[var(--border-strong)] bg-[var(--surface-inset)] p-0.5 max-sm:gap-2">
-      {FILTER_OPTIONS.map((opt) => (
-        <button
-          key={opt.id}
-          type="button"
-          aria-pressed={statusFilter === opt.id}
-          onClick={() => onChangeFilter(opt.id)}
-          className={`${TOUCH_TARGET_44_CLASS} rounded px-2 py-0.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] ${
-            statusFilter === opt.id
-              ? 'bg-[var(--solid-bg)] font-semibold text-[var(--solid-text)]'
-              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-          }`}
-        >
-          {opt.label}
-        </button>
-      ))}
-    </div>
+    <SegmentedFilterTray
+      options={FILTER_OPTIONS}
+      value={statusFilter}
+      onChange={onChangeFilter}
+      ariaLabel="Filter syllabus items by status"
+    />
   );
 }
 

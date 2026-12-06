@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" role="img" aria-label="Trillis logo">
+  <defs>
+    
+    <radialGradient id="bg-light" cx="50" cy="50" r="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="42%" stop-color="#faf8f4" />
+      <stop offset="100%" stop-color="#d9d4c9" />
+    </radialGradient>
+
+    
+    <linearGradient id="slate-light" x1="34" y1="20" x2="34" y2="85" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1e293b" />
+      <stop offset="50%" stop-color="#121926" />
+      <stop offset="100%" stop-color="#0b0f17" />
+    </linearGradient>
+
+    
+    <linearGradient id="violet-light" x1="17" y1="45" x2="80" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#a78bfa" />
+      <stop offset="55%" stop-color="#7c3aed" />
+      <stop offset="100%" stop-color="#6d28d9" />
+    </linearGradient>
+
+    
+    <linearGradient id="amber-light" x1="69" y1="13" x2="85" y2="31" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fbbf24" />
+      <stop offset="55%" stop-color="#f59e0b" />
+      <stop offset="100%" stop-color="#d97706" />
+    </linearGradient>
+  </defs>
+
+  
+  <rect x="0" y="0" width="100" height="100" rx="22" fill="url(#bg-light)" />
+
+  
+  <path d="M 61 65 Q 63 53 80 50" stroke="url(#violet-light)" stroke-width="11" stroke-linecap="round" />
+
+  
+  <line x1="34" y1="82" x2="34" y2="23" stroke="url(#slate-light)" stroke-width="12" stroke-linecap="round" />
+  <line x1="61" y1="82" x2="61" y2="54" stroke="url(#slate-light)" stroke-width="12" stroke-linecap="round" />
+
+  
+  <line x1="17" y1="37" x2="77" y2="22" stroke="url(#violet-light)" stroke-width="12" stroke-linecap="round" />
+
+  
+  <circle cx="34" cy="32.75" r="9.5" fill="url(#violet-light)" />
+  <circle cx="80" cy="50" r="8" fill="url(#violet-light)" />
+  <circle cx="77" cy="22" r="10.5" fill="url(#amber-light)" />
+</svg>

@@ -47,6 +47,9 @@ describe('CourseTreeCanvas', () => {
     fireEvent.click(zoomInBtn);
     expect(resetBtn).toHaveTextContent('110%');
     expect(zoomWrapper.style.width).toBe('110%');
+    const scrollContainer = container.querySelector('[data-testid="tree-scroll-container"]') as HTMLElement;
+    expect(scrollContainer).toHaveClass('roadmap-canvas-frame');
+    expect(scrollContainer.style.getPropertyValue('--canvas-grid-size')).toBe('');
 
     // Zoom all the way up to 250%
     for (let i = 0; i < 20; i++) {
@@ -81,7 +84,7 @@ describe('CourseTreeCanvas', () => {
 
     const scrollEl = container.querySelector('[data-testid="tree-scroll-container"]') as HTMLElement;
     const zoomWrapper = container.querySelector('svg[role="img"]')?.parentElement as HTMLElement;
-    expect(scrollEl).toHaveClass('cursor-grab', 'touch-none');
+    expect(scrollEl).toHaveClass('cursor-grab', 'touch-none', 'roadmap-canvas-frame');
     expect(zoomWrapper.style.transform).toBe('translate(0px, 0px)');
 
     fireEvent.mouseDown(scrollEl, { button: 0, clientX: 200, clientY: 200 });
@@ -89,6 +92,8 @@ describe('CourseTreeCanvas', () => {
 
     fireEvent.mouseMove(scrollEl, { clientX: 160, clientY: 150 });
     expect(zoomWrapper.style.transform).toBe('translate(-40px, -50px)');
+    expect(scrollEl.style.getPropertyValue('--canvas-pan-x')).toBe('');
+    expect(scrollEl.style.getPropertyValue('--canvas-pan-y')).toBe('');
 
     fireEvent.mouseUp(scrollEl);
     expect(scrollEl).toHaveClass('cursor-grab');
@@ -125,6 +130,23 @@ describe('CourseTreeCanvas', () => {
     fireEvent.mouseMove(scrollEl, { clientX: 5000, clientY: 5000 });
     expect(zoomWrapper.style.transform).toBe('translate(64px, 64px)');
     fireEvent.mouseUp(scrollEl);
+  });
+
+  it('omits framed dot-grid class when framed is false', () => {
+    const { container } = render(
+      <CourseTreeCanvas
+        layout={layout}
+        statuses={{}}
+        framed={false}
+        onSelectLesson={vi.fn()}
+        onSelectChapter={vi.fn()}
+        onQuickToggleDone={vi.fn()}
+        onContextMenuLesson={vi.fn()}
+      />
+    );
+
+    const scrollEl = container.querySelector('[data-testid="tree-scroll-container"]') as HTMLElement;
+    expect(scrollEl).not.toHaveClass('roadmap-canvas-frame');
   });
 
   it('dims multi-lesson chapters when statusFilter matches none of their lessons', () => {

@@ -52,7 +52,6 @@ export function AssessmentRunnerModal({
   const [flaggedIds, setFlaggedIds] = useState<Set<string>>(() => new Set());
   const [gradedResult, setGradedResult] = useState<GradedAssessmentResult | null>(null);
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
-  const [instructionsOpen, setInstructionsOpen] = useState<boolean>(false);
   const [navOpenMobile, setNavOpenMobile] = useState<boolean>(false);
   const [resultFilter, setResultFilter] = useState<ResultFilter>('all');
   const [confirmLeaveOpen, setConfirmLeaveOpen] = useState<boolean>(false);
@@ -73,11 +72,8 @@ export function AssessmentRunnerModal({
     setFlaggedIds(new Set());
     setGradedResult(null);
     setSecondsLeft(
-      assessment.mode === 'exam' && assessment.timeLimitMinutes
-        ? assessment.timeLimitMinutes * 60
-        : null
+      assessment.timeLimitMinutes ? assessment.timeLimitMinutes * 60 : null
     );
-    setInstructionsOpen(false);
     setNavOpenMobile(false);
     setResultFilter('all');
     setConfirmLeaveOpen(false);
@@ -104,6 +100,7 @@ export function AssessmentRunnerModal({
     const result = gradeAssessment(assessment, answers, orderedQuestions);
     setGradedResult(result);
     setPhase('results');
+    setNavOpenMobile(false);
     setConfirmUnansweredOpen(false);
     setConfirmLeaveOpen(false);
     recordAssessmentScore(
@@ -115,27 +112,25 @@ export function AssessmentRunnerModal({
     );
   }, [assessment, answers, orderedQuestions, recordAssessmentScore, courseSlug, itemId, resource.title]);
 
+  const timerRunning =
+    isOpen &&
+    Boolean(assessment) &&
+    (phase === 'active' || phase === 'review') &&
+    secondsLeft !== null &&
+    secondsLeft > 0;
+
   useEffect(() => {
-    if (
-      !isOpen ||
-      !assessment ||
-      assessment.mode !== 'exam' ||
-      (phase !== 'active' && phase !== 'review') ||
-      secondsLeft === null ||
-      secondsLeft <= 0
-    ) {
-      return;
-    }
+    if (!timerRunning) return;
     const timerId = window.setInterval(() => {
       setSecondsLeft((prev) => (prev !== null && prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => window.clearInterval(timerId);
-  }, [isOpen, assessment, phase, secondsLeft]);
+  }, [timerRunning]);
 
   useEffect(() => {
     if (
       isOpen &&
-      assessment?.mode === 'exam' &&
+      assessment &&
       (phase === 'active' || phase === 'review') &&
       secondsLeft === 0
     ) {
@@ -149,7 +144,13 @@ export function AssessmentRunnerModal({
   );
 
   const answeredCount = useMemo(
-    () => orderedQuestions.filter((q) => isQuestionAnswered(q, answers[q.id])).length,
+    () =>
+      orderedQuestions.filter((q) => {
+        const ans = Object.prototype.hasOwnProperty.call(answers, q.id)
+          ? answers[q.id]
+          : undefined;
+        return isQuestionAnswered(q, ans);
+      }).length,
     [orderedQuestions, answers]
   );
 
@@ -192,21 +193,28 @@ export function AssessmentRunnerModal({
       <ModalShell
         open={isOpen}
         onClose={handleRequestClose}
+        onEscape={() => {
+          if (phase === 'active' && navOpenMobile) {
+            setNavOpenMobile(false);
+            return;
+          }
+          handleRequestClose();
+        }}
         ariaLabelledBy={titleId}
         maxWidthClass="max-w-5xl"
         backdropClassName="max-sm:p-2"
         panelClassName="flex h-[92dvh] sm:h-[min(90dvh,780px)] flex-col overflow-hidden !rounded-xl"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--surface-2)] px-4 py-3">
-          <div className="flex min-w-0 items-center gap-2.5">
+        <div className="flex flex-nowrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--surface-2)] px-4 py-3">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <ResourceBadge kind={resource.kind} />
             <h2 id={titleId} className="truncate text-sm font-bold sm:text-base">
               {resource.title}
             </h2>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            {isExam && secondsLeft !== null && (phase === 'active' || phase === 'review') && (
+          <div className="flex shrink-0 items-center gap-2.5">
+            {secondsLeft !== null && (phase === 'active' || phase === 'review') && (
               <div
                 aria-label="Time remaining"
                 className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-xs font-semibold ${
@@ -251,13 +259,11 @@ export function AssessmentRunnerModal({
             checkedIds={checkedIds}
             hintOpenIds={hintOpenIds}
             flaggedIds={flaggedIds}
-            instructionsOpen={instructionsOpen}
             navOpenMobile={navOpenMobile}
             answeredCount={answeredCount}
             unansweredCount={unansweredCount}
             flaggedCount={flaggedCount}
             onSelectIndex={setCurrentIndex}
-            onToggleInstructions={() => setInstructionsOpen((v) => !v)}
             onToggleNavMobile={() => setNavOpenMobile((v) => !v)}
             onCloseNavMobile={() => setNavOpenMobile(false)}
             onToggleHint={(qId) => setHintOpenIds((prev) => ({ ...prev, [qId]: !prev[qId] }))}
@@ -267,7 +273,10 @@ export function AssessmentRunnerModal({
             onToggleFlag={handleToggleFlag}
             onPrevious={() => setCurrentIndex((i) => Math.max(0, i - 1))}
             onNext={() => setCurrentIndex((i) => Math.min(orderedQuestions.length - 1, i + 1))}
-            onGoToReview={() => setPhase('review')}
+            onGoToReview={() => {
+              setNavOpenMobile(false);
+              setPhase('review');
+            }}
           />
         )}
 
@@ -292,7 +301,6 @@ export function AssessmentRunnerModal({
         {phase === 'results' && gradedResult && (
           <AssessmentResultsPhase
             gradedResult={gradedResult}
-            isExam={isExam}
             flaggedIds={flaggedIds}
             resultFilter={resultFilter}
             onResultFilterChange={setResultFilter}

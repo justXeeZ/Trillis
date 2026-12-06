@@ -95,13 +95,13 @@ export function ImageViewerView({
         </span>
       </div>
 
-      <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-3">
+      <div className="flex min-h-0 flex-1 overflow-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-3">
         {imageZoom.mode === 'fit' ? (
           <img
             src={srcUrl}
             alt={altText}
             referrerPolicy="no-referrer"
-            className="max-h-[68vh] max-w-full rounded-md object-contain"
+            className="m-auto max-h-[68vh] max-w-full rounded-md object-contain"
           />
         ) : (
           <img
@@ -109,7 +109,7 @@ export function ImageViewerView({
             alt={altText}
             referrerPolicy="no-referrer"
             style={{ width: `${Math.round(imageZoom.zoom * 100)}%` }}
-            className="max-w-none rounded-md"
+            className="m-auto max-w-none rounded-md"
           />
         )}
       </div>

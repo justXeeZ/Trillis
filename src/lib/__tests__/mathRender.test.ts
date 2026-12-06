@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
-import { renderMathToHtml, tokenizeMathText } from '@/lib/mathRender';
+import { hasMathDelimiters, renderMathToHtml, tokenizeMathText, validateMathText } from '@/lib/mathRender';
 import { RichMathText } from '@/components/RichMathText';
 
 describe('mathRender & RichMathText', () => {
@@ -79,5 +79,38 @@ describe('mathRender & RichMathText', () => {
 
     const recursiveMacro = renderMathToHtml('\\def\\a{\\a\\a}\\a', false);
     expect(recursiveMacro).toContain('katex-error');
+  });
+
+  it('detects math delimiters and validates malformed or unclosed LaTeX without flagging currency', () => {
+    expect(hasMathDelimiters('Plain text and $50 price')).toBe(false);
+    expect(hasMathDelimiters('Solve $x^2 = 4$')).toBe(true);
+    expect(hasMathDelimiters('Compute \\[a+b\\]')).toBe(true);
+
+    expect(validateMathText('Total cost is $50 to $60.')).toBeNull();
+    expect(validateMathText('Valid $\\frac{1}{2}$ and $$x^2$$')).toBeNull();
+
+    const katexIssue = validateMathText('Solve $\\frac{1}{$');
+    expect(katexIssue).not.toBeNull();
+    expect(katexIssue?.message).not.toMatch(/^KaTeX parse error:/i);
+    expect(katexIssue?.offendingText).toBe('$\\frac{1}{$');
+
+    const unclosedDisplay = validateMathText('Start $$x^2 + 1');
+    expect(unclosedDisplay).not.toBeNull();
+    expect(unclosedDisplay?.offendingText).toBe('$$x^2 + 1');
+
+    const unclosedInline = validateMathText('Solve \\frac{1}{2} from $x^2');
+    expect(unclosedInline).not.toBeNull();
+    expect(unclosedInline?.offendingText).toBe('$x^2');
+
+    const multilineUnclosed = validateMathText('Solve $x + 1\nChoose one option.');
+    expect(multilineUnclosed).not.toBeNull();
+    expect(multilineUnclosed?.offendingText).toBe('$x + 1');
+
+    // Linear-time handling on pathological unclosed delimiters (no O(n^2) hang)
+    const start = performance.now();
+    const pathological = '\\['.repeat(5000);
+    const segments = tokenizeMathText(pathological);
+    expect(segments).toHaveLength(1);
+    expect(performance.now() - start).toBeLessThan(250);
   });
 });

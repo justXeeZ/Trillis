@@ -2,8 +2,6 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
   Flag,
   HelpCircle,
   ListChecks,
@@ -12,11 +10,12 @@ import {
 import { RichMathText } from '@/components/RichMathText';
 import { QuestionHeaderImage } from '@/components/assessment/QuestionHeaderImage';
 import { Button } from '@/components/ui/Button';
+import { DisclosureButton } from '@/components/ui/DisclosureButton';
+import { ModalSideDrawer } from '@/components/ui/ModalSideDrawer';
 import { TOUCH_TARGET_44_CLASS } from '@/components/ui/buttonStyles';
 import { fieldInputClass } from '@/components/ui/formFieldStyles';
 import {
   formatCorrectAnswerLabel,
-  formatPointsLabel,
   getTrueFalseOptions,
   gradeQuestion,
   isQuestionAnswered,
@@ -32,13 +31,11 @@ export interface AssessmentActivePhaseProps {
   checkedIds: Record<string, boolean>;
   hintOpenIds: Record<string, boolean>;
   flaggedIds: Set<string>;
-  instructionsOpen: boolean;
   navOpenMobile: boolean;
   answeredCount: number;
   unansweredCount: number;
   flaggedCount: number;
   onSelectIndex: (idx: number) => void;
-  onToggleInstructions: () => void;
   onToggleNavMobile: () => void;
   onCloseNavMobile: () => void;
   onToggleHint: (questionId: string) => void;
@@ -76,6 +73,10 @@ function getChoiceStyles(selected: boolean, isChecked: boolean, isOptionCorrect:
   };
 }
 
+function ownGet<T>(record: Record<string, T>, key: string): T | undefined {
+  return Object.prototype.hasOwnProperty.call(record, key) ? record[key] : undefined;
+}
+
 export function AssessmentActivePhase({
   assessment,
   orderedQuestions,
@@ -84,13 +85,11 @@ export function AssessmentActivePhase({
   checkedIds,
   hintOpenIds,
   flaggedIds,
-  instructionsOpen,
   navOpenMobile,
   answeredCount,
   unansweredCount,
   flaggedCount,
   onSelectIndex,
-  onToggleInstructions,
   onToggleNavMobile,
   onCloseNavMobile,
   onToggleHint,
@@ -104,10 +103,10 @@ export function AssessmentActivePhase({
 }: AssessmentActivePhaseProps) {
   const isExam = assessment.mode === 'exam';
   const currentQuestion = orderedQuestions[currentIndex] ?? orderedQuestions[0];
-  const currentAnswer = answers[currentQuestion.id];
-  const isChecked = !isExam && Boolean(checkedIds[currentQuestion.id]);
-  const isHintOpen = !isExam && Boolean(hintOpenIds[currentQuestion.id]);
-  const isFlagged = isExam && flaggedIds.has(currentQuestion.id);
+  const currentAnswer = ownGet(answers, currentQuestion.id);
+  const isChecked = !isExam && Boolean(ownGet(checkedIds, currentQuestion.id));
+  const isHintOpen = !isExam && Boolean(ownGet(hintOpenIds, currentQuestion.id));
+  const isFlagged = flaggedIds.has(currentQuestion.id);
   const currentGrade = isChecked ? gradeQuestion(currentQuestion, currentAnswer) : null;
   const isMultiSelect = currentQuestion.type === 'multi-select';
   const isChoiceQuestion =
@@ -120,11 +119,13 @@ export function AssessmentActivePhase({
     orderedQuestions.length > 0 ? Math.round((answeredCount / orderedQuestions.length) * 100) : 0;
 
   const renderNavigatorPills = () => (
-    <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-6 lg:grid-cols-4">
+    <div className="grid grid-cols-4 gap-1.5">
       {orderedQuestions.map((q, idx) => {
-        const answered = isQuestionAnswered(q, answers[q.id]);
-        const flagged = isExam && flaggedIds.has(q.id);
-        const checkedGrade = !isExam && checkedIds[q.id] ? gradeQuestion(q, answers[q.id]) : null;
+        const qAnswer = ownGet(answers, q.id);
+        const answered = isQuestionAnswered(q, qAnswer);
+        const flagged = flaggedIds.has(q.id);
+        const checkedGrade =
+          !isExam && ownGet(checkedIds, q.id) ? gradeQuestion(q, qAnswer) : null;
         const isCurrent = idx === currentIndex;
         let pillColor = 'border-[var(--border-subtle)] bg-[var(--surface-inset)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]';
         if (checkedGrade) {
@@ -161,67 +162,45 @@ export function AssessmentActivePhase({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="border-b border-[var(--border-subtle)] bg-[var(--surface-1)] px-4 py-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-3">
-            <span className="font-mono text-xs font-semibold text-[var(--text-secondary)]">
-              Question {currentIndex + 1} of {orderedQuestions.length}
-            </span>
-            <span className="text-xs text-[var(--text-muted)]">
-              {answeredCount}/{orderedQuestions.length} answered
-            </span>
-          </div>
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+        <div className="border-b border-[var(--border-subtle)] bg-[var(--surface-1)] px-4 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-3">
+              <span className="whitespace-nowrap font-mono text-xs font-semibold text-[var(--text-secondary)]">
+                <span className="sm:hidden">Q</span>
+                <span className="hidden sm:inline">Question</span>{' '}
+                {currentIndex + 1} of {orderedQuestions.length}
+              </span>
+              <span className="text-xs text-[var(--text-muted)]">
+                {answeredCount}/{orderedQuestions.length} answered
+              </span>
+            </div>
 
-          <div className="flex items-center gap-2">
-            {assessment.instructions?.trim() && (
-              <Button
+            <div className="flex items-center gap-2">
+              <DisclosureButton
                 variant="secondary"
                 size="xs"
                 touchTarget44
-                onClick={onToggleInstructions}
-                aria-expanded={instructionsOpen}
-                className="gap-1 border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2.5"
+                expanded={navOpenMobile}
+                direction="left"
+                onClick={onToggleNavMobile}
+                className="border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2.5 lg:hidden"
               >
-                Instructions
-                {instructionsOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-              </Button>
-            )}
-            <Button
-              variant="secondary"
-              size="xs"
-              touchTarget44
-              onClick={onToggleNavMobile}
-              aria-expanded={navOpenMobile}
-              className="gap-1 border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2.5 lg:hidden"
-            >
-              <ListChecks className="h-3.5 w-3.5" />
-              Questions
-            </Button>
+                <ListChecks className="h-3.5 w-3.5" aria-hidden="true" />
+                Questions
+              </DisclosureButton>
+            </div>
+          </div>
+
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-2)]">
+            <div className="h-full rounded-full bg-[var(--cta-bg)] transition-all duration-200" style={{ width: `${progressPercent}%` }} />
           </div>
         </div>
 
-        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-2)]">
-          <div className="h-full rounded-full bg-[var(--cta-bg)] transition-all duration-200" style={{ width: `${progressPercent}%` }} />
-        </div>
-
-        {instructionsOpen && assessment.instructions?.trim() && (
-          <div className="mt-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] p-3 text-xs text-[var(--text-secondary)]">
-            <RichMathText text={assessment.instructions} as="div" />
-          </div>
-        )}
-
-        {navOpenMobile && (
-          <div className="mt-3 border-t border-[var(--border-subtle)] pt-3 lg:hidden">{renderNavigatorPills()}</div>
-        )}
-      </div>
-
-      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[1fr_240px]">
+        <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[1fr_240px]">
         <div className="min-h-0 space-y-4 overflow-y-auto p-4 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-mono text-xs font-semibold text-[var(--text-muted)]">
-              Question {currentIndex + 1} of {orderedQuestions.length} · {formatPointsLabel(currentQuestion.points ?? 1)}
-            </span>
-            {!isExam && currentQuestion.hint?.trim() && (
+          {!isExam && currentQuestion.hint?.trim() && (
+            <div className="flex justify-end">
               <Button
                 variant="secondary"
                 size="xs"
@@ -233,8 +212,8 @@ export function AssessmentActivePhase({
                 <HelpCircle className="h-3.5 w-3.5 text-[var(--status-warning-text)]" />
                 {isHintOpen ? 'Hide Hint' : 'Show Hint'}
               </Button>
-            )}
-          </div>
+            </div>
+          )}
 
           <div className="space-y-3">
             <QuestionHeaderImage imageFile={currentQuestion.header.imageFile} imageUrl={currentQuestion.header.imageUrl} />
@@ -345,27 +324,23 @@ export function AssessmentActivePhase({
             <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Question Navigator</h3>
             <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
               {answeredCount} answered · {unansweredCount} remaining
-              {isExam && flaggedCount > 0 ? ` · ${flaggedCount} flagged` : ''}
+              {flaggedCount > 0 ? ` · ${flaggedCount} flagged` : ''}
             </p>
           </div>
           {renderNavigatorPills()}
-          <div className="mt-auto space-y-1.5 border-t border-[var(--border-subtle)] pt-3 text-[11px] text-[var(--text-muted)]">
-            <div className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-sm border border-[var(--recommended-border)] bg-[var(--accent-purple-soft-bg)]" />
-              <span>Answered / Active</span>
-            </div>
-            {isExam && (
-              <div className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-sm border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)]" />
-                <span>Flagged for review</span>
-              </div>
-            )}
-            <div className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-sm border border-[var(--border-subtle)] bg-[var(--surface-inset)]" />
-              <span>Unanswered</span>
-            </div>
-          </div>
         </aside>
+      </div>
+
+      <ModalSideDrawer
+        open={navOpenMobile}
+        side="right"
+        title="Question Navigator"
+        subtitle={`${answeredCount} answered · ${unansweredCount} remaining${flaggedCount > 0 ? ` · ${flaggedCount} flagged` : ''}`}
+        breakpointClassName="lg:hidden"
+        onClose={onCloseNavMobile}
+      >
+        {renderNavigatorPills()}
+      </ModalSideDrawer>
       </div>
 
       <div className="flex items-center justify-between gap-3 border-t border-[var(--border-subtle)] bg-[var(--surface-2)] px-4 py-3">
@@ -375,22 +350,20 @@ export function AssessmentActivePhase({
         </Button>
 
         <div className="flex items-center gap-2">
-          {isExam && (
-            <button
-              type="button"
-              onClick={() => onToggleFlag(currentQuestion.id)}
-              aria-label={isFlagged ? 'Unflag question' : 'Flag question'}
-              aria-pressed={isFlagged}
-              title={isFlagged ? 'Unflag question' : 'Flag question'}
-              className={`${TOUCH_TARGET_44_CLASS} inline-flex h-8 w-8 items-center justify-center rounded-md border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] focus-visible:ring-offset-2 ${
-                isFlagged
-                  ? 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]'
-                  : 'border-[var(--border-subtle)] bg-[var(--surface-inset)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]'
-              }`}
-            >
-              <Flag className={`h-4 w-4 ${isFlagged ? 'fill-current' : ''}`} />
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => onToggleFlag(currentQuestion.id)}
+            aria-label={isFlagged ? 'Unflag question' : 'Flag question'}
+            aria-pressed={isFlagged}
+            title={isFlagged ? 'Unflag question' : 'Flag question'}
+            className={`${TOUCH_TARGET_44_CLASS} inline-flex h-8 w-8 items-center justify-center rounded-md border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] focus-visible:ring-offset-2 ${
+              isFlagged
+                ? 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]'
+                : 'border-[var(--border-subtle)] bg-[var(--surface-inset)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]'
+            }`}
+          >
+            <Flag className={`h-4 w-4 ${isFlagged ? 'fill-current' : ''}`} />
+          </button>
           {currentIndex < orderedQuestions.length - 1 ? (
             <Button variant="secondary" size="sm" onClick={onNext} className="border-[var(--border-subtle)] bg-[var(--surface-inset)]">
               Next

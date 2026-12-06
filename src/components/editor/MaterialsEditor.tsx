@@ -38,9 +38,6 @@ export function MaterialsEditor({
     setDraggingKey,
     builderRowIndex,
     setBuilderRowIndex,
-    importOpenByRow,
-    importTextByRow,
-    importErrorByRow,
     pendingModeSwitch,
     getMode,
     handleAddMaterial,
@@ -52,13 +49,9 @@ export function MaterialsEditor({
     processFileUpload,
     handleDrop,
     handleImportFileChange,
-    handleApplyAssessmentImport,
     handleExportAssessment,
     handleRemoveFile,
     handleUseSuggestedKind,
-    handleToggleImportOpen,
-    handleCloseImport,
-    handleImportTextChange,
     handleBuilderSave,
     confirmPendingModeSwitch,
     cancelPendingModeSwitch,
@@ -90,13 +83,9 @@ export function MaterialsEditor({
       <MaterialRow
         key={rowKey}
         res={res}
-        rowKey={rowKey}
         mode={getMode(rowKey, res)}
         feedback={feedbackByRow[rowKey] ?? {}}
         isDragging={draggingKey === rowKey}
-        importOpen={Boolean(importOpenByRow[rowKey])}
-        importText={importTextByRow[rowKey] ?? ''}
-        importError={importErrorByRow[rowKey] ?? null}
         errorKey={errorKey}
         rowValidationError={rowValidationError}
         canMoveUp={Boolean(prevEntry)}
@@ -116,11 +105,7 @@ export function MaterialsEditor({
         onRemoveFile={() => handleRemoveFile(rIdx, rowKey)}
         onUseSuggestedKind={(nextKind) => handleUseSuggestedKind(rIdx, rowKey, nextKind)}
         onOpenBuilder={() => setBuilderRowIndex(rIdx)}
-        onToggleImportOpen={() => handleToggleImportOpen(rowKey)}
-        onCloseImport={() => handleCloseImport(rowKey)}
-        onImportFileChange={(file) => void handleImportFileChange(rowKey, file)}
-        onImportTextChange={(value) => handleImportTextChange(rowKey, value)}
-        onApplyAssessmentImport={() => void handleApplyAssessmentImport(rIdx, rowKey)}
+        onImportFileChange={(file) => void handleImportFileChange(rIdx, rowKey, file)}
         onExportAssessment={() => void handleExportAssessment(rIdx, rowKey)}
       />
     );

@@ -6,6 +6,10 @@ import { deleteFile, listFileIds } from '@/lib/fileStore';
 import { MAX_IMPORT_FILE_BYTES } from '@/lib/materialValidation';
 import type { AssessmentData } from '@/types/course';
 
+function switchTab(name: 'Edit' | 'Preview' | 'Settings') {
+  fireEvent.click(screen.getByRole('tab', { name: new RegExp(`^${name}`, 'i') }));
+}
+
 describe('AssessmentBuilderModal', () => {
   let origCreateObjectURL: typeof URL.createObjectURL;
   let origRevokeObjectURL: typeof URL.revokeObjectURL;
@@ -56,7 +60,7 @@ describe('AssessmentBuilderModal', () => {
     });
   });
 
-  it('renders nothing when closed, loads initialAssessment when open, and dismisses via Cancel or Escape', () => {
+  it('renders nothing when closed, loads initialAssessment across Edit/Settings tabs, and dismisses cleanly when unchanged', () => {
     const onSave = vi.fn();
     const onClose = vi.fn();
 
@@ -106,12 +110,27 @@ describe('AssessmentBuilderModal', () => {
     expect(dialog.className).toContain('h-[92dvh]');
     expect(dialog.className).toContain('sm:h-[min(90dvh,780px)]');
     expect(dialog).toHaveFocus();
-    expect(screen.getByLabelText('Assessment title')).toHaveValue('Homework 1');
+    expect(screen.getByRole('heading', { name: 'Homework 1' })).toBeInTheDocument();
+    expect(screen.queryByText('Builder')).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/Question Header/i)).toHaveValue('Initial statement');
+
+    // Tab order: Edit | Preview | Settings
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs.map((t) => t.textContent?.trim())).toEqual([
+      'Edit1',
+      'Preview',
+      'Settings',
+    ]);
+
+    switchTab('Settings');
     expect(screen.getByLabelText('Assessment mode')).toHaveValue('assignment');
+    expect(screen.getByLabelText('Time limit (minutes)')).toHaveAttribute(
+      'placeholder',
+      'Leave blank for untimed'
+    );
     expect(screen.getByLabelText('Time limit (minutes)')).toHaveValue(25);
     expect(screen.getByLabelText('Passing score (%)')).toHaveValue(80);
     expect(screen.getByLabelText('Shuffle questions')).toBeChecked();
-    expect(screen.getByLabelText('Question text')).toHaveValue('Initial statement');
 
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -120,7 +139,36 @@ describe('AssessmentBuilderModal', () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
-  it('updates settings and renders live KaTeX preview for instructions, question text, and choices', () => {
+  it('omits Hint input in Exam mode and shows it in Assignment mode, while keeping Instructions in both', () => {
+    render(
+      <AssessmentBuilderModal
+        isOpen
+        initialKind="exam"
+        courseCode="MATH101"
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+
+    // Exam mode: Hint field is completely omitted
+    expect(screen.queryByLabelText('Hint')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Explanation')).toBeInTheDocument();
+
+    // Instructions available in Exam mode
+    switchTab('Settings');
+    expect(screen.getByLabelText('Instructions')).toBeInTheDocument();
+
+    // Switch to Assignment mode -> Hint appears, Instructions remains
+    fireEvent.change(screen.getByLabelText('Assessment mode'), {
+      target: { value: 'assignment' },
+    });
+    expect(screen.getByLabelText('Instructions')).toBeInTheDocument();
+
+    switchTab('Edit');
+    expect(screen.getByLabelText('Hint')).toBeInTheDocument();
+  });
+
+  it('updates settings and renders inline KaTeX previews only when math delimiters are entered', () => {
     const onSave = vi.fn();
     const onClose = vi.fn();
 
@@ -133,16 +181,23 @@ describe('AssessmentBuilderModal', () => {
       />
     );
 
-    fireEvent.change(screen.getByLabelText('Instructions'), {
-      target: { value: 'Compute $\\alpha + \\beta$.' },
+    // Plain text does not mount KaTeX preview boxes
+    fireEvent.change(screen.getByLabelText(/Question Header/i), {
+      target: { value: 'Plain question without math' },
     });
-    fireEvent.change(screen.getByLabelText('Question text'), {
+    expect(document.querySelectorAll('.katex')).toHaveLength(0);
+
+    fireEvent.change(screen.getByLabelText(/Question Header/i), {
       target: { value: 'Integrate $\\int_0^1 x^2 dx$.' },
     });
     fireEvent.change(screen.getByLabelText('Option 1'), {
       target: { value: '$\\frac{1}{3}$' },
     });
 
+    switchTab('Settings');
+    fireEvent.change(screen.getByLabelText('Instructions'), {
+      target: { value: 'Compute $\\alpha + \\beta$.' },
+    });
     fireEvent.change(screen.getByLabelText('Assessment mode'), {
       target: { value: 'assignment' },
     });
@@ -154,7 +209,10 @@ describe('AssessmentBuilderModal', () => {
     });
     fireEvent.click(screen.getByLabelText('Shuffle questions'));
 
-    expect(document.querySelectorAll('.katex').length).toBeGreaterThanOrEqual(3);
+    expect(document.querySelectorAll('.katex').length).toBeGreaterThanOrEqual(1);
+
+    switchTab('Edit');
+    expect(document.querySelectorAll('.katex').length).toBeGreaterThanOrEqual(2);
 
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(onSave).toHaveBeenCalledTimes(1);
@@ -164,6 +222,114 @@ describe('AssessmentBuilderModal', () => {
     expect(saved.assessment.passingScorePercent).toBe(75);
     expect(saved.assessment.shuffleQuestions).toBe(true);
     expect(saved.suggestedKind).toBe('assignment');
+  });
+
+  it('raises LaTeX errors on blur with red wavy underline and jumps from Preview error to exact Edit/Settings field', () => {
+    render(
+      <AssessmentBuilderModal
+        isOpen
+        initialKind="assignment"
+        courseCode="MATH201"
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+
+    const promptInput = screen.getByLabelText(/Question Header/i);
+    // Typing malformed LaTeX does not raise an alert before blur
+    fireEvent.change(promptInput, { target: { value: 'Compute $\\frac{1}{$.' } });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    // Blur raises user-readable error with wavy red underline on offending text
+    fireEvent.blur(promptInput);
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent(/\$\\frac\{1\}\{\$/);
+    const wavySpan = alert.querySelector('.decoration-wavy');
+    expect(wavySpan).not.toBeNull();
+    expect(wavySpan?.textContent).toBe('$\\frac{1}{$');
+
+    // Add malformed LaTeX in Option 2 and Instructions without blurring
+    fireEvent.change(screen.getByLabelText('Option 2'), {
+      target: { value: '$\\unknowncmd$' },
+    });
+    switchTab('Settings');
+    fireEvent.change(screen.getByLabelText('Instructions'), {
+      target: { value: 'Check $$x^2' },
+    });
+
+    // Switch to Preview: shows clickable error cards without "Fix in Edit" badge and without Instructions
+    switchTab('Preview');
+    expect(screen.queryByRole('button', { name: 'Instructions' })).not.toBeInTheDocument();
+    const fixPromptBtn = screen.getByRole('button', { name: /LaTeX error in Prompt/i });
+    expect(fixPromptBtn.querySelector('.decoration-wavy')).not.toBeNull();
+    expect(screen.queryByText(/Fix in Edit/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Fix in Settings/i)).not.toBeInTheDocument();
+
+    const fixOptionBtn = screen.getByRole('button', { name: /LaTeX error in Option 2/i });
+    expect(fixOptionBtn).toBeInTheDocument();
+
+    // Clicking Option 2 error jumps to Edit tab and focuses Option 2 input
+    fireEvent.click(fixOptionBtn);
+    expect(screen.getByRole('tab', { name: /^Edit/i })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    expect(screen.getByLabelText('Option 2')).toHaveFocus();
+
+    // Back to Preview -> click Prompt error -> jumps to Edit tab & focuses Question Header
+    switchTab('Preview');
+    fireEvent.click(screen.getByRole('button', { name: /LaTeX error in Prompt/i }));
+    expect(screen.getByRole('tab', { name: /^Edit/i })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    expect(screen.getByLabelText(/Question Header/i)).toHaveFocus();
+  });
+
+  it('supports interactive Preview mode and Show Answer Key toggle', () => {
+    const initialAssessment: AssessmentData = {
+      mode: 'assignment',
+      instructions: 'Read carefully.',
+      questions: [
+        {
+          id: 'q-1',
+          type: 'mcq',
+          header: { text: 'What is $1+1$?' },
+          options: ['1', '2'],
+          correctIndices: [1],
+          hint: 'Think of pairs.',
+          explanation: 'One plus one equals two.',
+        },
+      ],
+    };
+
+    render(
+      <AssessmentBuilderModal
+        isOpen
+        initialAssessment={initialAssessment}
+        courseCode="MATH101"
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+
+    switchTab('Preview');
+    expect(screen.queryByText('Assignment Preview')).not.toBeInTheDocument();
+
+    // Toggle Hint
+    fireEvent.click(screen.getByRole('button', { name: /Show Hint/i }));
+    expect(screen.getByText('Think of pairs.')).toBeInTheDocument();
+
+    // Select option B ("2") and Check Answer
+    fireEvent.click(screen.getByLabelText(/2/));
+    fireEvent.click(screen.getByRole('button', { name: 'Check Answer' }));
+    expect(screen.getByText('Correct')).toBeInTheDocument();
+    expect(screen.getByText('One plus one equals two.')).toBeInTheDocument();
+
+    // Toggle Show Answer Key
+    const answerKeyBtn = screen.getByRole('button', { name: /Show Answer Key/i });
+    fireEvent.click(answerKeyBtn);
+    expect(answerKeyBtn).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('supports adding, duplicating, reordering up/down, and deleting questions (protecting last question)', () => {
@@ -179,19 +345,19 @@ describe('AssessmentBuilderModal', () => {
     const deleteFirst = screen.getByRole('button', { name: 'Delete question 1' });
     expect(deleteFirst).toBeDisabled();
 
-    fireEvent.change(screen.getByLabelText('Question text'), {
+    fireEvent.change(screen.getByLabelText(/Question Header/i), {
       target: { value: 'First Q' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Add Question/i }));
 
-    expect(screen.getByLabelText('Question text')).toHaveValue('');
-    fireEvent.change(screen.getByLabelText('Question text'), {
+    expect(screen.getByLabelText(/Question Header/i)).toHaveValue('');
+    fireEvent.change(screen.getByLabelText(/Question Header/i), {
       target: { value: 'Second Q' },
     });
 
     // Duplicate question 2
     fireEvent.click(screen.getByRole('button', { name: 'Duplicate question 2' }));
-    expect(screen.getByLabelText('Question text')).toHaveValue('Second Q');
+    expect(screen.getByLabelText(/Question Header/i)).toHaveValue('Second Q');
 
     // Move question 1 down
     fireEvent.click(screen.getByRole('button', { name: 'Move question 1 down' }));
@@ -202,7 +368,39 @@ describe('AssessmentBuilderModal', () => {
     expect(screen.queryByRole('button', { name: 'Delete question 3' })).not.toBeInTheDocument();
   });
 
-  it('switches across all 4 question types, validates header images, and revokes blob URLs cleanly', async () => {
+  it('supports mobile Questions drawer toggle in Edit tab', () => {
+    render(
+      <AssessmentBuilderModal
+        isOpen
+        courseCode="CS201"
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+
+    const toggleBtn = screen.getByRole('button', { name: /^Questions$/i });
+    expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(toggleBtn);
+    expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('region', { name: 'Questions (1)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Close questions drawer' })).toBeInTheDocument();
+
+    // Escape closes mobile Questions drawer before closing the modal
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    // Preview tab Questions button opens right-side Question Navigator drawer
+    switchTab('Preview');
+    const previewToggleBtn = screen.getByRole('button', { name: /^Questions$/i });
+    fireEvent.click(previewToggleBtn);
+    expect(screen.getByRole('region', { name: 'Question Navigator' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Close questions drawer' }));
+    expect(previewToggleBtn).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('switches across all 4 question types, transforms Header Image empty->filled, opens Lightbox zoom, and revokes blob URLs', async () => {
     const { unmount } = render(
       <AssessmentBuilderModal
         isOpen
@@ -212,7 +410,6 @@ describe('AssessmentBuilderModal', () => {
       />
     );
 
-    // Switch to multi-select, true-false, short-answer
     const typeSelect = screen.getByLabelText('Question type');
     fireEvent.change(typeSelect, { target: { value: 'multi-select' } });
     expect(screen.getByLabelText('Mark option 1 as correct')).toHaveAttribute(
@@ -242,17 +439,20 @@ describe('AssessmentBuilderModal', () => {
     fireEvent.change(fileInput, { target: { files: [emptyFile] } });
     expect(await screen.findByRole('alert')).toHaveTextContent(/Empty files/i);
 
-    // Reject non-http(s) imageUrl
-    fireEvent.change(screen.getByLabelText('Question image URL'), {
+    // Reject non-http(s) imageUrl after switching to Link mode
+    fireEvent.click(screen.getByRole('button', { name: /^Link$/i }));
+    fireEvent.change(screen.getByLabelText('Or Image URL'), {
       target: { value: 'javascript:alert(1)' },
     });
     expect(screen.getByRole('alert')).toHaveTextContent(/http:\/\/ or https:\/\//i);
 
-    // Upload valid PNG image
+    // Switch back to Upload mode and upload valid PNG image -> empty container transforms into filled preview
+    fireEvent.click(screen.getByRole('button', { name: /^Upload$/i }));
+    const uploadInputAgain = screen.getByLabelText('Upload question image') as HTMLInputElement;
     const pngFile = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1])], 'diagram.png', {
       type: 'image/png',
     });
-    fireEvent.change(fileInput, { target: { files: [pngFile] } });
+    fireEvent.change(uploadInputAgain, { target: { files: [pngFile] } });
 
     await waitFor(async () => {
       const ids = await listFileIds();
@@ -263,13 +463,23 @@ describe('AssessmentBuilderModal', () => {
     await waitFor(() => {
       expect(screen.getByAltText('diagram.png')).toHaveAttribute('src', 'blob:builder-1');
     });
+    expect(screen.queryByLabelText('Or Image URL')).not.toBeInTheDocument();
+    expect(screen.getByText('diagram.png')).toBeInTheDocument();
 
-    // Removing image revokes object URL
+    // Clicking image preview opens lightweight ImageLightboxModal with zoom controls
+    fireEvent.click(screen.getByRole('button', { name: /View diagram\.png full size/i }));
+    expect(screen.getByRole('button', { name: 'Zoom in' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Zoom out' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Close image viewer' }));
+
+    // Removing image restores empty state and revokes object URL
     fireEvent.click(screen.getByRole('button', { name: /Remove Image/i }));
     expect(revokeObjectURLSpy).toHaveBeenCalledWith('blob:builder-1');
+    expect(screen.getByRole('button', { name: /^Link$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Upload$/i })).toBeInTheDocument();
 
-    // Re-upload and verify unmount revokes URL
-    fireEvent.change(fileInput, { target: { files: [pngFile] } });
+    const reuploadInput = screen.getByLabelText('Upload question image') as HTMLInputElement;
+    fireEvent.change(reuploadInput, { target: { files: [pngFile] } });
     await waitFor(() => {
       expect(screen.getByAltText('diagram.png')).toHaveAttribute('src', 'blob:builder-2');
     });
@@ -277,7 +487,7 @@ describe('AssessmentBuilderModal', () => {
     expect(revokeObjectURLSpy).toHaveBeenCalledWith('blob:builder-2');
   });
 
-  it('blocks invalid drafts before onSave and supports Import JSON and Export JSON', async () => {
+  it('blocks invalid drafts before onSave and supports direct Import and Export in Settings', async () => {
     const onSave = vi.fn();
     const onClose = vi.fn();
 
@@ -290,13 +500,16 @@ describe('AssessmentBuilderModal', () => {
       />
     );
 
-    // Empty header should block Save
+    // Empty header should block Save, focus Question Header, and allow dismissing alert
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(onSave).not.toHaveBeenCalled();
     expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Question Header/i)).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss validation error' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
-    // Import valid .assessment.json
-    fireEvent.click(screen.getByRole('button', { name: /Import JSON/i }));
+    // Direct Import via FilePickerButton in Settings tab
+    switchTab('Settings');
     const importPayload = JSON.stringify({
       format: ASSESSMENT_EXPORT_FORMAT,
       version: ASSESSMENT_EXPORT_VERSION,
@@ -315,19 +528,23 @@ describe('AssessmentBuilderModal', () => {
         ],
       },
     });
-    fireEvent.change(screen.getByLabelText('Paste assessment JSON'), {
-      target: { value: importPayload },
+    const jsonFile = new File([importPayload], 'quiz.assessment.json', {
+      type: 'application/json',
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Apply Import' }));
+    fireEvent.change(screen.getByLabelText('Import assessment JSON file'), {
+      target: { files: [jsonFile] },
+    });
 
     await waitFor(() => {
-      expect(screen.getByLabelText('Assessment title')).toHaveValue('Imported Quiz');
+      expect(screen.getByRole('heading', { name: 'Imported Quiz' })).toBeInTheDocument();
     });
-    expect(screen.getByLabelText('Question text')).toHaveValue('What is $2+2$?');
+    const importedNotice = screen.getByText('Assessment JSON imported.').closest('[role="status"]');
+    expect(importedNotice?.className).toContain('--status-done-bg');
+    expect(screen.queryByText('Builder')).not.toBeInTheDocument();
 
-    // Export JSON triggers download and revokes URL
+    // Export triggers download and revokes URL
     vi.useFakeTimers();
-    fireEvent.click(screen.getByRole('button', { name: /Export JSON/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Export$/i }));
     await vi.waitFor(() => {
       expect(anchorClickSpy).toHaveBeenCalledTimes(1);
     });
@@ -335,6 +552,9 @@ describe('AssessmentBuilderModal', () => {
     vi.advanceTimersByTime(1000);
     expect(revokeObjectURLSpy).toHaveBeenCalledWith('blob:builder-1');
     vi.useRealTimers();
+
+    switchTab('Edit');
+    expect(screen.getByLabelText(/Question Header/i)).toHaveValue('What is $2+2$?');
 
     // Save succeeds
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -364,7 +584,7 @@ describe('AssessmentBuilderModal', () => {
       />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Import JSON/i }));
+    switchTab('Settings');
     const fileInput = screen.getByLabelText('Import assessment JSON file');
 
     const oversizedFile = new File(['{}'], 'huge.assessment.json', { type: 'application/json' });
@@ -390,20 +610,23 @@ describe('AssessmentBuilderModal', () => {
       />
     );
 
-    const urlInput = screen.getByLabelText('Question image URL');
+    fireEvent.click(screen.getByRole('button', { name: /^Link$/i }));
+    const urlInput = screen.getByLabelText('Or Image URL');
     fireEvent.change(urlInput, { target: { value: 'http://example.com/diagram.png' } });
 
     const img = screen.getByAltText('Question header');
     expect(img).toHaveAttribute('referrerpolicy', 'no-referrer');
     expect(screen.getByRole('status')).toHaveTextContent(/insecure http:\/\//i);
 
+    fireEvent.click(screen.getByRole('button', { name: /Remove Image/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Upload$/i }));
     const uploadInput = screen.getByLabelText('Upload question image');
     const svgSpoof = new File(['<svg/>'], 'diagram.png', { type: 'image/svg' });
     fireEvent.change(uploadInput, { target: { files: [svgSpoof] } });
     expect(await screen.findByRole('alert')).toHaveTextContent(/blocked/i);
   });
 
-  it('does not close on backdrop click, closes inline import panel before modal on Escape, and applies 44px mobile hit target on banner dismiss', async () => {
+  it('opens UnsavedChangesDialog (Keep Editing / Discard Edits / Save) on dirty close', async () => {
     const onClose = vi.fn();
     render(
       <AssessmentBuilderModal
@@ -421,36 +644,24 @@ describe('AssessmentBuilderModal', () => {
     fireEvent.click(dialog.parentElement!);
     expect(onClose).not.toHaveBeenCalled();
 
-    // Open import panel -> first Escape closes import panel, second Escape closes modal
-    fireEvent.click(screen.getByRole('button', { name: /Import JSON/i }));
-    expect(screen.getByLabelText('Paste assessment JSON')).toBeInTheDocument();
-    fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.queryByLabelText('Paste assessment JSON')).not.toBeInTheDocument();
-    expect(onClose).not.toHaveBeenCalled();
-
-    // Trigger statusBanner via import and verify 44px mobile hit target on Dismiss notice
-    fireEvent.click(screen.getByRole('button', { name: /Import JSON/i }));
-    fireEvent.change(screen.getByLabelText('Paste assessment JSON'), {
-      target: {
-        value: JSON.stringify({
-          mode: 'exam',
-          questions: [
-            {
-              id: 'q1',
-              type: 'true-false',
-              header: { text: 'Valid question' },
-              correctIndices: [0],
-            },
-          ],
-        }),
-      },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Apply Import' }));
-    const dismissBtn = await screen.findByRole('button', { name: 'Dismiss notice' });
-    expect(dismissBtn.className).toContain('max-sm:after:h-[44px]');
-
+    // Clean state -> Escape closes immediately
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
+
+    // Edit a field -> closing opens UnsavedChangesDialog matching Course Edit
+    fireEvent.change(screen.getByLabelText(/Question Header/i), {
+      target: { value: 'Unsaved change' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Close assessment builder' }));
+    expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Keep Editing' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Discard Edits' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save and leave' })).toBeInTheDocument();
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    // Discard Edits -> closes
+    fireEvent.click(screen.getByRole('button', { name: 'Discard Edits' }));
+    expect(onClose).toHaveBeenCalledTimes(2);
   });
 
   it('resets draftTitle and edited question state back to initialTitle when closed and reopened', () => {
@@ -468,14 +679,11 @@ describe('AssessmentBuilderModal', () => {
       />
     );
 
-    expect(screen.getByLabelText('Assessment title')).toHaveValue('Original Title');
-    fireEvent.change(screen.getByLabelText('Assessment title'), {
-      target: { value: 'Edited Title' },
-    });
-    fireEvent.change(screen.getByLabelText('Question text'), {
+    expect(screen.getByRole('heading', { name: 'Original Title' })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Question Header/i), {
       target: { value: 'Edited prompt' },
     });
-    expect(screen.getByLabelText('Assessment title')).toHaveValue('Edited Title');
+    expect(screen.getByLabelText(/Question Header/i)).toHaveValue('Edited prompt');
 
     rerender(
       <AssessmentBuilderModal
@@ -500,7 +708,82 @@ describe('AssessmentBuilderModal', () => {
       />
     );
 
-    expect(screen.getByLabelText('Assessment title')).toHaveValue('Original Title');
-    expect(screen.getByLabelText('Question text')).toHaveValue('');
+    expect(screen.getByRole('heading', { name: 'Original Title' })).toBeInTheDocument();
+    expect(screen.getByLabelText(/Question Header/i)).toHaveValue('');
+  });
+
+  it('preserves selected question when deleting an earlier question, keeps imported drafts dirty & synced to mode, persists Instructions touch state across tabs, and omits Untitled placeholder on image-only Preview', async () => {
+    const onSave = vi.fn();
+    const onClose = vi.fn();
+    render(
+      <AssessmentBuilderModal
+        isOpen
+        initialKind="assignment"
+        courseCode="CS301"
+        onSave={onSave}
+        onClose={onClose}
+      />
+    );
+
+    // Build 3 questions: Q1, Q2, Q3; select Q3, delete Q1 -> Q3 stays selected
+    fireEvent.change(screen.getByLabelText(/Question Header/i), { target: { value: 'First Q' } });
+    fireEvent.click(screen.getByRole('button', { name: /Add question/i }));
+    fireEvent.change(screen.getByLabelText(/Question Header/i), { target: { value: 'Second Q' } });
+    fireEvent.click(screen.getByRole('button', { name: /Add question/i }));
+    fireEvent.change(screen.getByLabelText(/Question Header/i), { target: { value: 'Third Q' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /Delete question 1/i }));
+    expect(screen.getByLabelText(/Question Header/i)).toHaveValue('Third Q');
+
+    // Settings: invalid LaTeX in Instructions persists error feedback after switching tabs
+    switchTab('Settings');
+    const instructions = screen.getByLabelText(/Instructions/i);
+    fireEvent.change(instructions, { target: { value: 'Solve $x + 1' } });
+    fireEvent.blur(instructions);
+    expect(screen.getByText(/Unclosed inline math delimiter/i)).toBeInTheDocument();
+
+    switchTab('Edit');
+    switchTab('Settings');
+    expect(screen.getByText(/Unclosed inline math delimiter/i)).toBeInTheDocument();
+
+    // Importing raw JSON (no top-level kind) with mode: 'exam' syncs suggestedKind & marks dirty
+    const rawExamJson = JSON.stringify({
+      mode: 'exam',
+      shuffleQuestions: false,
+      questions: [
+        {
+          id: 'img-q1',
+          type: 'true-false',
+          header: { imageUrl: 'https://example.com/only-image.png' },
+          correctIndices: [0],
+        },
+      ],
+    });
+    const importFile = new File([rawExamJson], 'raw-exam.json', { type: 'application/json' });
+    fireEvent.change(screen.getByLabelText('Import assessment JSON file'), {
+      target: { files: [importFile] },
+    });
+    await waitFor(() => {
+      expect(screen.getByText(/Assessment JSON imported\./i)).toBeInTheDocument();
+    });
+
+    // Image-only question in Preview should NOT display "Untitled question"
+    switchTab('Preview');
+    expect(screen.getByAltText('Question illustration')).toBeInTheDocument();
+    expect(screen.queryByText(/Untitled question/i)).not.toBeInTheDocument();
+
+    // Imported draft is dirty -> Cancel opens UnsavedChangesDialog
+    fireEvent.click(screen.getByRole('button', { name: /^Cancel$/i }));
+    expect(screen.getByText(/Unsaved Changes/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Keep Editing/i }));
+
+    // Save emits suggestedKind: 'exam' matching imported mode
+    fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        suggestedKind: 'exam',
+        assessment: expect.objectContaining({ mode: 'exam' }),
+      })
+    );
   });
 });

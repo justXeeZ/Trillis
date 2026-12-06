@@ -15,13 +15,9 @@ import type { LessonResource, ResourceKind } from '@/types/course';
 
 export interface MaterialRowProps {
   res: LessonResource;
-  rowKey: string;
   mode: ResourceMode;
   feedback: RowFeedback;
   isDragging: boolean;
-  importOpen: boolean;
-  importText: string;
-  importError: string | null;
   errorKey?: string;
   rowValidationError?: string;
   canMoveUp: boolean;
@@ -38,11 +34,7 @@ export interface MaterialRowProps {
   onRemoveFile: () => void;
   onUseSuggestedKind: (nextKind: ResourceKind) => void;
   onOpenBuilder: () => void;
-  onToggleImportOpen: () => void;
-  onCloseImport: () => void;
   onImportFileChange: (file: File | undefined) => void;
-  onImportTextChange: (value: string) => void;
-  onApplyAssessmentImport: () => void;
   onExportAssessment: () => void;
 }
 
@@ -51,9 +43,6 @@ export function MaterialRow({
   mode,
   feedback,
   isDragging,
-  importOpen,
-  importText,
-  importError,
   errorKey,
   rowValidationError,
   canMoveUp,
@@ -70,11 +59,7 @@ export function MaterialRow({
   onRemoveFile,
   onUseSuggestedKind,
   onOpenBuilder,
-  onToggleImportOpen,
-  onCloseImport,
   onImportFileChange,
-  onImportTextChange,
-  onApplyAssessmentImport,
   onExportAssessment,
 }: MaterialRowProps) {
   const expectedHint = getExpectedExtensionsHint(res.kind);
@@ -211,15 +196,8 @@ export function MaterialRow({
         <MaterialInteractivePanel
           res={res}
           feedback={feedback}
-          importOpen={importOpen}
-          importText={importText}
-          importError={importError}
           onOpenBuilder={onOpenBuilder}
-          onToggleImportOpen={onToggleImportOpen}
-          onCloseImport={onCloseImport}
           onImportFileChange={onImportFileChange}
-          onImportTextChange={onImportTextChange}
-          onApplyAssessmentImport={onApplyAssessmentImport}
           onExportAssessment={onExportAssessment}
         />
       )}

@@ -1,4 +1,5 @@
 import { Ban, CheckCircle2, GitBranch } from 'lucide-react';
+import { formatChapterPositionTag, formatLessonPositionTag } from '@/lib/courseIds';
 import {
   getCourseItemTitle,
   isLeafChapter,
@@ -26,13 +27,13 @@ const PREREQ_KIND_CLASSES: Record<CourseItem['kind'], string> = {
 };
 
 function getPrereqPositionTag(item: CourseItem): string {
-  if (item.kind === 'chapter') return `Ch${item.chapter.order}`;
+  if (item.kind === 'chapter') return formatChapterPositionTag(item.chapter.order);
   if (item.kind === 'lesson') {
     const idx = item.chapter.lessons.findIndex((l) => l.id === item.lesson.id);
     const lessonOrder = idx >= 0 ? idx + 1 : 1;
-    return `Ch${item.chapter.order} · L${lessonOrder}`;
+    return formatLessonPositionTag(item.chapter.order, lessonOrder);
   }
-  return item.positionTag.replaceAll(' / ', ' · ');
+  return item.positionTag;
 }
 
 interface RecommendedPrerequisitesProps {

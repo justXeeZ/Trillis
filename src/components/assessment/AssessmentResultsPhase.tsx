@@ -3,6 +3,7 @@ import { RichMathText } from '@/components/RichMathText';
 import { QuestionHeaderImage } from '@/components/assessment/QuestionHeaderImage';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { SegmentedFilterTray } from '@/components/ui/SegmentedFilterTray';
 import {
   formatCorrectAnswerLabel,
   formatUserAnswerLabel,
@@ -13,7 +14,6 @@ export type ResultFilter = 'all' | 'incorrect' | 'unanswered' | 'flagged';
 
 export interface AssessmentResultsPhaseProps {
   gradedResult: GradedAssessmentResult;
-  isExam: boolean;
   flaggedIds: Set<string>;
   resultFilter: ResultFilter;
   onResultFilterChange: (filter: ResultFilter) => void;
@@ -23,34 +23,29 @@ export interface AssessmentResultsPhaseProps {
 
 export function AssessmentResultsPhase({
   gradedResult,
-  isExam,
   flaggedIds,
   resultFilter,
   onResultFilterChange,
   onRetake,
   onClose,
 }: AssessmentResultsPhaseProps) {
-  const filterPills: { key: ResultFilter; label: string }[] = [
+  const filterPills: { id: ResultFilter; label: string }[] = [
     {
-      key: 'all',
+      id: 'all',
       label: `All (${gradedResult.questionGrades.length})`,
     },
     {
-      key: 'incorrect',
+      id: 'incorrect',
       label: `Incorrect (${gradedResult.questionGrades.filter((g) => g.answered && !g.isCorrect).length})`,
     },
     {
-      key: 'unanswered',
+      id: 'unanswered',
       label: `Unanswered (${gradedResult.questionGrades.filter((g) => !g.answered).length})`,
     },
-    ...(isExam
-      ? [
-          {
-            key: 'flagged' as const,
-            label: `Flagged (${gradedResult.questionGrades.filter((g) => flaggedIds.has(g.question.id)).length})`,
-          },
-        ]
-      : []),
+    {
+      id: 'flagged',
+      label: `Flagged (${gradedResult.questionGrades.filter((g) => flaggedIds.has(g.question.id)).length})`,
+    },
   ];
 
   const filteredGrades = gradedResult.questionGrades
@@ -119,23 +114,12 @@ export function AssessmentResultsPhase({
           <h3 className="text-sm font-bold text-[var(--text-primary)]">
             Question Review
           </h3>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {filterPills.map((pill) => (
-              <button
-                key={pill.key}
-                type="button"
-                aria-pressed={resultFilter === pill.key}
-                onClick={() => onResultFilterChange(pill.key)}
-                className={`rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] ${
-                  resultFilter === pill.key
-                    ? 'border-[var(--recommended-border)] bg-[var(--accent-purple-soft-bg)] text-[var(--accent-purple-text)]'
-                    : 'border-[var(--border-subtle)] bg-[var(--surface-inset)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]'
-                }`}
-              >
-                {pill.label}
-              </button>
-            ))}
-          </div>
+          <SegmentedFilterTray
+            options={filterPills}
+            value={resultFilter}
+            onChange={onResultFilterChange}
+            ariaLabel="Filter question results"
+          />
         </div>
 
         {filteredGrades.length === 0 ? (

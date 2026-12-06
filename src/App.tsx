@@ -6,7 +6,7 @@ import { useCourses } from '@/store/useCourseStore';
 import { ProgressProvider } from '@/store/ProgressProvider';
 import { useProgress } from '@/store/useProgressStore';
 import { ThemeProvider } from '@/store/ThemeProvider';
-import { NavigationGuardProvider } from '@/context/NavigationGuardContext';
+import { NavigationGuardProvider } from '@/context/NavigationGuardProvider';
 import { useNavigationGuard } from '@/context/navigationGuardContext';
 import {
   collectReferencedFileIds,

@@ -6,7 +6,8 @@ import { DialogHeader } from '@/components/ui/DialogHeader';
 
 interface UnsavedChangesDialogProps {
   open: boolean;
-  courseCode: string;
+  courseCode?: string;
+  subjectLabel?: string;
   onKeepEditing: () => void;
   onDiscardEdits: () => void;
   onSaveAndLeave: () => void;
@@ -15,10 +16,12 @@ interface UnsavedChangesDialogProps {
 export function UnsavedChangesDialog({
   open,
   courseCode,
+  subjectLabel,
   onKeepEditing,
   onDiscardEdits,
   onSaveAndLeave,
 }: UnsavedChangesDialogProps) {
+  const targetLabel = subjectLabel || courseCode || 'this course';
   return (
     <ModalShell
       open={open}
@@ -37,7 +40,7 @@ export function UnsavedChangesDialog({
       <p className="mb-6 text-sm text-[var(--text-secondary)]">
         You have unsaved edits to{' '}
         <strong className="font-semibold text-[var(--text-primary)]">
-          {courseCode || 'this course'}
+          {targetLabel}
         </strong>
         . Would you like to save your changes or discard them before leaving?
       </p>

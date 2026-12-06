@@ -29,6 +29,7 @@ import type {
   LessonStatus,
   SpineSupplement,
 } from '@/types/course';
+import { TOUCH_TARGET_COMPACT_CLASS } from '@/components/ui/buttonStyles';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { DrawerChildList, type DrawerChildItem } from '@/components/DrawerChildList';
 import { DrawerNavFooter } from '@/components/DrawerNavFooter';
@@ -49,7 +50,6 @@ interface ChildListDescriptor {
   key: string;
   title: string;
   accent: DrawerAccent;
-  icon: 'layers';
   items: DrawerChildItem[];
 }
 
@@ -79,10 +79,6 @@ interface ItemDrawerDescriptor {
   notesHeading: string;
   notes?: string;
   notesEmptyText: string;
-  contextNote?: {
-    title: string;
-    body: string;
-  };
   childLists: ChildListDescriptor[];
 }
 
@@ -162,7 +158,6 @@ function resolveDescriptor(
         key: 'sub-lessons',
         title: 'Sub-Lessons',
         accent: 'amber',
-        icon: 'layers',
         items: chapter.lessons,
       });
     }
@@ -171,7 +166,6 @@ function resolveDescriptor(
         key: 'chapter-supplements',
         title: 'Child Supplements',
         accent: 'teal',
-        icon: 'layers',
         items: toChildSupplements(chapter.supplements ?? []),
       });
     }
@@ -217,7 +211,6 @@ function resolveDescriptor(
         key: 'lesson-supplements',
         title: 'Child Supplements',
         accent: 'teal',
-        icon: 'layers',
         items: toChildSupplements(lesson.supplements ?? []),
       });
     }
@@ -245,10 +238,6 @@ function resolveDescriptor(
       notes: lesson.notes,
       notesEmptyText:
         'Review the linked lecture slides and textbook chapters for detailed proofs and worked examples.',
-      contextNote: {
-        title: `About ${chapter.title}`,
-        body: chapter.description,
-      },
       childLists,
     };
   }
@@ -276,7 +265,6 @@ function resolveDescriptor(
       key: 'spine-supplements',
       title: 'Child Supplements',
       accent: 'teal',
-      icon: 'layers',
       items: toChildSupplements(spineChildren),
     });
   }
@@ -505,14 +493,14 @@ export function CourseItemDrawer({
     .filter((entry): entry is CourseItem => Boolean(entry));
 
   const tabButtonClass = (selected: boolean) =>
-    `rounded-md border px-2.5 py-1 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] ${
+    `${TOUCH_TARGET_COMPACT_CLASS} inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-md border px-2 py-1 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] min-[410px]:px-2.5 min-[410px]:text-sm ${
       selected
         ? 'border-[var(--solid-bg)] bg-[var(--solid-bg)] text-[var(--solid-text)]'
         : 'border-[var(--border-subtle)] bg-[var(--surface-2)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]'
     }`;
 
   const headerLeft = (
-    <div className="flex items-center gap-1.5" role="tablist">
+    <div className="flex items-center gap-1 min-[410px]:gap-1.5" role="tablist">
       <button
         type="button"
         role="tab"
@@ -537,9 +525,9 @@ export function CourseItemDrawer({
   );
 
   const headerRight = descriptor.canChangeStatus ? (
-    <StatusSegmentedControl status={status} onChange={onChangeStatus} />
+    <StatusSegmentedControl status={status} onChange={onChangeStatus} compactMobile />
   ) : descriptor.showInformationalPill ? (
-    <span className="inline-flex items-center gap-1 rounded-md border border-[var(--tag-teal-border)] bg-[var(--tag-teal-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--tag-teal-text)]">
+    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-[var(--tag-teal-border)] bg-[var(--tag-teal-bg)] px-2 py-1 text-xs font-semibold text-[var(--tag-teal-text)] sm:px-2.5">
       <Info className="h-3 w-3" aria-hidden="true" />
       Informational
     </span>
@@ -637,7 +625,7 @@ export function CourseItemDrawer({
           </div>
         )
       ) : (
-        <div className={descriptor.childLists.length > 0 ? 'mb-6 space-y-4' : 'space-y-4'}>
+        <div className={descriptor.childLists.length > 0 ? 'mb-6' : ''}>
           <div
             className={`rounded-lg border border-[var(--border-subtle)] border-l-4 ${accent.notesBorderLeft} bg-[var(--surface-2)] p-4`}
           >
@@ -652,17 +640,6 @@ export function CourseItemDrawer({
               <p className="text-sm text-[var(--text-muted)]">{descriptor.notesEmptyText}</p>
             )}
           </div>
-
-          {descriptor.contextNote && (
-            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] p-4">
-              <h3 className="mb-1 text-xs font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
-                {descriptor.contextNote.title}
-              </h3>
-              <p className="text-sm text-[var(--text-secondary)]">
-                {descriptor.contextNote.body}
-              </p>
-            </div>
-          )}
         </div>
       )}
 

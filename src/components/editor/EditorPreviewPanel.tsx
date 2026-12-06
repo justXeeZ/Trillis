@@ -36,8 +36,8 @@ export function EditorPreviewPanel({
     );
 
   return (
-    <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 shadow-xs">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2 text-xs text-[var(--text-muted)]">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-1)] px-4 py-3 text-xs text-[var(--text-muted)] shadow-xs">
         <span>
           Live SVG layout preview — all chapter and lesson IDs auto-derived with prefix{' '}
           <code className="rounded bg-[var(--surface-2)] px-1 font-mono text-[var(--text-primary)]">
@@ -54,7 +54,6 @@ export function EditorPreviewPanel({
         <CourseTreeCanvas
           layout={previewLayout}
           statuses={EMPTY_PREVIEW_STATUSES}
-          framed={false}
           onSelectLesson={onSelectLesson}
           onSelectChapter={onSelectChapter}
           onSelectSupplement={onSelectSupplement}

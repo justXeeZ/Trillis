@@ -28,6 +28,10 @@ export function tokenizeMathText(input: string): MathSegment[] {
     }
   };
 
+  let noMoreDoubleDollar = false;
+  let noMoreBracketClose = false;
+  let noMoreParenClose = false;
+
   let i = 0;
   while (i < input.length) {
     // Escaped \$ outside math renders as literal '$'
@@ -40,10 +44,15 @@ export function tokenizeMathText(input: string): MathSegment[] {
     // Display math: $$...$$
     if (input[i] === '$' && input[i + 1] === '$' && !isEscaped(input, i)) {
       let closeIdx = -1;
-      for (let j = i + 2; j < input.length - 1; j += 1) {
-        if (input[j] === '$' && input[j + 1] === '$' && !isEscaped(input, j)) {
-          closeIdx = j;
-          break;
+      if (!noMoreDoubleDollar) {
+        for (let j = i + 2; j < input.length - 1; j += 1) {
+          if (input[j] === '$' && input[j + 1] === '$' && !isEscaped(input, j)) {
+            closeIdx = j;
+            break;
+          }
+        }
+        if (closeIdx === -1) {
+          noMoreDoubleDollar = true;
         }
       }
       if (closeIdx !== -1) {
@@ -63,10 +72,15 @@ export function tokenizeMathText(input: string): MathSegment[] {
     // Display math: \[...\]
     if (input[i] === '\\' && input[i + 1] === '[' && !isEscaped(input, i)) {
       let closeIdx = -1;
-      for (let j = i + 2; j < input.length - 1; j += 1) {
-        if (input[j] === '\\' && input[j + 1] === ']' && !isEscaped(input, j)) {
-          closeIdx = j;
-          break;
+      if (!noMoreBracketClose) {
+        for (let j = i + 2; j < input.length - 1; j += 1) {
+          if (input[j] === '\\' && input[j + 1] === ']' && !isEscaped(input, j)) {
+            closeIdx = j;
+            break;
+          }
+        }
+        if (closeIdx === -1) {
+          noMoreBracketClose = true;
         }
       }
       if (closeIdx !== -1) {
@@ -86,10 +100,15 @@ export function tokenizeMathText(input: string): MathSegment[] {
     // Inline math: \(...\)
     if (input[i] === '\\' && input[i + 1] === '(' && !isEscaped(input, i)) {
       let closeIdx = -1;
-      for (let j = i + 2; j < input.length - 1; j += 1) {
-        if (input[j] === '\\' && input[j + 1] === ')' && !isEscaped(input, j)) {
-          closeIdx = j;
-          break;
+      if (!noMoreParenClose) {
+        for (let j = i + 2; j < input.length - 1; j += 1) {
+          if (input[j] === '\\' && input[j + 1] === ')' && !isEscaped(input, j)) {
+            closeIdx = j;
+            break;
+          }
+        }
+        if (closeIdx === -1) {
+          noMoreParenClose = true;
         }
       }
       if (closeIdx !== -1) {
@@ -163,4 +182,98 @@ export function renderMathToHtml(expr: string, displayMode: boolean): string {
     maxSize: 20,
     maxExpand: 1000,
   });
+}
+
+export interface MathValidationIssue {
+  message: string;
+  offendingText: string;
+}
+
+export function hasMathDelimiters(input: string): boolean {
+  if (!input) return false;
+  return tokenizeMathText(input).some((seg) => seg.type !== 'text');
+}
+
+function cleanKatexErrorMessage(err: unknown): string {
+  const raw = err instanceof Error ? err.message : 'Invalid LaTeX syntax.';
+  return raw.replace(/^KaTeX parse error:\s*/i, '').trim() || 'Invalid LaTeX syntax.';
+}
+
+function findUnclosedSingleDollar(text: string): string | null {
+  const lines = text.split(/\r?\n/);
+  for (const line of lines) {
+    for (let i = 0; i < line.length; i += 1) {
+      if (line[i] === '$' && !isEscaped(line, i)) {
+        const nextChar = line[i + 1];
+        if (nextChar && nextChar !== '$' && !/[\s\d]/.test(nextChar)) {
+          return line.slice(i).trim();
+        }
+      }
+    }
+  }
+  return null;
+}
+
+function findUnclosedMathSnippet(segments: MathSegment[]): MathValidationIssue | null {
+  for (const seg of segments) {
+    if (seg.type !== 'text') continue;
+    const text = seg.value;
+    const doubleDollarIdx = text.indexOf('$$');
+    if (doubleDollarIdx !== -1) {
+      return {
+        message: 'Unclosed display math delimiter "$$". Add a matching "$$" to close it.',
+        offendingText: text.slice(doubleDollarIdx).trim(),
+      };
+    }
+    const bracketIdx = text.indexOf('\\[');
+    if (bracketIdx !== -1) {
+      return {
+        message: 'Unclosed display math delimiter "\\[". Add a matching "\\]" to close it.',
+        offendingText: text.slice(bracketIdx).trim(),
+      };
+    }
+    const parenIdx = text.indexOf('\\(');
+    if (parenIdx !== -1) {
+      return {
+        message: 'Unclosed inline math delimiter "\\(". Add a matching "\\)" to close it.',
+        offendingText: text.slice(parenIdx).trim(),
+      };
+    }
+    const unclosedDollar = findUnclosedSingleDollar(text);
+    if (unclosedDollar) {
+      return {
+        message: 'Unclosed inline math delimiter "$". Add a matching "$" or escape currency with "\\$".',
+        offendingText: unclosedDollar,
+      };
+    }
+  }
+  return null;
+}
+
+export function validateMathText(input: string): MathValidationIssue | null {
+  if (!input || !input.trim()) return null;
+
+  const segments = tokenizeMathText(input);
+  for (const seg of segments) {
+    if (seg.type === 'text') continue;
+    try {
+      katex.renderToString(seg.value, {
+        displayMode: seg.type === 'display-math',
+        throwOnError: true,
+        strict: 'ignore',
+        trust: false,
+        maxSize: 20,
+        maxExpand: 1000,
+      });
+    } catch (err) {
+      const wrapped =
+        seg.type === 'display-math' ? `$$${seg.value}$$` : `$${seg.value}$`;
+      return {
+        message: cleanKatexErrorMessage(err),
+        offendingText: wrapped,
+      };
+    }
+  }
+
+  return findUnclosedMathSnippet(segments);
 }

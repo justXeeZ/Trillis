@@ -1,4 +1,4 @@
-import { Play } from 'lucide-react';
+import { Flag, Info, Play } from 'lucide-react';
 import { RichMathText } from '@/components/RichMathText';
 import { Button } from '@/components/ui/Button';
 import { formatPointsLabel } from '@/lib/assessmentGrading';
@@ -66,7 +66,7 @@ export function AssessmentOverviewPhase({
                 Time Limit
               </div>
               <div className="mt-1 font-mono text-lg font-bold text-[var(--text-primary)]">
-                {isExam && assessment.timeLimitMinutes
+                {assessment.timeLimitMinutes
                   ? `${assessment.timeLimitMinutes} min`
                   : 'Untimed'}
               </div>
@@ -82,7 +82,11 @@ export function AssessmentOverviewPhase({
             </div>
           )}
 
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-4 text-xs text-[var(--text-secondary)]">
+          <div className="flex items-start gap-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+            <Info
+              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-info-text)]"
+              aria-hidden="true"
+            />
             {isExam ? (
               <p>
                 Exam mode: hints and per-question answer checking are not available. Your answers
@@ -95,10 +99,42 @@ export function AssessmentOverviewPhase({
               </p>
             ) : (
               <p>
-                Assignment mode: you can reveal hints and check each answer as you go before
-                submitting your final score.
+                Assignment mode: you can reveal hints, check each answer as you go, and flag
+                questions for review before submitting your final score.
+                {assessment.timeLimitMinutes
+                  ? ' The timer starts when you click Start Assignment.'
+                  : ''}
               </p>
             )}
+          </div>
+
+          <div
+            aria-label="Question navigator color key"
+            className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[var(--text-muted)]"
+          >
+            <div className="flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="h-3 w-3 rounded-sm border border-[var(--recommended-border)] bg-[var(--accent-purple-soft-bg)]"
+              />
+              <span>Answered / Active</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="inline-flex h-3 w-3 items-center justify-center rounded-sm border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]"
+              >
+                <Flag className="h-2 w-2 fill-current" />
+              </span>
+              <span>Flagged for review</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="h-3 w-3 rounded-sm border border-[var(--border-subtle)] bg-[var(--surface-inset)]"
+              />
+              <span>Unanswered</span>
+            </div>
           </div>
         </div>
       </div>

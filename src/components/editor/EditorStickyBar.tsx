@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, ChevronDown, ChevronsUp, Info, Layers, Plus, Save, X } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronsUp,
+  Info,
+  Layers,
+  Plus,
+  Save,
+} from 'lucide-react';
+import { AlertBanner } from '@/components/ui/AlertBanner';
 import { Button } from '@/components/ui/Button';
-import { TOUCH_TARGET_44_CLASS } from '@/components/ui/buttonStyles';
 import { useMeasuredHeight } from '@/hooks/useMeasuredHeight';
 
 export type EditorBreadcrumbAccent = 'amber' | 'peach' | 'teal';
@@ -206,27 +213,15 @@ export function EditorStickyBar({
       </div>
 
       {errorMsg && (
-        <div
-          role="alert"
-          className="border-t border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-4 py-2 text-xs text-[var(--status-danger-text)] sm:px-6"
+        <AlertBanner
+          tone="danger"
+          onDismiss={onDismissError}
+          dismissLabel="Dismiss validation error"
+          className="border-t border-b-0 sm:px-6"
+          contentClassName="mx-auto max-w-5xl"
         >
-          <div className="mx-auto flex max-w-5xl items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 font-medium">
-              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-              <span>{errorMsg}</span>
-            </div>
-            {onDismissError && (
-              <button
-                type="button"
-                onClick={onDismissError}
-                aria-label="Dismiss validation error"
-                className={`${TOUCH_TARGET_44_CLASS} rounded p-0.5 hover:bg-[var(--status-danger-border)]/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)]`}
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-        </div>
+          {errorMsg}
+        </AlertBanner>
       )}
     </div>
   );

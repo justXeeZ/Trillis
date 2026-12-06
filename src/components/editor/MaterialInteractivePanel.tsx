@@ -1,37 +1,22 @@
-import { AlertCircle, AlertTriangle, Download, Upload, Wrench } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Download, Pencil, Upload, Wrench } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { FilePickerButton } from '@/components/ui/FilePickerButton';
-import { fieldInputClass } from '@/components/ui/formFieldStyles';
 import type { RowFeedback } from '@/hooks/useMaterialsEditorState';
 import type { LessonResource } from '@/types/course';
 
 interface MaterialInteractivePanelProps {
   res: LessonResource;
   feedback: RowFeedback;
-  importOpen: boolean;
-  importText: string;
-  importError: string | null;
   onOpenBuilder: () => void;
-  onToggleImportOpen: () => void;
-  onCloseImport: () => void;
   onImportFileChange: (file: File | undefined) => void;
-  onImportTextChange: (value: string) => void;
-  onApplyAssessmentImport: () => void;
   onExportAssessment: () => void;
 }
 
 export function MaterialInteractivePanel({
   res,
   feedback,
-  importOpen,
-  importText,
-  importError,
   onOpenBuilder,
-  onToggleImportOpen,
-  onCloseImport,
   onImportFileChange,
-  onImportTextChange,
-  onApplyAssessmentImport,
   onExportAssessment,
 }: MaterialInteractivePanelProps) {
   return (
@@ -53,16 +38,21 @@ export function MaterialInteractivePanel({
 
           <div className="flex flex-wrap items-center gap-1.5">
             <Button variant="secondary" size="xs" onClick={onOpenBuilder} className="gap-1 rounded text-[11px]">
-              <Wrench className="h-3 w-3" />
-              Build / Edit
+              <Pencil className="h-3 w-3" aria-hidden="true" />
+              Edit
             </Button>
-            <Button variant="secondary" size="xs" onClick={onToggleImportOpen} className="gap-1 rounded text-[11px]">
-              <Upload className="h-3 w-3" />
-              Import JSON
-            </Button>
+            <FilePickerButton
+              accept=".json,.assessment.json,application/json"
+              ariaLabel="Import assessment JSON file"
+              onFileSelect={onImportFileChange}
+              className="gap-1 rounded text-[11px]"
+            >
+              <Upload className="h-3 w-3" aria-hidden="true" />
+              Import
+            </FilePickerButton>
             <Button variant="secondary" size="xs" onClick={onExportAssessment} className="gap-1 rounded text-[11px]">
-              <Download className="h-3 w-3" />
-              Export JSON
+              <Download className="h-3 w-3" aria-hidden="true" />
+              Export
             </Button>
           </div>
         </div>
@@ -78,64 +68,18 @@ export function MaterialInteractivePanel({
               onClick={onOpenBuilder}
               className="gap-1 rounded px-2.5 text-[11px] font-semibold"
             >
-              <Wrench className="h-3 w-3" />
-              Build / Edit
+              <Wrench className="h-3 w-3" aria-hidden="true" />
+              Build
             </Button>
-            <Button
-              variant="secondary"
-              size="xs"
-              onClick={onToggleImportOpen}
-              className="gap-1 rounded px-2.5 text-[11px]"
-            >
-              <Upload className="h-3 w-3" />
-              Import JSON
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {importOpen && (
-        <div className="space-y-2 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-2)] p-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-medium text-[var(--text-secondary)]">
-              Import <code className="font-mono">.assessment.json</code> or bare Assessment JSON
-            </span>
             <FilePickerButton
               accept=".json,.assessment.json,application/json"
               ariaLabel="Import assessment JSON file"
               onFileSelect={onImportFileChange}
-              className="gap-1 rounded text-[11px]"
+              className="gap-1 rounded px-2.5 text-[11px]"
             >
-              <Upload className="h-3 w-3" />
-              Choose JSON file
+              <Upload className="h-3 w-3" aria-hidden="true" />
+              Import
             </FilePickerButton>
-          </div>
-
-          <textarea
-            rows={4}
-            aria-label="Paste assessment JSON"
-            value={importText}
-            onChange={(e) => onImportTextChange(e.target.value)}
-            placeholder='{"format": "college-assessment", "version": 1, ...}'
-            className={fieldInputClass({ size: 'xs', className: 'p-2 font-mono' })}
-          />
-
-          {importError && (
-            <p
-              role="alert"
-              className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2.5 py-1.5 text-xs text-[var(--status-danger-text)]"
-            >
-              {importError}
-            </p>
-          )}
-
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="secondary" size="xs" onClick={onCloseImport} className="rounded px-2.5">
-              Close Import
-            </Button>
-            <Button variant="solid" size="xs" onClick={onApplyAssessmentImport} className="rounded px-3 font-semibold">
-              Apply Import
-            </Button>
           </div>
         </div>
       )}
@@ -145,7 +89,7 @@ export function MaterialInteractivePanel({
           role="alert"
           className="flex items-start gap-1.5 rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2.5 py-1.5 text-xs text-[var(--status-danger-text)]"
         >
-          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{feedback.error}</span>
         </div>
       )}
@@ -155,7 +99,7 @@ export function MaterialInteractivePanel({
           role="status"
           className="flex items-start gap-1.5 rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2.5 py-1.5 text-xs text-[var(--status-warning-text)]"
         >
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{feedback.warning}</span>
         </div>
       )}

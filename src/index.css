@@ -93,6 +93,7 @@
   --scrollbar-thumb: #cbc5bb;
   --scrollbar-thumb-hover: #a8a196;
   --scrollbar-thumb-active: #767067;
+  --canvas-grid-dot: rgba(28, 25, 23, 0.14);
 }
 
 .dark {
@@ -185,6 +186,7 @@
   --scrollbar-thumb: #334155;
   --scrollbar-thumb-hover: #475569;
   --scrollbar-thumb-active: #64748b;
+  --canvas-grid-dot: rgba(148, 163, 184, 0.16);
 }
 
 @layer base {
@@ -202,6 +204,8 @@
 .roadmap-canvas-frame {
   border: 1px solid var(--border-subtle);
   background-color: var(--surface-1);
+  background-image: radial-gradient(circle, var(--canvas-grid-dot) 1.25px, transparent 1.25px);
+  background-size: 24px 24px;
   border-radius: 0.75rem;
 }
 

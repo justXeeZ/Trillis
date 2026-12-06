@@ -67,7 +67,7 @@ export function AssessmentReviewPhase({
               Flagged
             </div>
             <div className="mt-0.5 font-mono text-lg font-bold text-[var(--status-warning-text)]">
-              {isExam ? flaggedCount : 0}
+              {flaggedCount}
             </div>
           </div>
         </div>
@@ -76,7 +76,7 @@ export function AssessmentReviewPhase({
           {orderedQuestions.map((q, idx) => {
             const ans = answers[q.id];
             const answered = isQuestionAnswered(q, ans);
-            const flagged = isExam && flaggedIds.has(q.id);
+            const flagged = flaggedIds.has(q.id);
             const opts =
               q.type === 'true-false' ? getTrueFalseOptions(q) : (q.options ?? []);
 

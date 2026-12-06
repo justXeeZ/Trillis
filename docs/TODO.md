@@ -5,11 +5,14 @@
 4. [ ] Prepare GDrive folders for the premade courses
 5. [ ] Implement optional login for sync (Google Oauth for progress sync & user's google drive for their files hosting)
 7. [ ] Migrate app's hosting to cloudflare pages for production
-8. [ ] Rebrand away from "Courser" & get a new logo
+8. [ ] Rebrand away from "Courser" to "Trillis" & get a new logo
 9. [ ] Get a domain
 10. [ ] `Scheduler` _New Feature_
 11. [ ] `Stacks` _New Feature_
 12. [ ] Add Arabic translation, with English being the default language
+13. [ ] Add tutorial pop-up cards, about us and an FAQ
+14. [ ] Figure out a better light mode color palette
+
 
 ## PM notes
 
@@ -62,6 +65,9 @@ _[I] Issue . [B] Bug . [A] Add  . [C] Change . [R] Remove . [Q] Question to agen
 * [Q] I feel like the current video/ Audio players UI doesn't match the overall design and vibe of the rest of the app, how accurate is that? and what's the alternative?
 * [I][C] the maximize button in the video player controls only maximizes the native viewer container, which is exactly what the maximize button at the top of the native viewer does. instead, the maximize button in the video play should maximize the video itself to full screen, not the player all together, and change its icon to 4 corners arrow to distinct it from the 2 corner arrow maximize button at the top of the native viewer
 * [I][C][Q] our native files viewer has lots of issues, and it isn't able to play lots of data types we should natively play, we need an overhaul plan to that feature, let's walk through one in a separate batch. ignore the batches 1.a and 4.a since we are remaking the featured play
+
+- [C] Review and docs and make sure to remove depracated or removed instructions and decisions, centralize the scattered DESIGN.md and rewrite the plain, sad README.md.
+- [C] Unify pages UI/UX accross desktop/ tablet and mobile (especially data formats page)
 
 ## better PM notes
 
@@ -140,18 +146,18 @@ _Batches are recompiled and refined from the above PM notes, they are grouped by
 ~~- [I] In the **Unsaved Changes** modal on **mobile view**, the action buttons still wrap onto two lines instead of fitting on one. Hide/remove the **Save** icon on mobile view only so the buttons fit cleanly on a single line. the button should display the icon and say "Save & Leave" on **desktop view**.~~
 ~~- [I][Q] In **mobile view**, the **edit chapter material container** is overcrowded and leaves too little room for field values to display properly. Reorganize its layout so every field has adequate space while keeping each container to **at most 4 lines (preferably 3)**. grill user for this change.~~
 
-### Batch 3.b — Node Drawers, Tree Canvas & Design Conventions *(Model: Hydrogen — Medium)*
-- [R] Remove the redundant **"About"** section from the **Notes** tab in node drawers (which currently repeats the parent node's summary).
-- [I][Q] Resolve the ID pill formatting inconsistency between **Recommended Prerequisites** buttons in node drawers (`Ch1.L1`) and **Prerequisites** toggles in Course Edit (`Ch1/L1`). Standardize on one format globally across the app (defaulting to `Ch1/L1`, weigh in first on whether the dot format `Ch1.L1` is cleaner). answer the question, then grill the user
-- [Q] Clarify or establish a design standard for container title placement: when should a title sit **inside** the container (e.g., `"Table of Contents"`, `"Recommended Prerequisites"`) versus **outside** above the container (as in most node drawer sections)?
-- [Q][A] Evaluate adding a subtle **dot-grid background** to the SVG tree container to visually signal a pannable/movable canvas. Before implementing, assess whether it improves UX or feels visually crowded in both light and dark modes.
+~~### Batch 3.b — Node Drawers, Tree Canvas & Design Conventions *(Model: Hydrogen — Medium)*~~
+~~- [R] Remove the redundant **"About"** section from the **Notes** tab in node drawers (which currently repeats the parent node's summary).~~
+~~- [I][Q] Resolve the ID pill formatting inconsistency between **Recommended Prerequisites** buttons in node drawers (`Ch1.L1`) and **Prerequisites** toggles in Course Edit (`Ch1/L1`). Standardize on one format globally across the app (defaulting to `Ch1/L1`, weigh in first on whether the dot format `Ch1.L1` is cleaner). answer the question, then grill the user~~
+~~- [Q] Clarify or establish a design standard for container title placement: when should a title sit **inside** the container (e.g., `"Table of Contents"`, `"Recommended Prerequisites"`) versus **outside** above the container (as in most node drawer sections)?~~
+~~- [Q][A] Evaluate adding a subtle **dot-grid background** to the SVG tree container to visually signal a pannable/movable canvas. Before implementing, assess whether it improves UX or feels visually crowded in both light and dark modes.~~
 
 ~~### Batch 4.b — Data Formats Page Fixes & Layout *(Model: Hydrogen — Medium)*~~
 ~~- [I][Q] Investigate raw angle-bracket/HTML-like text appearing in tables on the **Data Formats** page (specifically in the `"id"` rules/notes showing `<prefix>-s<order>-<slug>`, `<prefix>-s<p>-s<c>-<slug>`, `<prefix>-ch<c>-s<n>-<slug>`, and `<prefix>-ch<c>-l<l>-s<n>-<slug>`). Is this intentional placeholder syntax or a rendering bug? If intentional, style it using our code syntax-highlighting convention; otherwise, fix the rendering issue.~~
 ~~- [C][Q] Redesign the **Table of Contents** on the **Data Formats** page—it currently takes up roughly a third of the screen width while only remaining visible in the initial scrollable section. Replace it with a more space-efficient or persistent layout. grill the user on this change.~~
 
-### Batch 5.b — Assessment Builder UI/UX Overhaul *(Model: Hydrogen — High)*
-- [C] Improve the **Assessment Builder** UI/UX across both **desktop and mobile** views, refactoring into shared components where appropriate.
+~~### Batch 5.b — Assessment Builder UI/UX Overhaul *(Model: Hydrogen — High)*~~
+~~- [C] Improve the **Assessment Builder** UI/UX across both **desktop and mobile** views, refactoring into shared components where appropriate.~~
 
 ### Batch 6.b — Quick Start Page & Content-Page Convention *(Model: Hydrogen — High)*
 - [A][Q] Add a **"Quick Start"** page that walks through the app's available features and how to use them, including screenshots and formatted to match existing pages. Also address: should we define a reusable layout/convention for content-only pages to support future pages like **"About Us"** and **"Changelog"**? *(Establish the convention only if warranted; do not build those future pages yet.)*
