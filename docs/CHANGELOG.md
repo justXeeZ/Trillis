@@ -9,6 +9,12 @@ Version headings use `[MAJOR.MINOR.PATCH]` (with an optional `.a-z` suffix) clas
 - **`PATCH`**: Localized bug fixes, small UI polish, or targeted hardening without new features or breaking changes.
 - **`.a-z` suffix**: Follow-up documentation, audit, or metadata entries under the same release without changing app behavior.
 
+## [2.6.1]
+
+### Changed
+- **Unified Content-Page TOC Heading (`DataFormatsPage`)**: Standardized the Table of Contents heading on `DataFormatsPage` to `"On this page"` (matching `QuickStartPage` and `ContentPageLayout`).
+- **Mobile Catalog Footer Layout (`CatalogPage`)**: Placed the action controls above the local-storage note on `< sm` mobile viewports, aligning `Backup & Restore Progress` on the left with a stacked right column (`Data formats` above `Quick Start`), while preserving the horizontal desktop/tablet layout.
+
 ## [2.6.0]
 
 ### Added

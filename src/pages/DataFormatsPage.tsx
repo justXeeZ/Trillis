@@ -29,7 +29,7 @@ export function DataFormatsPage() {
         </>
       }
       tocItems={TOC_ITEMS}
-      tocTitle="Table of Contents"
+      tocTitle="On this page"
       backTo="/"
       backLabel="All Courses"
     >

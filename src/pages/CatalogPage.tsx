@@ -150,8 +150,10 @@ export function CatalogPage() {
 
       <footer className="border-t border-[var(--border-subtle)] bg-[var(--surface-1)]">
         <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-5 text-xs text-[var(--text-secondary)] sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-6">
-          <span className="leading-relaxed">{BRAND.footerNote}</span>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[var(--border-subtle)] pt-3 sm:shrink-0 sm:border-t-0 sm:pt-0">
+          <span className="order-2 border-t border-[var(--border-subtle)] pt-3 leading-relaxed sm:order-1 sm:border-t-0 sm:pt-0">
+            {BRAND.footerNote}
+          </span>
+          <div className="order-1 flex items-start justify-between gap-4 sm:order-2 sm:shrink-0 sm:items-center sm:gap-4">
             <button
               type="button"
               onClick={() => setBackupModalOpen(true)}
@@ -160,20 +162,22 @@ export function CatalogPage() {
               <Download className="h-3.5 w-3.5" />
               Backup &amp; Restore Progress
             </button>
-            <Link
-              to="/docs/quick-start"
-              className="link-dotted inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)] transition-[color] hover:text-[var(--accent-purple)]"
-            >
-              Quick Start
-              <ArrowRight className="h-4 w-4 shrink-0" />
-            </Link>
-            <Link
-              to="/docs/data-formats"
-              className="link-dotted inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)] transition-[color] hover:text-[var(--accent-purple)]"
-            >
-              Data formats
-              <ArrowRight className="h-4 w-4 shrink-0" />
-            </Link>
+            <div className="flex flex-col items-end gap-2 sm:flex-row sm:items-center sm:gap-4">
+              <Link
+                to="/docs/data-formats"
+                className="link-dotted inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)] transition-[color] hover:text-[var(--accent-purple)]"
+              >
+                Data formats
+                <ArrowRight className="h-4 w-4 shrink-0" />
+              </Link>
+              <Link
+                to="/docs/quick-start"
+                className="link-dotted inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)] transition-[color] hover:text-[var(--accent-purple)]"
+              >
+                Quick Start
+                <ArrowRight className="h-4 w-4 shrink-0" />
+              </Link>
+            </div>
           </div>
         </div>
       </footer>
