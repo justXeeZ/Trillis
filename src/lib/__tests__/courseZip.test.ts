@@ -77,7 +77,7 @@ describe('courseZip', () => {
   });
 
   it('round-trips course.json and binary attachment Blobs through createCourseZipBlob and openCourseZipArchive', async () => {
-    const courseJson = JSON.stringify({ hello: 'courser', version: 2 });
+    const courseJson = JSON.stringify({ hello: 'trillis', version: 2 });
     const pdfBytes = new Uint8Array([37, 80, 68, 70, 45, 49, 46, 55, 10, 0, 255]);
     const path = 'files/cs101-file-aa11bb22-syllabus.pdf';
 

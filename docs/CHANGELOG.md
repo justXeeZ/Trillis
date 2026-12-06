@@ -9,6 +9,18 @@ Version headings use `[MAJOR.MINOR.PATCH]` (with an optional `.a-z` suffix) clas
 - **`PATCH`**: Localized bug fixes, small UI polish, or targeted hardening without new features or breaking changes.
 - **`.a-z` suffix**: Follow-up documentation, audit, or metadata entries under the same release without changing app behavior.
 
+## [2.6.0]
+
+### Added
+- **Quick Start Page (`/docs/quick-start`) & Theme-Aware Screenshots (`QuickStartPage`, `ThemedScreenshot`)**: Added a visual Quick Start guide linked from the catalog footer (`Quick Start`) covering catalog browsing & `Ctrl+K` search, Course Tree vs. Syllabus Checklist, item drawers & keyboard shortcuts, KaTeX interactive assessments, Course Editor authoring, and portable `.course.zip` / progress backups—illustrated with 6 Light/Dark screenshot pairs (`public/screenshots/quick-start/`) that adapt automatically to the active theme.
+- **Reusable Content-Page Convention (`ContentPageLayout`, `ContentSection`, `useScrollSpy`, `docs/DESIGN.md`)**: Extracted a shared content-page shell and section card convention (`max-w-6xl` with TOC / `max-w-4xl` without) featuring an accent-colored (`--accent-purple-soft-bg` / `--accent-purple-text`) desktop sticky TOC indicator, an inline `< lg` `"On this page"` TOC card, and a scroll-revealed `fixed top-16` collapsible breadcrumb jumper (so two TOCs never appear on screen at once) with `scrollend` + idle-locked smooth scrolling and `scroll-mt-32 lg:scroll-mt-24` header clearance.
+
+### Changed
+- **Rebranded Courser → Trillis (`TrillisLogo`, `BRAND`, `Navbar`, `index.html`, `vite.config.ts`)**: Rebranded the application to **Trillis** (keeping storage and JSON export format identifiers untouched for backward compatibility), replaced the `c.` navbar mark with the inline light SVG logo from `assets/Trillis.svg`, updated the favicon, page title, default `/Trillis/` base path, and documentation.
+- **Light Mode Palette Overhaul (`src/index.css`, `index.html`, `CatalogPage`)**: Replaced the warm stone Light Mode surfaces (where `--surface-2` collided with `--surface-canvas`) with a cool-clean 4-tier neutral ladder (`#efeff2` canvas → `#ffffff` cards → `#f5f5f8` surface-2 → `#f9f9fb` inset, `#dadae3` subtle border, `#7c7689` strong border, `#18171f` primary ink), leaving Dark Mode untouched.
+- **Data Formats Page Unification, Semantic Icons & Responsive Fixes (`DataFormatsPage`, `DataFormatsSections`, `DataFormatsShared`, `CodeBlock`)**: Migrated `DataFormatsPage` onto `ContentPageLayout` and `ContentSection` so sections stay inside consistent `surface-1` cards across desktop, tablet, and mobile; added semantic `lucide-react` icons across overview cards, schema callouts, examples, and prompt headings; stacked `LessonResource` and `StoredFileRef` tables full-width; enabled `align-top` table cells and wrapping on long `Type` signatures; grouped headings/descriptions beside `CopyJsonButton`; and switched LLM prompt blocks to `<CodeBlock wrap />`.
+- **Always-100% Spine-Centered SVG Tree (`CourseTreeCanvas`, `layoutTree`)**: Updated both Course View and Course Editor Live Preview to default to `100%` scale centered mathematically on `spineCenterX` across desktop, tablet, and mobile (even for unbalanced left/right trees), with `Fit` available on all viewports and `100%` reset snapping back to the spine center from any zoom or pan position.
+
 ## [2.5.0]
 
 ### Added

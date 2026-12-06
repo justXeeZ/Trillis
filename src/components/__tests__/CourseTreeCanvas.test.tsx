@@ -322,7 +322,7 @@ describe('CourseTreeCanvas', () => {
     expect(zoomWrapper.className).toContain('transition-[width,max-width,min-width,transform]');
   });
 
-  it('centers mathematically on the first click of Fit and Reset zoom (100%)', () => {
+  it('centers geometrically on Fit and centers on spine at 100% on Reset zoom', () => {
     const { container } = render(
       <CourseTreeCanvas
         layout={layout}
@@ -345,8 +345,9 @@ describe('CourseTreeCanvas', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Reset zoom' }));
     const expectedMinW = Math.round(Math.min(layout.width, 640));
-    const expectedCenterPanX = -Math.round((expectedMinW - 360) / 2);
-    expect(zoomWrapper.style.transform).toBe(`translate(${expectedCenterPanX}px, 0px)`);
+    const spinePx = expectedMinW * (layout.spineCenterX / layout.width);
+    const expectedSpinePanX = Math.round(360 / 2 - spinePx);
+    expect(zoomWrapper.style.transform).toBe(`translate(${expectedSpinePanX}px, 0px)`);
   });
 
   it('renders supplements with Teal fill, --svg-node-stroke outline, dashed stroke for informational supplements, and Shift+Click only on trackable leaves', () => {
@@ -389,7 +390,7 @@ describe('CourseTreeCanvas', () => {
     expect(onSelectSupplement).toHaveBeenCalledWith('demo201-ch1-s1-syllabus-reference-card');
   });
 
-  describe('initial viewport fit behavior', () => {
+  describe('default 100% spine-centered viewport behavior & unbalanced trees', () => {
     const origInnerWidth = window.innerWidth;
 
     afterEach(() => {
@@ -401,7 +402,7 @@ describe('CourseTreeCanvas', () => {
       vi.restoreAllMocks();
     });
 
-    it('auto-fits zoom on mobile (< 640px) mount when container clientWidth is 360', () => {
+    it('starts at 100% zoom centered on the spine on mobile (< 640px, clientWidth = 360) and supports Fit', () => {
       Object.defineProperty(window, 'innerWidth', {
         configurable: true,
         writable: true,
@@ -420,26 +421,72 @@ describe('CourseTreeCanvas', () => {
         />
       );
 
+      const zoomWrapper = container.querySelector('svg[role="img"]')?.parentElement as HTMLElement;
+      const expectedSw = Math.round(Math.min(layout.width, 640));
+      const expectedSpinePanX = Math.round(
+        360 / 2 - expectedSw * (layout.spineCenterX / layout.width)
+      );
+
+      expect(screen.getByRole('button', { name: 'Reset zoom' })).toHaveTextContent('100%');
+      expect(zoomWrapper.style.width).toBe('100%');
+      expect(zoomWrapper.style.transform).toBe(`translate(${expectedSpinePanX}px, 0px)`);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Fit tree to screen' }));
       const expectedFit = Math.max(0.5, Math.min(1, Number(((360 - 16) / layout.width).toFixed(2))));
       const expectedPct = `${Math.round(expectedFit * 100)}%`;
-      const zoomWrapper = container.querySelector('svg[role="img"]')?.parentElement as HTMLElement;
-
       expect(screen.getByRole('button', { name: 'Reset zoom' })).toHaveTextContent(expectedPct);
       expect(zoomWrapper.style.width).toBe(expectedPct);
       expect(zoomWrapper.style.transform).toBe('translate(0px, 0px)');
     });
 
-    it('centers pan mathematically on narrow mobile (< 640px, clientWidth = 280) and resets to 100%', () => {
-      Object.defineProperty(window, 'innerWidth', {
-        configurable: true,
-        writable: true,
-        value: 375,
-      });
-      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(280);
+    it('starts at 100% zoom centered on the spine on tablet (768px) and desktop (1280px)', () => {
+      for (const [winW, cw] of [
+        [768, 700],
+        [1280, 960],
+      ] as const) {
+        Object.defineProperty(window, 'innerWidth', {
+          configurable: true,
+          writable: true,
+          value: winW,
+        });
+        vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(cw);
+
+        const { container, unmount } = render(
+          <CourseTreeCanvas
+            layout={layout}
+            statuses={{}}
+            onSelectLesson={vi.fn()}
+            onSelectChapter={vi.fn()}
+            onQuickToggleDone={vi.fn()}
+            onContextMenuLesson={vi.fn()}
+          />
+        );
+
+        const zoomWrapper = container.querySelector('svg[role="img"]')?.parentElement as HTMLElement;
+        expect(screen.getByRole('button', { name: 'Reset zoom' })).toHaveTextContent('100%');
+        expect(zoomWrapper.style.width).toBe('100%');
+        unmount();
+      }
+    });
+
+    it('centers an unbalanced right-heavy tree on its spine across mount, random zooms, random pans, Fit, and 100% reset', () => {
+      const unbalancedCourse = {
+        ...demoCourse,
+        chapters: demoCourse.chapters.map((ch) => ({
+          ...ch,
+          lessons: ch.lessons.map((l) => ({ ...l, side: 'right' as const })),
+        })),
+      };
+      const unbalancedLayout = layoutCourseTree(unbalancedCourse);
+      expect(unbalancedLayout.spineCenterX).toBeLessThan(unbalancedLayout.width / 2);
+
+      const cw = 900;
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(cw);
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600);
 
       const { container } = render(
         <CourseTreeCanvas
-          layout={layout}
+          layout={unbalancedLayout}
           statuses={{}}
           onSelectLesson={vi.fn()}
           onSelectChapter={vi.fn()}
@@ -448,60 +495,32 @@ describe('CourseTreeCanvas', () => {
         />
       );
 
+      const scrollEl = container.querySelector('[data-testid="tree-scroll-container"]') as HTMLElement;
       const zoomWrapper = container.querySelector('svg[role="img"]')?.parentElement as HTMLElement;
-      expect(screen.getByRole('button', { name: 'Reset zoom' })).toHaveTextContent('50%');
-      // minW at 0.5 zoom is Math.round(Math.min(layout.width, 640) * 0.5) = 320; -Math.round((320 - 280) / 2) = -20
-      expect(zoomWrapper.style.transform).toBe('translate(-20px, 0px)');
-
-      fireEvent.click(screen.getByRole('button', { name: 'Reset zoom' }));
-      expect(screen.getByRole('button', { name: 'Reset zoom' })).toHaveTextContent('100%');
-      const expectedResetPanX = -Math.round((Math.round(Math.min(layout.width, 640)) - 280) / 2);
-      expect(zoomWrapper.style.transform).toBe(`translate(${expectedResetPanX}px, 0px)`);
-    });
-
-    it('falls back to window.innerWidth on mobile (< 640px) mount when JSDOM clientWidth is 0', () => {
-      Object.defineProperty(window, 'innerWidth', {
-        configurable: true,
-        writable: true,
-        value: 375,
-      });
-
-      render(
-        <CourseTreeCanvas
-          layout={layout}
-          statuses={{}}
-          onSelectLesson={vi.fn()}
-          onSelectChapter={vi.fn()}
-          onQuickToggleDone={vi.fn()}
-          onContextMenuLesson={vi.fn()}
-        />
+      const sw = Math.min(unbalancedLayout.width, cw);
+      const wrapperLeft = sw <= cw ? (cw - sw) / 2 : 0;
+      const expectedSpinePanX = Math.round(
+        cw / 2 - (wrapperLeft + sw * (unbalancedLayout.spineCenterX / unbalancedLayout.width))
       );
+      expect(expectedSpinePanX).not.toBe(0);
+      expect(zoomWrapper.style.transform).toBe(`translate(${expectedSpinePanX}px, 0px)`);
 
-      expect(screen.getByRole('button', { name: 'Reset zoom' })).toHaveTextContent('50%');
-    });
+      // Zoom in and out, then pan to an arbitrary offset
+      fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+      expect(screen.getByRole('button', { name: 'Reset zoom' })).toHaveTextContent('120%');
 
-    it('stays at 100% zoom on desktop (>= 640px) mount', () => {
-      Object.defineProperty(window, 'innerWidth', {
-        configurable: true,
-        writable: true,
-        value: 1280,
-      });
-      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(960);
+      fireEvent.mouseDown(scrollEl, { button: 0, clientX: 250, clientY: 250 });
+      fireEvent.mouseMove(scrollEl, { clientX: 180, clientY: 160 });
+      fireEvent.mouseUp(scrollEl);
+      expect(zoomWrapper.style.transform).not.toBe(`translate(${expectedSpinePanX}px, 0px)`);
 
-      const { container } = render(
-        <CourseTreeCanvas
-          layout={layout}
-          statuses={{}}
-          onSelectLesson={vi.fn()}
-          onSelectChapter={vi.fn()}
-          onQuickToggleDone={vi.fn()}
-          onContextMenuLesson={vi.fn()}
-        />
-      );
-
-      const zoomWrapper = container.querySelector('svg[role="img"]')?.parentElement as HTMLElement;
-      expect(screen.getByRole('button', { name: 'Reset zoom' })).toHaveTextContent('100%');
-      expect(zoomWrapper.style.width).toBe('100%');
+      // Fit centers geometrically, then 100% Reset snaps back to spine-centered
+      fireEvent.click(screen.getByRole('button', { name: 'Fit tree to screen' }));
+      const resetBtn = screen.getByRole('button', { name: 'Reset zoom' });
+      fireEvent.click(resetBtn);
+      expect(resetBtn).toHaveTextContent('100%');
+      expect(zoomWrapper.style.transform).toBe(`translate(${expectedSpinePanX}px, 0px)`);
     });
   });
 
@@ -632,11 +651,13 @@ describe('CourseTreeCanvas', () => {
 
       const scrollEl = container.querySelector('[data-testid="tree-scroll-container"]') as HTMLElement;
       const zoomWrapper = container.querySelector('svg[role="img"]')?.parentElement as HTMLElement;
+      const initialMatch = zoomWrapper.style.transform.match(/translate\((-?\d+)px,\s*0px\)/);
+      const initialPanX = initialMatch ? Number(initialMatch[1]) : 0;
 
       // 1-finger drag (-30px, -20px)
       fireEvent.touchStart(scrollEl, { touches: [{ clientX: 100, clientY: 100 }] });
       fireEvent.touchMove(scrollEl, { touches: [{ clientX: 70, clientY: 80 }] });
-      expect(zoomWrapper.style.transform).toBe('translate(-30px, -20px)');
+      expect(zoomWrapper.style.transform).toBe(`translate(${initialPanX - 30}px, -20px)`);
 
       // 2-finger pinch takeover commits pan (-30, -20) before scaling
       fireEvent.touchStart(scrollEl, {

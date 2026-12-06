@@ -1,4 +1,19 @@
+import {
+  Bot,
+  Calendar,
+  ClipboardCheck,
+  Code2,
+  FileJson,
+  Flag,
+  Info,
+  KeyRound,
+  Save,
+  Sigma,
+  Tags,
+  Terminal,
+} from 'lucide-react';
 import { ResourceBadge } from '@/components/ResourceBadge';
+import { ContentSection } from '@/components/content/ContentSection';
 import { CopyJsonButton, SchemaTable } from '@/components/formats/DataFormatsShared';
 import { CodeBlock } from '@/components/ui/CodeBlock';
 import { BRAND } from '@/config/brand';
@@ -26,10 +41,7 @@ import {
 
 export function OverviewSection() {
   return (
-    <section
-      id="overview"
-      className="space-y-4 scroll-mt-28 lg:scroll-mt-20 lg:rounded-xl lg:border lg:border-[var(--border-subtle)] lg:bg-[var(--surface-1)] lg:p-6 lg:shadow-xs"
-    >
+    <ContentSection id="overview" className="space-y-4">
       <h2 className="text-lg font-bold text-[var(--text-primary)]">1. Overview</h2>
       <p className="text-sm text-[var(--text-secondary)]">
         {BRAND.name} uses three distinct JSON formats so syllabi, portable interactive assessments,
@@ -37,8 +49,11 @@ export function OverviewSection() {
       </p>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] p-4">
-          <h3 className="mb-1 text-sm font-semibold text-[var(--text-primary)]">
-            Course Export JSON (<code className="font-mono text-xs">.course.json</code>)
+          <h3 className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-[var(--text-primary)]">
+            <FileJson className="h-3.5 w-3.5 shrink-0 text-[var(--accent-purple-text)]" aria-hidden="true" />
+            <span>
+              Course Export JSON (<code className="font-mono text-xs">.course.json</code>)
+            </span>
           </h3>
           <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
             Packages a complete <code className="font-mono">CourseTree</code> (chapters, lessons,
@@ -48,8 +63,11 @@ export function OverviewSection() {
           </p>
         </div>
         <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] p-4">
-          <h3 className="mb-1 text-sm font-semibold text-[var(--text-primary)]">
-            Assessment JSON (<code className="font-mono text-xs">.assessment.json</code>)
+          <h3 className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-[var(--text-primary)]">
+            <ClipboardCheck className="h-3.5 w-3.5 shrink-0 text-[var(--accent-amber)]" aria-hidden="true" />
+            <span>
+              Assessment JSON (<code className="font-mono text-xs">.assessment.json</code>)
+            </span>
           </h3>
           <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
             Packages an interactive exam or assignment (
@@ -59,8 +77,9 @@ export function OverviewSection() {
           </p>
         </div>
         <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] p-4">
-          <h3 className="mb-1 text-sm font-semibold text-[var(--text-primary)]">
-            Progress Backup JSON
+          <h3 className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-[var(--text-primary)]">
+            <Save className="h-3.5 w-3.5 shrink-0 text-[var(--accent-teal)]" aria-hidden="true" />
+            <span>Progress Backup JSON</span>
           </h3>
           <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
             Stores your personal <code className="font-mono">done</code> /{' '}
@@ -71,16 +90,13 @@ export function OverviewSection() {
           </p>
         </div>
       </div>
-    </section>
+    </ContentSection>
   );
 }
 
 export function CourseJsonSection() {
   return (
-    <section
-      id="course-json"
-      className="space-y-6 scroll-mt-28 lg:scroll-mt-20 lg:rounded-xl lg:border lg:border-[var(--border-subtle)] lg:bg-[var(--surface-1)] lg:p-6 lg:shadow-xs"
-    >
+    <ContentSection id="course-json" className="space-y-6">
       <div className="space-y-2">
         <h2 className="text-lg font-bold text-[var(--text-primary)]">
           2. Course Package &amp; JSON Format (<code className="font-mono text-base">.course.zip</code> /{' '}
@@ -106,17 +122,18 @@ export function CourseJsonSection() {
       <SchemaTable title="SubLesson" rows={SUB_LESSON_ROWS} />
       <SchemaTable title="Supplement & SpineSupplement" rows={SUPPLEMENT_ROWS} />
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <SchemaTable title="LessonResource (3-way XOR rule)" rows={LESSON_RESOURCE_ROWS} />
-        <SchemaTable title="StoredFileRef" rows={STORED_FILE_REF_ROWS} />
-      </div>
+      <SchemaTable title="LessonResource (3-way XOR rule)" rows={LESSON_RESOURCE_ROWS} />
+      <SchemaTable title="StoredFileRef" rows={STORED_FILE_REF_ROWS} />
 
       {/* Course Term & Allowed Resource Kinds */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <div className="space-y-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] p-4">
-          <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-            Course Term (<code className="font-mono text-xs">year</code> &amp;{' '}
-            <code className="font-mono text-xs">semester</code>)
+          <h3 className="flex items-center gap-1.5 text-sm font-semibold text-[var(--text-primary)]">
+            <Calendar className="h-3.5 w-3.5 shrink-0 text-[var(--accent-purple-text)]" aria-hidden="true" />
+            <span>
+              Course Term (<code className="font-mono text-xs">year</code> &amp;{' '}
+              <code className="font-mono text-xs">semester</code>)
+            </span>
           </h3>
           <p className="text-xs text-[var(--text-secondary)]">
             Both fields are optional and formatted together via{' '}
@@ -134,8 +151,11 @@ export function CourseJsonSection() {
         </div>
 
         <div className="space-y-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] p-4">
-          <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-            Allowed <code className="font-mono text-xs">ResourceKind</code> Values
+          <h3 className="flex items-center gap-1.5 text-sm font-semibold text-[var(--text-primary)]">
+            <Tags className="h-3.5 w-3.5 shrink-0 text-[var(--accent-teal)]" aria-hidden="true" />
+            <span>
+              Allowed <code className="font-mono text-xs">ResourceKind</code> Values
+            </span>
           </h3>
           <p className="text-xs text-[var(--text-secondary)]">
             Each <code className="font-mono">LessonResource.kind</code> must be one of these{' '}
@@ -158,8 +178,11 @@ export function CourseJsonSection() {
       {/* Direct Milestone Chapters & ID Rules */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <div className="space-y-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] p-4">
-          <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-            Direct Milestone Chapters (<code className="font-mono text-xs">lessons: []</code>)
+          <h3 className="flex items-center gap-1.5 text-sm font-semibold text-[var(--text-primary)]">
+            <Flag className="h-3.5 w-3.5 shrink-0 text-[var(--accent-amber)]" aria-hidden="true" />
+            <span>
+              Direct Milestone Chapters (<code className="font-mono text-xs">lessons: []</code>)
+            </span>
           </h3>
           <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
             A chapter with an empty <code className="font-mono">lessons: []</code> array acts as a
@@ -171,8 +194,9 @@ export function CourseJsonSection() {
         </div>
 
         <div className="space-y-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] p-4">
-          <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-            ID Prefix, Uniqueness &amp; Re-keying Rules
+          <h3 className="flex items-center gap-1.5 text-sm font-semibold text-[var(--text-primary)]">
+            <KeyRound className="h-3.5 w-3.5 shrink-0 text-[var(--accent-peach)]" aria-hidden="true" />
+            <span>ID Prefix, Uniqueness &amp; Re-keying Rules</span>
           </h3>
           <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-[var(--text-secondary)]">
             <li>
@@ -195,16 +219,13 @@ export function CourseJsonSection() {
           </ul>
         </div>
       </div>
-    </section>
+    </ContentSection>
   );
 }
 
 export function AssessmentJsonSection() {
   return (
-    <section
-      id="assessment-json"
-      className="space-y-6 scroll-mt-28 lg:scroll-mt-20 lg:rounded-xl lg:border lg:border-[var(--border-subtle)] lg:bg-[var(--surface-1)] lg:p-6 lg:shadow-xs"
-    >
+    <ContentSection id="assessment-json" className="space-y-6">
       <div className="space-y-2">
         <h2 className="text-lg font-bold text-[var(--text-primary)]">
           3. Interactive Exams &amp; Assignments JSON (
@@ -228,8 +249,9 @@ export function AssessmentJsonSection() {
       <SchemaTable title="AssessmentQuestionHeader" rows={ASSESSMENT_HEADER_ROWS} />
 
       <div className="space-y-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] p-4">
-        <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-          KaTeX LaTeX Math Syntax &amp; JSON Escaping Guide
+        <h3 className="flex items-center gap-1.5 text-sm font-semibold text-[var(--text-primary)]">
+          <Sigma className="h-3.5 w-3.5 shrink-0 text-[var(--accent-purple-text)]" aria-hidden="true" />
+          <span>KaTeX LaTeX Math Syntax &amp; JSON Escaping Guide</span>
         </h3>
         <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-[var(--text-secondary)]">
           <li>
@@ -256,16 +278,13 @@ export function AssessmentJsonSection() {
           </li>
         </ul>
       </div>
-    </section>
+    </ContentSection>
   );
 }
 
 export function ProgressBackupSection() {
   return (
-    <section
-      id="progress-json"
-      className="space-y-5 scroll-mt-28 lg:scroll-mt-20 lg:rounded-xl lg:border lg:border-[var(--border-subtle)] lg:bg-[var(--surface-1)] lg:p-6 lg:shadow-xs"
-    >
+    <ContentSection id="progress-json">
       <h2 className="text-lg font-bold text-[var(--text-primary)]">
         4. Progress Backup JSON Format
       </h2>
@@ -278,23 +297,23 @@ export function ProgressBackupSection() {
       <SchemaTable title="ProgressState" rows={PROGRESS_STATE_ROWS} />
       <SchemaTable title="AssessmentScoreRecord" rows={ASSESSMENT_SCORE_RECORD_ROWS} />
 
-      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] p-4 text-xs text-[var(--text-secondary)]">
-        <strong>How skipped items affect progress:</strong> Marking an item as{' '}
-        <code className="font-mono">skipped</code> reduces the required denominator (
-        <code className="font-mono">required = total - skipped</code>). For example, skipping 1 of 4
-        items changes the chapter progress fraction from <code className="font-mono">0/4</code> to{' '}
-        <code className="font-mono">0/3</code>.
+      <div className="flex items-start gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] p-4 text-xs text-[var(--text-secondary)]">
+        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--status-info-text)]" aria-hidden="true" />
+        <p className="leading-relaxed">
+          <strong>How skipped items affect progress:</strong> Marking an item as{' '}
+          <code className="font-mono">skipped</code> reduces the required denominator (
+          <code className="font-mono">required = total - skipped</code>). For example, skipping 1 of 4
+          items changes the chapter progress fraction from <code className="font-mono">0/4</code> to{' '}
+          <code className="font-mono">0/3</code>.
+        </p>
       </div>
-    </section>
+    </ContentSection>
   );
 }
 
 export function ExamplesSection() {
   return (
-    <section
-      id="examples"
-      className="space-y-6 scroll-mt-28 lg:scroll-mt-20 lg:rounded-xl lg:border lg:border-[var(--border-subtle)] lg:bg-[var(--surface-1)] lg:p-6 lg:shadow-xs"
-    >
+    <ContentSection id="examples" className="space-y-6">
       <div className="space-y-1">
         <h2 className="text-lg font-bold text-[var(--text-primary)]">5. Full Valid Examples</h2>
         <p className="text-sm text-[var(--text-secondary)]">
@@ -303,69 +322,81 @@ export function ExamplesSection() {
         </p>
       </div>
 
-      <div className="space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-            Course Export Example (<code className="font-mono text-xs">stat101.course.json</code>)
-          </h3>
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <h3 className="flex items-center gap-1.5 text-sm font-semibold text-[var(--text-primary)]">
+              <Code2 className="h-3.5 w-3.5 shrink-0 text-[var(--accent-purple-text)]" aria-hidden="true" />
+              <span>
+                Course Export Example (<code className="font-mono text-xs">stat101.course.json</code>)
+              </span>
+            </h3>
+            <p className="text-xs text-[var(--text-muted)]">
+              Demonstrates 3 chapters (including a direct milestone Chapter 3 with{' '}
+              <code className="font-mono">lessons: []</code>), cross-chapter prerequisites,{' '}
+              <code className="font-mono">Preparatory</code> department,{' '}
+              <code className="font-mono">Year 1 · 1st Semester</code>,{' '}
+              <code className="font-mono">recommended: true</code> pins, and an embedded interactive
+              LaTeX <code className="font-mono">assessment</code>.
+            </p>
+          </div>
           <CopyJsonButton text={EXAMPLE_COURSE_JSON} label="Copy Course JSON" />
         </div>
-        <p className="text-xs text-[var(--text-muted)]">
-          Demonstrates 3 chapters (including a direct milestone Chapter 3 with{' '}
-          <code className="font-mono">lessons: []</code>), cross-chapter prerequisites,{' '}
-          <code className="font-mono">Preparatory</code> department,{' '}
-          <code className="font-mono">Year 1 · 1st Semester</code>,{' '}
-          <code className="font-mono">recommended: true</code> pins, and an embedded interactive
-          LaTeX <code className="font-mono">assessment</code>.
-        </p>
         <CodeBlock code={EXAMPLE_COURSE_JSON} language="json" maxHeightClass="max-h-96" />
       </div>
 
-      <div className="space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-            Interactive Exam Example (
-            <code className="font-mono text-xs">asymptotics.assessment.json</code>)
-          </h3>
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <h3 className="flex items-center gap-1.5 text-sm font-semibold text-[var(--text-primary)]">
+              <Code2 className="h-3.5 w-3.5 shrink-0 text-[var(--accent-amber)]" aria-hidden="true" />
+              <span>
+                Interactive Exam Example (
+                <code className="font-mono text-xs">asymptotics.assessment.json</code>)
+              </span>
+            </h3>
+            <p className="text-xs text-[var(--text-muted)]">
+              Demonstrates an <code className="font-mono">.assessment.json</code> envelope covering
+              all four question types (<code className="font-mono">mcq</code>,{' '}
+              <code className="font-mono">multi-select</code>,{' '}
+              <code className="font-mono">true-false</code>,{' '}
+              <code className="font-mono">short-answer</code>) with inline and display KaTeX math.
+            </p>
+          </div>
           <CopyJsonButton text={EXAMPLE_ASSESSMENT_JSON} label="Copy Exam JSON" />
         </div>
-        <p className="text-xs text-[var(--text-muted)]">
-          Demonstrates an <code className="font-mono">.assessment.json</code> envelope covering all
-          four question types (<code className="font-mono">mcq</code>,{' '}
-          <code className="font-mono">multi-select</code>,{' '}
-          <code className="font-mono">true-false</code>,{' '}
-          <code className="font-mono">short-answer</code>) with inline and display KaTeX math.
-        </p>
         <CodeBlock code={EXAMPLE_ASSESSMENT_JSON} language="json" maxHeightClass="max-h-96" />
       </div>
 
-      <div className="space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-            Progress Backup Example (
-            <code className="font-mono text-xs">{BRAND.progressBackupFilename}</code>)
-          </h3>
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <h3 className="flex items-center gap-1.5 text-sm font-semibold text-[var(--text-primary)]">
+              <Code2 className="h-3.5 w-3.5 shrink-0 text-[var(--accent-teal)]" aria-hidden="true" />
+              <span>
+                Progress Backup Example (
+                <code className="font-mono text-xs">{BRAND.progressBackupFilename}</code>)
+              </span>
+            </h3>
+            <p className="text-xs text-[var(--text-muted)]">
+              Demonstrates <code className="font-mono">done</code>,{' '}
+              <code className="font-mono">learning</code>, and{' '}
+              <code className="font-mono">skipped</code> statuses, milestone chapter ID{' '}
+              <code className="font-mono">stat101-ch3-applied-data-lab-capstone</code>, and persisted{' '}
+              <code className="font-mono">assessmentScores</code>.
+            </p>
+          </div>
           <CopyJsonButton text={EXAMPLE_PROGRESS_JSON} label="Copy Progress JSON" />
         </div>
-        <p className="text-xs text-[var(--text-muted)]">
-          Demonstrates <code className="font-mono">done</code>,{' '}
-          <code className="font-mono">learning</code>, and{' '}
-          <code className="font-mono">skipped</code> statuses, milestone chapter ID{' '}
-          <code className="font-mono">stat101-ch3-applied-data-lab-capstone</code>, and persisted{' '}
-          <code className="font-mono">assessmentScores</code>.
-        </p>
         <CodeBlock code={EXAMPLE_PROGRESS_JSON} language="json" maxHeightClass="max-h-80" />
       </div>
-    </section>
+    </ContentSection>
   );
 }
 
 export function LlmPromptsSection() {
   return (
-    <section
-      id="llm-prompt"
-      className="space-y-6 scroll-mt-28 lg:scroll-mt-20 lg:rounded-xl lg:border lg:border-[var(--border-subtle)] lg:bg-[var(--surface-1)] lg:p-6 lg:shadow-xs"
-    >
+    <ContentSection id="llm-prompt" className="space-y-6">
       <div className="space-y-1">
         <h2 className="text-lg font-bold text-[var(--text-primary)]">6. Prompts for an LLM</h2>
         <p className="text-sm text-[var(--text-secondary)]">
@@ -376,10 +407,13 @@ export function LlmPromptsSection() {
       </div>
 
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-              Course Roadmap Prompt (<code className="font-mono text-xs">.course.json</code>)
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <h3 className="flex items-center gap-1.5 text-sm font-semibold text-[var(--text-primary)]">
+              <Bot className="h-3.5 w-3.5 shrink-0 text-[var(--accent-purple-text)]" aria-hidden="true" />
+              <span>
+                Course Roadmap Prompt (<code className="font-mono text-xs">.course.json</code>)
+              </span>
             </h3>
             <p className="text-xs text-[var(--text-muted)]">
               Generates a complete syllabus with optional embedded interactive assessments and
@@ -389,17 +423,23 @@ export function LlmPromptsSection() {
           <CopyJsonButton text={LLM_AUTHORING_PROMPT} label="Copy LLM Prompt" />
         </div>
 
-        <pre className="max-h-[28rem] overflow-auto whitespace-pre-wrap rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-4 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
-          <code>{LLM_AUTHORING_PROMPT}</code>
-        </pre>
+        <CodeBlock
+          code={LLM_AUTHORING_PROMPT}
+          language="plain"
+          wrap
+          maxHeightClass="max-h-[28rem]"
+        />
       </div>
 
       <div className="space-y-3 border-t border-[var(--border-subtle)] pt-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-              Interactive Exam &amp; Assignment Prompt (
-              <code className="font-mono text-xs">.assessment.json</code>)
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <h3 className="flex items-center gap-1.5 text-sm font-semibold text-[var(--text-primary)]">
+              <Terminal className="h-3.5 w-3.5 shrink-0 text-[var(--accent-amber)]" aria-hidden="true" />
+              <span>
+                Interactive Exam &amp; Assignment Prompt (
+                <code className="font-mono text-xs">.assessment.json</code>)
+              </span>
             </h3>
             <p className="text-xs text-[var(--text-muted)]">
               Generates a KaTeX-enabled exam or assignment you can import into any Interactive
@@ -409,10 +449,8 @@ export function LlmPromptsSection() {
           <CopyJsonButton text={LLM_EXAM_PROMPT} label="Copy Exam Prompt" />
         </div>
 
-        <pre className="max-h-[28rem] overflow-auto whitespace-pre-wrap rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-4 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
-          <code>{LLM_EXAM_PROMPT}</code>
-        </pre>
+        <CodeBlock code={LLM_EXAM_PROMPT} language="plain" wrap maxHeightClass="max-h-[28rem]" />
       </div>
-    </section>
+    </ContentSection>
   );
 }

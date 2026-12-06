@@ -3,11 +3,11 @@ import { blobToUint8Array, readBlobAsText } from '@/lib/fileRead';
 
 describe('fileRead', () => {
   it('readBlobAsText uses blob.text() when available', async () => {
-    const blob = new Blob(['Hello Courser UTF-8 ✓'], { type: 'text/plain' });
-    const textSpy = vi.fn().mockResolvedValue('Hello Courser UTF-8 ✓');
+    const blob = new Blob(['Hello Trillis UTF-8 ✓'], { type: 'text/plain' });
+    const textSpy = vi.fn().mockResolvedValue('Hello Trillis UTF-8 ✓');
     Object.defineProperty(blob, 'text', { value: textSpy, configurable: true });
 
-    await expect(readBlobAsText(blob)).resolves.toBe('Hello Courser UTF-8 ✓');
+    await expect(readBlobAsText(blob)).resolves.toBe('Hello Trillis UTF-8 ✓');
     expect(textSpy).toHaveBeenCalledTimes(1);
   });
 

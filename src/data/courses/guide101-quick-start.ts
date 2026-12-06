@@ -324,7 +324,7 @@ export const guide101QuickStart: CourseTree = {
       prerequisites: ['guide101-ch6-dark-mode-data-formats'],
       customFields: [
         { label: 'Role', value: 'Interactive Guide', type: 'badge' },
-        { label: 'Format Docs', value: 'https://courser.app/docs/data-formats', type: 'link' },
+        { label: 'Format Docs', value: 'https://trillis.app/docs/data-formats', type: 'link' },
       ],
       resources: [],
       children: [

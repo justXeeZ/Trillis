@@ -2697,11 +2697,11 @@ describe('CourseEditorPage & editor components', () => {
     expect(restored?.name).toBe('notes.txt');
   });
 
-  it('exits cleanly on Discard Edits and Save & Leave under BrowserRouter basename="/Courser" without duplicate basename 404', () => {
+  it('exits cleanly on Discard Edits and Save & Leave under BrowserRouter basename="/Trillis" without duplicate basename 404', () => {
     const originalUrl =
       `${window.location.pathname}${window.location.search}${window.location.hash}` || '/';
     const slug = 'guide101-quick-start';
-    const editPath = `/Courser/course/${slug}/edit`;
+    const editPath = `/Trillis/course/${slug}/edit`;
 
     function CourseDestination() {
       const params = useParams();
@@ -2716,7 +2716,7 @@ describe('CourseEditorPage & editor components', () => {
 
     function renderBasenameEditor() {
       return render(
-        <BrowserRouter basename="/Courser">
+        <BrowserRouter basename="/Trillis">
           <CourseProvider>
             <ProgressProvider>
               <NavigationGuardProvider>
@@ -2738,7 +2738,7 @@ describe('CourseEditorPage & editor components', () => {
     }
 
     try {
-      // 1) Discard Edits from in-page Back link returns to /Courser/course/<slug> without duplicate /Courser/ or 404
+      // 1) Discard Edits from in-page Back link returns to /Trillis/course/<slug> without duplicate /Trillis/ or 404
       localStorage.clear();
       window.history.replaceState(null, '', editPath);
       const discardView = renderBasenameEditor();
@@ -2753,14 +2753,14 @@ describe('CourseEditorPage & editor components', () => {
 
       expect(screen.getByTestId('course-view-destination')).toBeInTheDocument();
       expect(screen.queryByText(/404 — Page Not Found/i)).not.toBeInTheDocument();
-      expect(window.location.pathname).toBe(`/Courser/course/${slug}`);
+      expect(window.location.pathname).toBe(`/Trillis/course/${slug}`);
       expect(screen.getByTestId('dest-title')).toHaveTextContent(originalTitle);
       expect(
         loadCoursesCatalog().find((c) => c.slug === slug)?.title
       ).toBe(originalTitle);
       discardView.unmount();
 
-      // 2) Save & Leave from in-page Back link persists edits and returns to /Courser/course/<slug>
+      // 2) Save & Leave from in-page Back link persists edits and returns to /Trillis/course/<slug>
       localStorage.clear();
       window.history.replaceState(null, '', editPath);
       const saveView = renderBasenameEditor();
@@ -2774,14 +2774,14 @@ describe('CourseEditorPage & editor components', () => {
 
       expect(screen.getByTestId('course-view-destination')).toBeInTheDocument();
       expect(screen.queryByText(/404 — Page Not Found/i)).not.toBeInTheDocument();
-      expect(window.location.pathname).toBe(`/Courser/course/${slug}`);
+      expect(window.location.pathname).toBe(`/Trillis/course/${slug}`);
       expect(screen.getByTestId('dest-title')).toHaveTextContent('Saved Basename Edit');
       expect(
         loadCoursesCatalog().find((c) => c.slug === slug)?.title
       ).toBe('Saved Basename Edit');
       saveView.unmount();
 
-      // 3) Save & Leave after renaming slug navigates to /Courser/course/<new-slug> and persists
+      // 3) Save & Leave after renaming slug navigates to /Trillis/course/<new-slug> and persists
       localStorage.clear();
       window.history.replaceState(null, '', editPath);
       const renameView = renderBasenameEditor();
@@ -2799,14 +2799,14 @@ describe('CourseEditorPage & editor components', () => {
 
       expect(screen.getByTestId('course-view-destination')).toBeInTheDocument();
       expect(screen.queryByText(/404 — Page Not Found/i)).not.toBeInTheDocument();
-      expect(window.location.pathname).toBe(`/Courser/course/${newSlug}`);
+      expect(window.location.pathname).toBe(`/Trillis/course/${newSlug}`);
       expect(screen.getByTestId('dest-slug')).toHaveTextContent(newSlug);
       expect(
         loadCoursesCatalog().find((c) => c.slug === newSlug)?.title
       ).toBe('Renamed Basename Course');
       renameView.unmount();
 
-      // 4) Discard Edits from root catalog link (<Link to="/">) navigates to /Courser without duplicating basename
+      // 4) Discard Edits from root catalog link (<Link to="/">) navigates to /Trillis without duplicating basename
       localStorage.clear();
       window.history.replaceState(null, '', editPath);
       const rootLinkView = renderBasenameEditor();
@@ -2821,7 +2821,7 @@ describe('CourseEditorPage & editor components', () => {
       expect(screen.getByTestId('catalog-destination')).toBeInTheDocument();
       expect(screen.queryByText(/404 — Page Not Found/i)).not.toBeInTheDocument();
       expect(
-        window.location.pathname === '/Courser' || window.location.pathname === '/Courser/'
+        window.location.pathname === '/Trillis' || window.location.pathname === '/Trillis/'
       ).toBe(true);
       rootLinkView.unmount();
 

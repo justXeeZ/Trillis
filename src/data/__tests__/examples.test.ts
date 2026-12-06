@@ -142,18 +142,18 @@ describe('DataFormatsPage', () => {
 
     render(createElement(MemoryRouter, null, createElement(DataFormatsPage)));
 
-    const backLink = screen.getByRole('link', { name: /Back to Catalog/i });
+    const backLink = screen.getByRole('link', { name: /All Courses/i });
     expect(backLink).toHaveAttribute('href', '/');
 
-    // Structured TOCs (desktop sidebar + mobile "On this page") and no old pill bar
+    // Structured TOCs (desktop sidebar + inline mobile/tablet TOC + scroll-revealed jumper)
     expect(screen.queryByRole('navigation', { name: /Page sections/i })).not.toBeInTheDocument();
     const desktopToc = screen.getByRole('navigation', { name: /Table of contents/i });
-    const mobileToc = screen.getByRole('navigation', { name: /On this page/i });
+    const inlineToc = screen.getByRole('navigation', { name: /On this page/i });
     expect(within(desktopToc).getByRole('link', { name: /3\. Interactive Exams/i })).toHaveAttribute(
       'href',
       '#assessment-json'
     );
-    expect(within(mobileToc).getByRole('link', { name: /6\. Prompts for an LLM/i })).toHaveAttribute(
+    expect(within(inlineToc).getByRole('link', { name: /6\. Prompts for an LLM/i })).toHaveAttribute(
       'href',
       '#llm-prompt'
     );
@@ -191,7 +191,7 @@ describe('DataFormatsPage', () => {
     expect(LLM_EXAM_PROMPT).toContain('college-assessment');
     expect(LLM_EXAM_PROMPT).not.toContain('estimatedMinutes');
     expect(
-      screen.getByText(/Courser "\.course\.json" export envelope/i)
+      screen.getByText(/Trillis "\.course\.json" export envelope/i)
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Copy Course JSON/i }));

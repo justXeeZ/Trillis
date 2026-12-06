@@ -4,22 +4,22 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --surface-canvas: #efede8;
-  --surface-1: #fdfcfa;
-  --surface-2: #efede8;
-  --surface-inset: #ffffff;
-  --surface-hover: #e8e4dc;
-  --surface-chapter-header: #f7f5f0;
-  --surface-editor-header: #f7f5f0;
-  --surface-warm-muted: #efede8;
-  --border-subtle: #e5e1d8;
-  --border-strong: #767067;
+  --surface-canvas: #efeff2;
+  --surface-1: #ffffff;
+  --surface-2: #f5f5f8;
+  --surface-inset: #f9f9fb;
+  --surface-hover: #e6e6ee;
+  --surface-chapter-header: #f5f5f8;
+  --surface-editor-header: #f5f5f8;
+  --surface-warm-muted: #f0eff5;
+  --border-subtle: #dadae3;
+  --border-strong: #7c7689;
   --border-focus: #7c3aed;
-  --text-primary: #1c1917;
-  --text-secondary: #4a453e;
-  --text-muted: #5c564e;
-  --solid-bg: #1c1917;
-  --solid-bg-hover: #292524;
+  --text-primary: #18171f;
+  --text-secondary: #484556;
+  --text-muted: #615d70;
+  --solid-bg: #18171f;
+  --solid-bg-hover: #2c2a36;
   --solid-text: #ffffff;
   --cta-bg: #7c3aed;
   --cta-bg-hover: #6d28d9;
@@ -65,9 +65,9 @@
   --svg-learning-fill: #dad1fd;
   --svg-skipped-fill: #64748b;
   --svg-skipped-text: #ffffff;
-  --status-skipped-bg: #efede8;
-  --status-skipped-border: #767067;
-  --status-skipped-text: #3f3b36;
+  --status-skipped-bg: #efeff2;
+  --status-skipped-border: #7c7689;
+  --status-skipped-text: #3f3c4a;
   --status-danger-bg: #fef2f2;
   --status-danger-border: #dc2626;
   --status-danger-text: #b91c1c;
@@ -87,13 +87,13 @@
   --syntax-string: #0f766e;
   --syntax-number: #c2410c;
   --syntax-keyword: #1d4ed8;
-  --syntax-comment: #5c564e;
-  --syntax-punctuation: #767067;
+  --syntax-comment: #615d70;
+  --syntax-punctuation: #7c7689;
   --scrollbar-track: transparent;
-  --scrollbar-thumb: #cbc5bb;
-  --scrollbar-thumb-hover: #a8a196;
-  --scrollbar-thumb-active: #767067;
-  --canvas-grid-dot: rgba(28, 25, 23, 0.14);
+  --scrollbar-thumb: #c5c1cf;
+  --scrollbar-thumb-hover: #a69eb0;
+  --scrollbar-thumb-active: #7c7689;
+  --canvas-grid-dot: rgba(24, 23, 31, 0.14);
 }
 
 .dark {

@@ -44,7 +44,7 @@ export function CatalogPage() {
       {/* Light & Dark Hero */}
       <section className="border-b border-[var(--border-subtle)] bg-[var(--surface-1)] dark:bg-gradient-to-b dark:from-violet-950/35 dark:via-[var(--surface-1)] dark:to-[var(--surface-canvas)]">
         <div className="mx-auto max-w-5xl px-4 pt-10 sm:px-6 sm:pt-14">
-          <h1 className="mb-2 bg-gradient-to-b from-stone-900 to-violet-700 bg-clip-text text-3xl font-bold tracking-tight text-transparent sm:mb-3 sm:text-5xl dark:from-amber-50 dark:to-purple-400">
+          <h1 className="mb-2 bg-gradient-to-b from-[var(--text-primary)] to-[var(--accent-purple-text)] bg-clip-text text-3xl font-bold tracking-tight text-transparent sm:mb-3 sm:text-5xl dark:from-amber-50 dark:to-purple-400">
             {BRAND.name}
           </h1>
           <p className="max-w-2xl text-base text-[var(--text-secondary)] sm:text-lg">
@@ -160,6 +160,13 @@ export function CatalogPage() {
               <Download className="h-3.5 w-3.5" />
               Backup &amp; Restore Progress
             </button>
+            <Link
+              to="/docs/quick-start"
+              className="link-dotted inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)] transition-[color] hover:text-[var(--accent-purple)]"
+            >
+              Quick Start
+              <ArrowRight className="h-4 w-4 shrink-0" />
+            </Link>
             <Link
               to="/docs/data-formats"
               className="link-dotted inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)] transition-[color] hover:text-[var(--accent-purple)]"

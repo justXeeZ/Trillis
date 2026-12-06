@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import path from 'node:path';
 
 export default defineConfig({
-  base: process.env.VITE_BASE_PATH ?? '/Courser/',
+  base: process.env.VITE_BASE_PATH ?? '/Trillis/',
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {

@@ -96,16 +96,16 @@ export function SchemaTable({ title, rows }: SchemaTableProps) {
           <tbody className="divide-y divide-[var(--border-subtle)] bg-[var(--surface-1)]">
             {rows.map((row) => (
               <tr key={row.field}>
-                <td className="whitespace-nowrap px-3 py-2 font-mono font-semibold text-[var(--text-primary)]">
+                <td className="align-top whitespace-nowrap px-3 py-2 font-mono font-semibold text-[var(--text-primary)]">
                   {row.field}
                 </td>
-                <td className="whitespace-nowrap px-3 py-2 font-mono text-[var(--text-secondary)]">
+                <td className="max-w-[220px] align-top break-words px-3 py-2 font-mono text-[var(--text-secondary)]">
                   {row.type}
                 </td>
-                <td className="whitespace-nowrap px-3 py-2 text-[var(--text-secondary)]">
+                <td className="align-top whitespace-nowrap px-3 py-2 text-[var(--text-secondary)]">
                   {row.required}
                 </td>
-                <td className="min-w-[260px] px-3 py-2 leading-relaxed text-[var(--text-secondary)] sm:min-w-[340px]">
+                <td className="min-w-[260px] align-top px-3 py-2 leading-relaxed text-[var(--text-secondary)] sm:min-w-[340px]">
                   {renderSchemaDetails(row.details)}
                 </td>
               </tr>

@@ -38,11 +38,22 @@ describe('DataFormatsPage', () => {
     expect(desktopToc.className).toContain('top-20');
     expect(desktopToc.parentElement?.parentElement?.className).not.toContain('lg:items-start');
 
-    const breadcrumbBar = screen.getByRole('navigation', { name: 'Page location' });
-    expect(breadcrumbBar.className).toContain('sticky');
+    const inlineToc = screen.getByRole('navigation', { name: 'On this page' });
+    expect(inlineToc.className).toContain('lg:hidden');
+    expect(within(inlineToc).getByRole('link', { name: '1. Overview' })).toHaveClass(
+      'bg-[var(--accent-purple-soft-bg)]',
+      'text-[var(--accent-purple-text)]'
+    );
+
+    const breadcrumbBar = container.querySelector(
+      'nav[aria-label="Page location"]'
+    ) as HTMLElement;
+    expect(breadcrumbBar).not.toBeNull();
+    expect(breadcrumbBar.className).toContain('fixed');
     expect(breadcrumbBar.className).toContain('top-16');
     expect(breadcrumbBar.className).toContain('z-30');
     expect(breadcrumbBar.className).toContain('lg:hidden');
+    expect(breadcrumbBar).toHaveAttribute('aria-hidden', 'true');
     expect(within(breadcrumbBar).getByText('1. Overview')).toBeInTheDocument();
 
     // Surfaces use CSS variables
@@ -69,7 +80,7 @@ describe('DataFormatsPage', () => {
     }
   });
 
-  it('syncs [DOC-016] Supplement fields, Notes tab naming, supplement ID rules, and Courser prompt branding', () => {
+  it('syncs [DOC-016] Supplement fields, Notes tab naming, supplement ID rules, and Trillis prompt branding', () => {
     render(
       <MemoryRouter>
         <DataFormatsPage />
@@ -107,7 +118,7 @@ describe('DataFormatsPage', () => {
     }
     expect(screen.getByText(/or a trackable supplement ID\./i)).toBeInTheDocument();
 
-    expect(LLM_AUTHORING_PROMPT).toContain('Courser ".course.json" export envelope');
+    expect(LLM_AUTHORING_PROMPT).toContain('Trillis ".course.json" export envelope');
     expect(LLM_AUTHORING_PROMPT).toContain('downloadable .course.json file');
     expect(LLM_AUTHORING_PROMPT).not.toContain('College Course Trees');
     expect(LLM_AUTHORING_PROMPT).toContain('7. LaTeX & Strict rules:');
@@ -183,7 +194,7 @@ describe('DataFormatsPage', () => {
   });
 
   it('styles angle-bracket ID placeholders with --syntax-string code chips and supports smooth TOC navigation + breadcrumb sync', () => {
-    render(
+    const { container } = render(
       <MemoryRouter>
         <DataFormatsPage />
       </MemoryRouter>
@@ -207,16 +218,42 @@ describe('DataFormatsPage', () => {
 
     expect(scrollIntoViewMock).toHaveBeenCalledTimes(1);
     expect(courseLink).toHaveAttribute('aria-current', 'location');
-    expect(courseLink).toHaveClass('text-[var(--text-primary)]', 'rounded-md');
+    expect(courseLink).toHaveClass('text-[var(--accent-purple-text)]', 'rounded-md');
 
     const slidingIndicator = within(desktopToc).getByTestId('toc-active-indicator');
     expect(slidingIndicator).toHaveClass(
       'rounded-md',
-      'bg-[var(--surface-hover)]',
+      'bg-[var(--accent-purple-soft-bg)]',
       'transition-[transform,height]'
     );
 
-    const breadcrumbBar = screen.getByRole('navigation', { name: 'Page location' });
+    const breadcrumbBar = container.querySelector(
+      'nav[aria-label="Page location"]'
+    ) as HTMLElement;
+    expect(breadcrumbBar).not.toBeNull();
     expect(within(breadcrumbBar).getByText('2. Course JSON Format')).toBeInTheDocument();
+
+    // Collapsible mobile/tablet TOC jumper expands and closes cleanly
+    const toggleBtn = within(breadcrumbBar).getByRole('button', {
+      name: /2\. Course JSON Format/i,
+      hidden: true,
+    });
+    expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggleBtn);
+    expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
+    const mobileOverviewLink = within(breadcrumbBar).getByRole('link', {
+      name: '1. Overview',
+      hidden: true,
+    });
+    expect(mobileOverviewLink).toBeInTheDocument();
+
+    const overviewSection = document.getElementById('overview') as HTMLElement;
+    overviewSection.scrollIntoView = vi.fn();
+    expect(overviewSection.className).toContain('bg-[var(--surface-1)]');
+    expect(overviewSection.className).toContain('scroll-mt-32');
+    expect(overviewSection.className).toContain('lg:scroll-mt-24');
+    expect(overviewSection.className).not.toContain('lg:bg-[var(--surface-1)]');
+    fireEvent.click(mobileOverviewLink);
+    expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
   });
 });

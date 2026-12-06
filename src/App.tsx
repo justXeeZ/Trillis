@@ -29,6 +29,9 @@ const CourseEditorPage = lazy(() =>
 const DataFormatsPage = lazy(() =>
   import('@/pages/DataFormatsPage').then((m) => ({ default: m.DataFormatsPage }))
 );
+const QuickStartPage = lazy(() =>
+  import('@/pages/QuickStartPage').then((m) => ({ default: m.QuickStartPage }))
+);
 
 function AppShell() {
   const {
@@ -154,6 +157,7 @@ function AppShell() {
           <Route path="/course/:slug" element={<CoursePage />} />
           <Route path="/course/:slug/edit" element={<CourseEditorPage />} />
           <Route path="/docs/data-formats" element={<DataFormatsPage />} />
+          <Route path="/docs/quick-start" element={<QuickStartPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>

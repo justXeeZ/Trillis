@@ -10,6 +10,7 @@ interface CodeBlockProps {
   language?: CodeLanguage;
   className?: string;
   maxHeightClass?: string;
+  wrap?: boolean;
 }
 
 export function CodeBlock({
@@ -17,6 +18,7 @@ export function CodeBlock({
   language = 'plain',
   className = '',
   maxHeightClass = 'max-h-96',
+  wrap = false,
 }: CodeBlockProps) {
   const tokenizedLines = useMemo(() => {
     const lines = code.replace(/\r\n/g, '\n').split('\n');
@@ -25,7 +27,7 @@ export function CodeBlock({
 
   return (
     <pre
-      className={`overflow-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-4 font-mono text-xs text-[var(--text-primary)] ${maxHeightClass} ${className}`.trim()}
+      className={`overflow-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-4 font-mono text-xs text-[var(--text-primary)] ${wrap ? 'whitespace-pre-wrap leading-relaxed' : ''} ${maxHeightClass} ${className}`.trim()}
     >
       <code>
         {tokenizedLines.map((tokens, lineIdx) => (

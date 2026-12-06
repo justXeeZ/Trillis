@@ -1,6 +1,6 @@
-# Agent Instructions — Courser
+# Agent Instructions — Trillis
 
-**Courser** (`c.`) is a local-first React + TypeScript web app for building and studying college course syllabi as interactive roadmap.sh-style chapter, sub-lesson, and supplement prerequisite trees.
+**Trillis** is a local-first React + TypeScript web app for building and studying college course syllabi as interactive roadmap.sh-style chapter, sub-lesson, and supplement prerequisite trees.
 
 ## 1. Repository Commands
 Run from the repository root:

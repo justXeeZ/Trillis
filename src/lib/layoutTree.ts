@@ -57,6 +57,7 @@ export interface LayoutEdge {
 export interface TreeLayout {
   width: number;
   height: number;
+  spineCenterX: number;
   viewBox: string;
   chapterNodes: PositionedChapterNode[];
   lessonNodes: PositionedLessonNode[];
@@ -874,6 +875,7 @@ export function layoutCourseTree(course: CourseTree, options: LayoutOptions = {}
   return {
     width: totalWidth,
     height: totalHeight,
+    spineCenterX,
     viewBox: `0 0 ${totalWidth} ${totalHeight}`,
     chapterNodes,
     lessonNodes,

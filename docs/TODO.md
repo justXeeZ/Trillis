@@ -5,13 +5,13 @@
 4. [ ] Prepare GDrive folders for the premade courses
 5. [ ] Implement optional login for sync (Google Oauth for progress sync & user's google drive for their files hosting)
 7. [ ] Migrate app's hosting to cloudflare pages for production
-8. [ ] Rebrand away from "Courser" to "Trillis" & get a new logo
+8. [x] Rebrand away from "Courser" to "Trillis" & get a new logo
 9. [ ] Get a domain
 10. [ ] `Scheduler` _New Feature_
 11. [ ] `Stacks` _New Feature_
 12. [ ] Add Arabic translation, with English being the default language
 13. [ ] Add tutorial pop-up cards, about us and an FAQ
-14. [ ] Figure out a better light mode color palette
+14. [x] Figure out a better light mode color palette
 
 
 ## PM notes
@@ -159,8 +159,8 @@ _Batches are recompiled and refined from the above PM notes, they are grouped by
 ~~### Batch 5.b — Assessment Builder UI/UX Overhaul *(Model: Hydrogen — High)*~~
 ~~- [C] Improve the **Assessment Builder** UI/UX across both **desktop and mobile** views, refactoring into shared components where appropriate.~~
 
-### Batch 6.b — Quick Start Page & Content-Page Convention *(Model: Hydrogen — High)*
-- [A][Q] Add a **"Quick Start"** page that walks through the app's available features and how to use them, including screenshots and formatted to match existing pages. Also address: should we define a reusable layout/convention for content-only pages to support future pages like **"About Us"** and **"Changelog"**? *(Establish the convention only if warranted; do not build those future pages yet.)*
+~~### Batch 6.b — Quick Start Page & Content-Page Convention *(Model: Hydrogen — High)*~~
+~~- [A][Q] Add a **"Quick Start"** page that walks through the app's available features and how to use them, including screenshots and formatted to match existing pages. Also address: should we define a reusable layout/convention for content-only pages to support future pages like **"About Us"** and **"Changelog"** while alligning with existing content pages like **Data Formats**? *(Establish the convention only if warranted; do not build those future pages yet.)*~~
 
 ### Batch 7.b — Audio & Video Player Controls & Visual Alignment *(Model: Hydrogen — Medium)*
 - [A] Allow clicking the **elapsed time** readout in audio and video players to toggle between **elapsed time** and **time remaining**.

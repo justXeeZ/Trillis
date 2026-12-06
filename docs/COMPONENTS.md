@@ -18,7 +18,8 @@ Check this registry during the **Reuse-First Gate** ([`CHANGE_PROTOCOL.md`](./CH
 | `DialogHeader` | `src/components/ui/DialogHeader.tsx` | Shared compact modal header with circular (`rounded-full`) semantic icon badge (`accent` / `warning` / `danger`), title, optional subtitle, and optional `X` close button (`TOUCH_TARGET_44_CLASS`). |
 | `FilePickerButton` | `src/components/ui/FilePickerButton.tsx` | Shared accessible file-picker trigger (`buttonClass` + `sr-only` `<input type="file">`) that resets `value` after selection; used across `MaterialUploadPanel`, `MaterialInteractivePanel`, `ImportCourseDialog`, `ProgressBackupDialog`, `AssessmentSettingsBar`, and `QuestionEditorPane`. |
 | `EmptyState` | `src/components/ui/EmptyState.tsx` | Shared `.dashed-box` empty-state container (`text-[var(--text-muted)]`, optional `role="status"`), used in `MaterialList` and `AssessmentResultsPhase`. |
-| `CodeBlock` | `src/components/ui/CodeBlock.tsx` | Syntax-highlighted `<pre><code>` viewer backed by `syntaxHighlight.ts` and `--syntax-*` tokens (`--surface-inset`, `--border-subtle`), used in `DataFormatsSections`. |
+| `TrillisLogo` | `src/components/ui/TrillisLogo.tsx` | Inline light Trillis SVG logo (`assets/Trillis.svg`) with `useId()`-scoped gradient IDs and optional `decorative` prop; used in `Navbar`. |
+| `CodeBlock` | `src/components/ui/CodeBlock.tsx` | Syntax-highlighted `<pre><code>` viewer backed by `syntaxHighlight.ts` and `--syntax-*` tokens (`--surface-inset`, `--border-subtle`, optional `wrap`), used in `DataFormatsSections`. |
 | `FormField` | `src/components/ui/FormField.tsx` | Standard form field wrapper (`<label>`, optional `headerRight`, hint, and `role="alert"` inline error). |
 | `buttonStyles` | `src/components/ui/buttonStyles.ts` | Exports `TOUCH_TARGET_44_CLASS` (`44×44px` `< sm` `::after` hit area), `TOUCH_TARGET_COMPACT_CLASS` (`-inset-x-0.5` × `44px` `< sm` compact hit strip), `buttonClass`, `dangerButtonClass`, `ghostIconButtonClass` (`neutral` / `danger` / `purple` icon-only actions without hover background fills), and variant/size/tone types (`ButtonTone` for `dashed`). |
 | `formFieldStyles` | `src/components/ui/formFieldStyles.ts` | Exports `fieldInputClass` (`xs` / `sm`, `hasError` state, `--surface-inset` / `--border-strong` / `--border-focus`). |
@@ -26,7 +27,7 @@ Check this registry during the **Reuse-First Gate** ([`CHANGE_PROTOCOL.md`](./CH
 ### App Shell, Navigation & Catalog
 | Component | Path | Purpose & Usage Notes |
 |---|---|---|
-| `Navbar` | `src/components/Navbar.tsx` | Global sticky always-dark top bar (`BRAND.mark`, `BRAND.shortName`, bookmarks count, search trigger, theme cycler, `+ New Course`), compact on `< sm` to avoid 375px collisions. |
+| `Navbar` | `src/components/Navbar.tsx` | Global sticky always-dark top bar (`TrillisLogo`, `BRAND.shortName`, bookmarks count, search trigger, theme cycler, `+ New Course`), compact on `< sm` to avoid 375px collisions. |
 | `ErrorBoundary` | `src/components/ErrorBoundary.tsx` | Root React error fallback wrapping `<App />` in `src/main.tsx`. |
 | `CourseNotFoundView` | `src/components/CourseNotFoundView.tsx` | Shared semantic not-found state used by `CoursePage`, `CourseEditorPage`, and `NotFoundPage` (`*` route). |
 | `NotFoundPage` | `src/pages/NotFoundPage.tsx` | 404 fallback route (`*` in `src/App.tsx`) wrapping `CourseNotFoundView`. |
@@ -90,7 +91,7 @@ Check this registry during the **Reuse-First Gate** ([`CHANGE_PROTOCOL.md`](./CH
 | `AssessmentReviewPhase` | `src/components/assessment/AssessmentReviewPhase.tsx` | Phase 3 Pre-Submit Review Screen rendering `RichMathText` on prompts and chosen answers. |
 | `AssessmentResultsPhase` | `src/components/assessment/AssessmentResultsPhase.tsx` | Phase 4 Submitted Results Screen with score badge, `SegmentedFilterTray` (`All`/`Incorrect`/`Unanswered`/`Flagged`), `EmptyState` (`"No <filter> questions"`) on empty filter results, and detailed question review. |
 
-### Course Editor (`src/components/editor/`) & Data Formats (`src/components/formats/`)
+### Course Editor (`src/components/editor/`), Content Pages (`src/components/content/`) & Data Formats (`src/components/formats/`)
 | Component | Path | Purpose & Usage Notes |
 |---|---|---|
 | `EditorStickyBar` | `src/components/editor/EditorStickyBar.tsx` | Sticky top bar (`--surface-1`) with live breadcrumb (`Ch1 › Ch1 / L1`), `+ Add` dropdown (`Add Chapter` / `Add Supplement`), `Collapse all`, `Save`, and shared `AlertBanner` validation alert. |
@@ -111,8 +112,11 @@ Check this registry during the **Reuse-First Gate** ([`CHANGE_PROTOCOL.md`](./CH
 | `ReorderButtons` | `src/components/editor/ReorderButtons.tsx` | Up/Down square icon button pair (`TOUCH_TARGET_COMPACT_CLASS`, `max-sm:gap-1.5`) used across `EditorCardHeader`, `CustomFieldsEditor`, `MaterialRow`, and `QuestionListSidebar`. |
 | `ResourceKindSelect` | `src/components/editor/ResourceKindSelect.tsx` | Tag-colored `<select>` for `ResourceKind` using `RESOURCE_BADGE_STYLES`. |
 | `ImportCourseDialog` | `src/components/editor/ImportCourseDialog.tsx` | Lazy-loaded `.course.zip` / `.course.json` file upload (`DialogHeader`, `FilePickerButton`, unified `Loaded:` + `"Remove file"` bar) or JSON paste modal (`ModalShell`, 50 MB JSON guard) on `/editor/new`. |
-| `DataFormatsShared` | `src/components/formats/DataFormatsShared.tsx` | `CopyJsonButton` (`useCopyToClipboard`) and `SchemaTable` (`FieldRow[]`) for `DataFormatsPage`. |
-| `DataFormatsSections` | `src/components/formats/DataFormatsSections.tsx` | `OverviewSection`, `CourseJsonSection` (using `ResourceBadge`), `AssessmentJsonSection`, `ProgressBackupSection`, `ExamplesSection` (using `CodeBlock`), and `LlmPromptsSection`. |
+| `DataFormatsShared` | `src/components/formats/DataFormatsShared.tsx` | `CopyJsonButton` (`useCopyToClipboard`) and `SchemaTable` (`FieldRow[]`, `align-top` cells) for `DataFormatsPage`. |
+| `DataFormatsSections` | `src/components/formats/DataFormatsSections.tsx` | `OverviewSection`, `CourseJsonSection` (using `ResourceBadge`), `AssessmentJsonSection`, `ProgressBackupSection`, `ExamplesSection` (using `CodeBlock`), and `LlmPromptsSection` (using `CodeBlock wrap`). |
+| `ContentPageLayout` | `src/components/content/ContentPageLayout.tsx` | Reusable content-page shell (`max-w-6xl` with TOC / `max-w-4xl` without) featuring `All Courses` back link, eyebrow pill, accent-highlighted desktop sticky TOC, `< lg` inline TOC card, and scroll-revealed `fixed top-16` collapsible breadcrumb jumper (`DataFormatsPage`, `QuickStartPage`). |
+| `ContentSection` | `src/components/content/ContentSection.tsx` | Consistent `surface-1` section card across all viewports (`scroll-mt-32 lg:scroll-mt-24`) for `ContentPageLayout` pages. |
+| `ThemedScreenshot` | `src/components/content/ThemedScreenshot.tsx` | Theme-aware Light/Dark screenshot `<figure>` (`dark:hidden` / `hidden dark:block` resolved via `import.meta.env.BASE_URL`), used in `QuickStartPage`. |
 
 ---
 
@@ -125,6 +129,7 @@ Check this registry during the **Reuse-First Gate** ([`CHANGE_PROTOCOL.md`](./CH
   - `useStickyHeader` (`useStickyHeader.ts`): Sticky header `isStuck` detection for `EditorCardHeader`.
   - `useMeasuredHeight` (`useMeasuredHeight.ts`): Shared `ResizeObserver` + window resize height measurement for `EditorStickyBar` and editor cards.
   - `useCopyToClipboard` (`useCopyToClipboard.ts`): Clipboard copy with timed `"Copied"` state and unmount timer cleanup (`DataFormatsShared`, `MaterialViewerModal`).
+  - `useScrollSpy` (`useScrollSpy.ts`): `IntersectionObserver` + edge/idle-aware smooth-scroll lock (`scrollend` + 180ms idle fallback) for `ContentPageLayout`.
   - `useCourseEditorDraft` (`useCourseEditorDraft.ts`): Draft/baseline state, structural dirty comparison, event-driven `storeErrorMsg` clearing, validation trigger, and chapter/lesson/supplement CRUD with descendant prerequisite pruning.
   - `useEditorNavigationGuards` (`useEditorNavigationGuards.ts`): Registers `NavigationGuard` and handles `beforeunload`, `popstate`, and guarded link clicks.
   - `useMaterialsEditorState` (`useMaterialsEditorState.ts`): Material row keys, mode switching, drag-and-drop/file upload validation (auto-converting valid assessment JSON uploads to Interactive mode + `exam`/`assignment`), and inline `.assessment.json` import/export state.

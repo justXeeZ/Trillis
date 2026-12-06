@@ -23,7 +23,7 @@ Central design principles, visual scales, and reusable component blueprints. For
 | **Inset Controls** | `--surface-inset` | Form inputs (`fieldInputClass`), filter pill trays, upload dropzones, and `CodeBlock` / syntax-highlighted previews (`--syntax-*`), paired with `--border-strong` or `--border-subtle`. |
 
 - **Global chrome exceptions & scrollbars:**
-  - `Navbar` (`src/components/Navbar.tsx`) stays sticky (`sticky top-0 z-40`) and dark (`bg-slate-900 text-white`) in **both** Light and Dark modes, with a Violet-Purple (`from-violet-600 to-purple-600`) `+ New Course` CTA and `text-violet-400` `Bookmark` icon. All other surfaces support both themes.
+  - `Navbar` (`src/components/Navbar.tsx`) stays sticky (`sticky top-0 z-40`) and dark (`bg-slate-900 text-white`) in **both** Light and Dark modes, rendering the inline light SVG logo (`TrillisLogo` from `assets/Trillis.svg`) alongside `BRAND.shortName`, a Violet-Purple (`from-violet-600 to-purple-600`) `+ New Course` CTA, and `text-violet-400` `Bookmark` icon. All other surfaces support both themes.
   - Global custom scrollbars (`--scrollbar-*` + `color-scheme: light` / `dark` in `src/index.css`) keep scrollable containers cohesive across Chromium/WebKit and Firefox.
 
 ### Semantic Accents
@@ -84,11 +84,16 @@ Central design principles, visual scales, and reusable component blueprints. For
 - **App shell (`src/App.tsx`):** Persistent sticky `Navbar` (`h-16`) above `<main className="min-h-[calc(100vh-64px)] bg-[var(--surface-canvas)] text-[var(--text-primary)]">`. Unmatched routes (`*`) render `NotFoundPage` (`CourseNotFoundView`).
 - **Container widths:**
   - `mx-auto max-w-5xl px-4 sm:px-6`: Standard application pages (`Navbar`, `CatalogPage`, `CourseHeader`, `CoursePage`, `CourseEditorPage`, `EditorStickyBar`).
-  - `mx-auto max-w-6xl px-4 sm:px-6`: Multi-column documentation layouts (`DataFormatsPage`).
+  - `mx-auto max-w-6xl px-4 sm:px-6` (with TOC) / `max-w-4xl` (without TOC): Content-only documentation and guide pages (`ContentPageLayout` — used by `DataFormatsPage`, `QuickStartPage`, and future content-only pages like `About Us`, `Changelog`, and `FAQ`).
+- **Content-page convention (`ContentPageLayout`, `ContentSection`, `ThemedScreenshot`, `useScrollSpy`):**
+  - Wrap content-only pages in `ContentPageLayout` (back link `"All Courses"`, eyebrow pill, `h1` + lead description, optional `tocItems` + `shortTitle`).
+  - Render every section inside `ContentSection` (`surface-1` card with `border-subtle` across **all** viewports—desktop, tablet, and mobile—and `scroll-mt-32 lg:scroll-mt-24` clearance) to prevent layout/surface drift on `< lg`.
+  - On `lg:+`, render a sticky `top-20` left TOC sidebar with an accent-colored (`--accent-purple-soft-bg` / `--accent-purple-text`) sliding indicator. On `< lg`, render an inline `"On this page"` TOC card in the intro and reveal the `fixed top-16 z-30` collapsible breadcrumb jumper only after scrolling past the inline TOC (so two TOCs never appear on screen simultaneously).
+  - Use `ThemedScreenshot` for theme-aware Light/Dark screenshot pairs (`dark:hidden` / `hidden dark:block` resolved against `import.meta.env.BASE_URL`).
 - **Page anatomy:**
   - **Back navigation:** `.link-dotted` `<Link>` with `ArrowLeft` (`h-4 w-4 shrink-0`) above the page title.
   - **Vertical rhythm:** `py-6` or `py-8` outer padding; `space-y-5` / `space-y-6` / `space-y-8` between sections.
-  - **Sticky sidebars / TOCs:** Clear the `h-16` `Navbar` with `sticky top-20` on desktop (`lg:+`), provide a `sticky top-16 z-30 lg:hidden` section bar on mobile/tablet when needed, and apply `scroll-mt-28 lg:scroll-mt-20` to anchor targets.
+  - **Sticky sidebars / TOCs:** Clear the `h-16` `Navbar` with `sticky top-20` on desktop (`lg:+`), reveal the `fixed top-16 z-30 lg:hidden` collapsible jumper on scroll when an inline TOC is present, and apply `scroll-mt-32 lg:scroll-mt-24` to anchor targets.
   - **Not-found / error states:** Reuse `CourseNotFoundView` for missing courses or 404 routes.
   - **Container title placement:** Place headings **inside** self-contained widget/panel cards whose border defines the module (`Table of Contents`, `Recommended Prerequisites`, `ProgressSummaryCard`, Notes card, `Course Metadata`) and header-band cards (`RecommendedGroupBox`, `ChecklistSpineCard`, `EditorCardHeader`). Place headings **outside** above collection/list shells (`DrawerChildList`, `MaterialList` / `EmptyState`) where the inner box holds only row items or a dashed empty state.
 
@@ -171,7 +176,7 @@ All modal dialogs wrap `ModalShell` (`z-50`, `--backdrop-modal`, `bg-[var(--surf
 - **Informational notes:** Passive explanatory or mode-guidance notes (e.g., `AssessmentOverviewPhase` exam/assignment rules) render borderlessly as inline secondary text (`text-xs text-[var(--text-secondary)]`) paired with a leading `<Info />` icon (`--status-info-text`), rather than wrapping prose inside bordered or `--surface-inset` boxes.
 
 ### 3.8 Study Views (Tree Canvas & Checklist)
-- **`CourseTreeCanvas`:** Centered at `100%` zoom on desktop and fit-to-width on `< sm` mount; smooth zoom (`50%–250%`), pinch-to-zoom, and clamped 2D panning. Both `CoursePage` and `EditorPreviewPanel` place the hint/zoom toolbar outside above `.roadmap-canvas-frame`, which renders a static subtle `24px` dot-grid background (`--canvas-grid-dot`). Dim (`opacity: 0.3`) non-matching nodes under active filters, hide `'todo'` corner badges on leaves, and render all-skipped `0/0` parent pills with `statusSkippedFill`.
+- **`CourseTreeCanvas`:** Defaults to `100%` zoom centered on the central chapter spine (`spineCenterX`) across desktop, tablet, and mobile—even for unbalanced trees—with `Fit` (full-tree fit) and `100%` (spine-centered reset) controls, smooth zoom (`50%–250%`), pinch-to-zoom, and clamped 2D panning. Both `CoursePage` and `EditorPreviewPanel` place the hint/zoom toolbar outside above `.roadmap-canvas-frame`, which renders a static subtle `24px` dot-grid background (`--canvas-grid-dot`). Dim (`opacity: 0.3`) non-matching nodes under active filters, hide `'todo'` corner badges on leaves, and render all-skipped `0/0` parent pills with `statusSkippedFill`.
 - **`ChecklistView` + `ChecklistSpineCard`:** Collapsible spine cards (`--surface-chapter-header`) with inline status toggles on leaf headers, strikethrough on parent titles when all required children are done, and dimming for non-matching items under filters.
 
 ---

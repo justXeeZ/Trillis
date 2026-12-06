@@ -174,6 +174,17 @@ const MOBILE_BREAKPOINT_PX = 640;
 const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 2.5;
 
+function getContainerInnerWidth(el: HTMLElement | null): number {
+  if (!el || el.clientWidth <= 0) return 0;
+  if (typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') {
+    return el.clientWidth;
+  }
+  const style = window.getComputedStyle(el);
+  const padLeft = Number.parseFloat(style.paddingLeft) || 0;
+  const padRight = Number.parseFloat(style.paddingRight) || 0;
+  return Math.max(0, el.clientWidth - padLeft - padRight);
+}
+
 function computeWrapperWidthForZoom(layoutWidth: number, targetZoom: number, cw: number): number {
   const minW = Math.round(Math.min(layoutWidth, MOBILE_BREAKPOINT_PX) * targetZoom);
   const maxW = Math.round(layoutWidth * targetZoom);
@@ -181,12 +192,26 @@ function computeWrapperWidthForZoom(layoutWidth: number, targetZoom: number, cw:
   return Math.max(minW, Math.min(maxW, pctW));
 }
 
-function computeCenteredPanX(layoutWidth: number, targetZoom: number, cw: number): number {
+function computeGeometricCenteredPanX(layoutWidth: number, targetZoom: number, cw: number): number {
+  if (cw <= 0) return 0;
   const sw = computeWrapperWidthForZoom(layoutWidth, targetZoom, cw);
-  if (cw > 0 && sw > cw) {
+  if (sw > cw) {
     return -Math.round((sw - cw) / 2);
   }
   return 0;
+}
+
+function computeSpineCenteredPanX(
+  layoutWidth: number,
+  spineCenterX: number,
+  targetZoom: number,
+  cw: number
+): number {
+  if (cw <= 0 || layoutWidth <= 0) return 0;
+  const sw = computeWrapperWidthForZoom(layoutWidth, targetZoom, cw);
+  const wrapperLeft = sw <= cw ? (cw - sw) / 2 : 0;
+  const spinePx = sw * (spineCenterX / layoutWidth);
+  return Math.round(cw / 2 - (wrapperLeft + spinePx));
 }
 
 function computeFitZoom(layoutWidth: number, cw: number): number {
@@ -870,6 +895,8 @@ export function CourseTreeCanvas({
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const zoomWrapperRef = useRef<HTMLDivElement | null>(null);
   const dragResetTimerRef = useRef<number | null>(null);
+  const hasUserInteractedRef = useRef(false);
+  const prevLayoutKeyRef = useRef<string>(`${layout.width}:${layout.spineCenterX}`);
   const pinchStateRef = useRef<{
     active: boolean;
     startDist: number;
@@ -977,36 +1004,57 @@ export function CourseTreeCanvas({
   const getWrapperWidthForZoom = (targetZoom: number, cw: number) =>
     computeWrapperWidthForZoom(layout.width, targetZoom, cw);
 
-  const getCenteredPanX = (targetZoom = 1) =>
-    computeCenteredPanX(layout.width, targetZoom, scrollContainerRef.current?.clientWidth ?? 0);
+  const getSpineCenteredPanX = useCallback(
+    (targetZoom = 1, cw = getContainerInnerWidth(scrollContainerRef.current)) =>
+      computeSpineCenteredPanX(layout.width, layout.spineCenterX, targetZoom, cw),
+    [layout.width, layout.spineCenterX]
+  );
 
-  const getFitZoom = () =>
-    computeFitZoom(layout.width, scrollContainerRef.current?.clientWidth ?? 0);
+  const getGeometricCenteredPanX = useCallback(
+    (targetZoom = 1, cw = getContainerInnerWidth(scrollContainerRef.current)) =>
+      computeGeometricCenteredPanX(layout.width, targetZoom, cw),
+    [layout.width]
+  );
 
   const handleFit = () => {
-    const fit = getFitZoom();
+    hasUserInteractedRef.current = true;
+    const cw = getContainerInnerWidth(scrollContainerRef.current);
+    const fit = computeFitZoom(layout.width, cw);
     setZoom(fit);
-    setPan({ x: getCenteredPanX(fit), y: 0 });
+    setPan({ x: getGeometricCenteredPanX(fit, cw), y: 0 });
   };
 
   useEffect(() => {
-    const cw = scrollContainerRef.current?.clientWidth ?? 0;
-    const isMobile = typeof window !== 'undefined' && window.innerWidth < MOBILE_BREAKPOINT_PX;
-    if (isMobile) {
-      const effectiveCw = cw > 0 ? cw : window.innerWidth;
-      const fit = computeFitZoom(layout.width, effectiveCw);
-      setZoom(fit);
-      setPan({ x: computeCenteredPanX(layout.width, fit, cw), y: 0 });
-    } else {
-      setZoom(1);
-      setPan({ x: computeCenteredPanX(layout.width, 1, cw), y: 0 });
+    const layoutKey = `${layout.width}:${layout.spineCenterX}`;
+    if (prevLayoutKeyRef.current !== layoutKey) {
+      prevLayoutKeyRef.current = layoutKey;
+      hasUserInteractedRef.current = false;
     }
-  }, [layout.width]);
+
+    const cw = getContainerInnerWidth(scrollContainerRef.current);
+    setZoom(1);
+    setPan({ x: computeSpineCenteredPanX(layout.width, layout.spineCenterX, 1, cw), y: 0 });
+  }, [layout.width, layout.spineCenterX]);
+
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+
+    const observer = new ResizeObserver(() => {
+      if (hasUserInteractedRef.current) return;
+      const cw = getContainerInnerWidth(el);
+      if (cw <= 0) return;
+      setPan({ x: computeSpineCenteredPanX(layout.width, layout.spineCenterX, 1, cw), y: 0 });
+    });
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [layout.width, layout.spineCenterX]);
 
   const clampPan = (rawX: number, rawY: number, targetZoom = zoom) => {
     const container = scrollContainerRef.current;
     const content = zoomWrapperRef.current;
-    const cw = container?.clientWidth ?? 0;
+    const cw = getContainerInnerWidth(container);
     const ch = container?.clientHeight ?? 0;
 
     if (cw <= 0 || ch <= 0) {
@@ -1021,9 +1069,12 @@ export function CourseTreeCanvas({
     const sw = content?.offsetWidth || getWrapperWidthForZoom(targetZoom, cw);
     const sh = content?.offsetHeight || Math.round(layout.height * targetZoom);
     const slack = 64;
+    const spinePanX = computeSpineCenteredPanX(layout.width, layout.spineCenterX, targetZoom, cw);
 
-    const minX = sw > cw ? -(sw - cw) - slack : -Math.round((cw - sw) / 2) - slack;
-    const maxX = sw > cw ? slack : Math.round((cw - sw) / 2) + slack;
+    const baseMinX = sw > cw ? -(sw - cw) - slack : -Math.round((cw - sw) / 2) - slack;
+    const baseMaxX = sw > cw ? slack : Math.round((cw - sw) / 2) + slack;
+    const minX = Math.min(baseMinX, spinePanX - slack);
+    const maxX = Math.max(baseMaxX, spinePanX + slack);
 
     const minY = sh > ch ? -(sh - ch) - slack : -slack;
     const maxY = sh > ch ? slack : (ch - sh) + slack;
@@ -1035,11 +1086,12 @@ export function CourseTreeCanvas({
   };
 
   const applyZoom = (nextZoom: number) => {
-    const cw = scrollContainerRef.current?.clientWidth ?? 0;
+    hasUserInteractedRef.current = true;
+    const cw = getContainerInnerWidth(scrollContainerRef.current);
     const oldSw = getWrapperWidthForZoom(zoom, cw);
     const newSw = getWrapperWidthForZoom(nextZoom, cw);
-    const oldCenter = getCenteredPanX(zoom);
-    const newCenter = getCenteredPanX(nextZoom);
+    const oldCenter = getSpineCenteredPanX(zoom, cw);
+    const newCenter = getSpineCenteredPanX(nextZoom, cw);
 
     setZoom(nextZoom);
     setPan((prev) => {
@@ -1100,6 +1152,7 @@ export function CourseTreeCanvas({
       state.moved = true;
     }
     if (state.moved) {
+      hasUserInteractedRef.current = true;
       preventDefault?.();
       const clamped = clampPan(state.startPanX + dx, state.startPanY + dy);
       state.currentPanX = clamped.x;
@@ -1238,7 +1291,7 @@ export function CourseTreeCanvas({
             size="xs"
             touchTarget44
             onClick={handleFit}
-            className="h-7 gap-1 px-2 py-0! sm:hidden"
+            className="h-7 gap-1 px-2 py-0!"
             title="Fit tree to screen"
             aria-label="Fit tree to screen"
           >
@@ -1250,8 +1303,9 @@ export function CourseTreeCanvas({
             size="xs"
             touchTarget44
             onClick={() => {
+              hasUserInteractedRef.current = true;
               setZoom(1);
-              setPan({ x: getCenteredPanX(1), y: 0 });
+              setPan({ x: getSpineCenteredPanX(1), y: 0 });
             }}
             className="h-7 gap-1 px-2 py-0!"
             title="Reset zoom"

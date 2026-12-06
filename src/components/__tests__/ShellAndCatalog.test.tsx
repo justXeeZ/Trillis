@@ -124,7 +124,7 @@ describe('Navbar theme toggle and mobile layout', () => {
     expect(bookmarkBadge).not.toHaveClass('hidden');
   });
 
-  it('keeps Navbar persistently dark in both Light and Dark modes and renders BRAND mark & shortName', () => {
+  it('keeps Navbar persistently dark in both Light and Dark modes and renders inline Trillis SVG logo & shortName', () => {
     mockMatchMedia(false);
     render(
       <MemoryRouter>
@@ -136,7 +136,8 @@ describe('Navbar theme toggle and mobile layout', () => {
 
     const header = screen.getByRole('banner');
     expect(header).toHaveClass('bg-slate-900', 'text-white', 'border-slate-800/80');
-    expect(within(header).getByText(BRAND.mark)).toBeInTheDocument();
+    const brandLink = within(header).getByRole('link', { name: BRAND.name });
+    expect(brandLink.querySelector('svg')).not.toBeNull();
     expect(within(header).getByText(BRAND.shortName)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Theme: System/i }));
@@ -190,8 +191,8 @@ describe('CatalogPage & CourseCard', () => {
     const heroHeading = screen.getByRole('heading', { level: 1, name: BRAND.name });
     expect(heroHeading).toHaveClass(
       'bg-gradient-to-b',
-      'from-stone-900',
-      'to-violet-700',
+      'from-[var(--text-primary)]',
+      'to-[var(--accent-purple-text)]',
       'bg-clip-text',
       'text-transparent',
       'dark:from-amber-50',
@@ -423,15 +424,15 @@ describe('ConfirmDialog dark mode and keyboard handling', () => {
       <ConfirmDialog
         open={true}
         variant="external"
-        title="Leaving Courser?"
-        description='You are about to open "Syllabus" outside Courser.'
+        title="Leaving Trillis?"
+        description='You are about to open "Syllabus" outside Trillis.'
         targetUrl="https://example.edu/syllabus"
         onConfirm={onConfirm}
         onCancel={onCancel}
       />
     );
 
-    const dialog = screen.getByRole('dialog', { name: 'Leaving Courser?' });
+    const dialog = screen.getByRole('dialog', { name: 'Leaving Trillis?' });
     expect(dialog.querySelector('.rounded-full.bg-\\[var\\(--status-warning-bg\\)\\]')).not.toBeNull();
     expect(within(dialog).getByText('example.edu')).toBeInTheDocument();
     expect(within(dialog).getByText('https://example.edu/syllabus')).toBeInTheDocument();
