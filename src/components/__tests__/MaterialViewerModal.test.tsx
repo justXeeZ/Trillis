@@ -1,9 +1,102 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render as renderView, screen, waitFor } from '@testing-library/react';
 import { MaterialViewerModal } from '@/components/viewer/MaterialViewerModal';
 import * as fileStore from '@/lib/fileStore';
 import type { StoredFileRecord } from '@/lib/storage/types';
 import type { LessonResource } from '@/types/course';
+
+const { mockGetDocument } = vi.hoisted(() => ({
+  mockGetDocument: vi.fn(),
+}));
+
+vi.mock('pdfjs-dist/build/pdf.worker.min.mjs?url', () => ({
+  default: '/assets/pdf.worker.min.mock.mjs',
+}));
+
+vi.mock('pdfjs-dist', () => {
+  class PasswordExceptionMock extends Error {
+    code: number;
+    constructor(message: string, code: number) {
+      super(message);
+      this.name = 'PasswordException';
+      this.code = code;
+    }
+  }
+
+  class RenderingCancelledExceptionMock extends Error {
+    constructor(message = 'Rendering cancelled') {
+      super(message);
+      this.name = 'RenderingCancelledException';
+    }
+  }
+
+  class TextLayerMock {
+    container: HTMLElement;
+    constructor(params: {
+      container: HTMLElement;
+      textContentSource: { items: Array<{ str?: string }> };
+    }) {
+      this.container = params.container;
+      for (const item of params.textContentSource.items) {
+        if (typeof item.str === 'string') {
+          const span = document.createElement('span');
+          span.textContent = item.str;
+          this.container.appendChild(span);
+        }
+      }
+    }
+    render = vi.fn().mockResolvedValue(undefined);
+    cancel = vi.fn();
+  }
+
+  return {
+    GlobalWorkerOptions: { workerSrc: '' },
+    getDocument: mockGetDocument,
+    TextLayer: TextLayerMock,
+    PasswordException: PasswordExceptionMock,
+    PasswordResponses: {
+      NEED_PASSWORD: 1,
+      INCORRECT_PASSWORD: 2,
+    },
+    RenderingCancelledException: RenderingCancelledExceptionMock,
+    AnnotationType: {
+      LINK: 2,
+    },
+  };
+});
+
+function createMockPdfDoc() {
+  const pageObj = {
+    pageNumber: 1,
+    rotate: 0,
+    getViewport: vi.fn(({ scale }: { scale: number }) => ({
+      scale,
+      width: 600 * scale,
+      height: 800 * scale,
+      convertToViewportPoint: (x: number, y: number) => [x * scale, (800 - y) * scale],
+    })),
+    render: vi.fn(() => ({
+      promise: Promise.resolve(),
+      cancel: vi.fn(),
+    })),
+    getTextContent: vi.fn().mockResolvedValue({
+      items: [{ str: 'Mock PDF content' }],
+      styles: {},
+      lang: null,
+    }),
+    getAnnotations: vi.fn().mockResolvedValue([]),
+    cleanup: vi.fn(),
+  };
+
+  return {
+    numPages: 1,
+    getPage: vi.fn(async () => pageObj),
+    getOutline: vi.fn().mockResolvedValue([]),
+    getDestination: vi.fn().mockResolvedValue(null),
+    getPageIndex: vi.fn().mockResolvedValue(0),
+    cleanup: vi.fn().mockResolvedValue(undefined),
+  };
+}
 
 describe('MaterialViewerModal', () => {
   let origCreateObjectURL: typeof URL.createObjectURL;
@@ -16,6 +109,16 @@ describe('MaterialViewerModal', () => {
   beforeEach(async () => {
     const ids = await fileStore.listFileIds();
     await Promise.all(ids.map((id) => fileStore.deleteFile(id)));
+
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+
+    mockGetDocument.mockImplementation(
+      () =>
+        ({
+          promise: Promise.resolve(createMockPdfDoc() as never),
+          destroy: vi.fn().mockResolvedValue(undefined),
+        }) as never
+    );
 
     origCreateObjectURL = URL.createObjectURL;
     origRevokeObjectURL = URL.revokeObjectURL;
@@ -68,7 +171,7 @@ describe('MaterialViewerModal', () => {
       url: 'https://example.com/syllabus',
     };
 
-    const { rerender } = render(
+    const { rerender } = renderView(
       <MaterialViewerModal isOpen={false} resource={resource} onClose={onClose} />
     );
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -89,7 +192,7 @@ describe('MaterialViewerModal', () => {
     expect(onClose).toHaveBeenCalledTimes(3);
   });
 
-  it('renders uploaded PDF and revokes blob object URL on close and unmount', async () => {
+  it('renders uploaded PDF via PdfViewerView and revokes blob object URL on close and unmount', async () => {
     const pdfBytes = new TextEncoder().encode('%PDF-1.4');
     await fileStore.putFile(
       'cs101-file-pdf1',
@@ -109,22 +212,22 @@ describe('MaterialViewerModal', () => {
       },
     };
 
-    const { rerender, unmount } = render(
+    const { rerender, unmount } = renderView(
       <MaterialViewerModal isOpen resource={resource} onClose={vi.fn()} />
     );
 
-    const iframe = await screen.findByTitle('Lecture Notes PDF');
-    expect(iframe).toHaveAttribute('src', 'blob:viewer-1');
-    expect(screen.getByRole('link', { name: /Open in new tab/i })).toHaveAttribute(
-      'href',
-      'blob:viewer-1'
-    );
+    expect(await screen.findByTestId('pdf-page-1')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Toggle outline' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Search in document' })).toBeInTheDocument();
+    expect(document.querySelector('iframe')).toBeNull();
+    expect(screen.queryByRole('link', { name: /Open in new tab/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Download/i })).toBeInTheDocument();
 
     rerender(<MaterialViewerModal isOpen={false} resource={resource} onClose={vi.fn()} />);
     expect(revokeObjectURLSpy).toHaveBeenCalledWith('blob:viewer-1');
 
     rerender(<MaterialViewerModal isOpen resource={resource} onClose={vi.fn()} />);
-    await screen.findByTitle('Lecture Notes PDF');
+    expect(await screen.findByTestId('pdf-page-1')).toBeInTheDocument();
     unmount();
     expect(revokeObjectURLSpy).toHaveBeenCalledWith('blob:viewer-2');
   });
@@ -149,7 +252,7 @@ describe('MaterialViewerModal', () => {
       },
     };
 
-    render(<MaterialViewerModal isOpen resource={resource} onClose={vi.fn()} />);
+    renderView(<MaterialViewerModal isOpen resource={resource} onClose={vi.fn()} />);
 
     await waitFor(() => {
       expect(document.querySelector('video')).not.toBeNull();
@@ -196,7 +299,7 @@ describe('MaterialViewerModal', () => {
     expect(screen.getAllByRole('button', { name: 'Exit fullscreen' }).length).toBeGreaterThan(0);
   });
 
-  it('renders uploaded audio and zoomable images', async () => {
+  it('renders uploaded audio studio deck and zoomable images', async () => {
     const audioBytes = new Uint8Array([1, 2, 3, 4]);
     await fileStore.putFile(
       'cs101-file-aud1',
@@ -216,13 +319,17 @@ describe('MaterialViewerModal', () => {
       },
     };
 
-    const { rerender } = render(
+    const { rerender } = renderView(
       <MaterialViewerModal isOpen resource={audioResource} onClose={vi.fn()} />
     );
 
     await waitFor(() => {
       expect(document.querySelector('audio')).toHaveAttribute('src', 'blob:viewer-1');
     });
+    expect(screen.getByText('Audio Material')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Play audio' })).toBeInTheDocument();
+    expect(document.querySelector('canvas')).not.toBeNull();
+
     const audio = document.querySelector('audio') as HTMLAudioElement;
     const audioPlaySpy = vi.spyOn(audio, 'play').mockResolvedValue(undefined);
     Object.defineProperty(audio, 'duration', { configurable: true, value: 60 });
@@ -268,24 +375,126 @@ describe('MaterialViewerModal', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
     expect(screen.getByTestId('image-zoom-readout')).toHaveTextContent('125%');
-    expect(img).toHaveStyle({ width: '125%' });
+    expect(img.style.transform).toContain('scale(1.25)');
 
     fireEvent.click(screen.getByRole('button', { name: '100%' }));
     expect(screen.getByTestId('image-zoom-readout')).toHaveTextContent('100%');
+    expect(img.style.transform).toContain('scale(1)');
 
     fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
     expect(screen.getByTestId('image-zoom-readout')).toHaveTextContent('75%');
+    expect(img.style.transform).toContain('scale(0.75)');
 
     fireEvent.click(screen.getByRole('button', { name: 'Fit' }));
     expect(screen.getByTestId('image-zoom-readout')).toHaveTextContent('Fit');
   });
 
-  it('renders UTF-8 text/code via FileReader fallback with line numbers, wrap toggle, and copy', async () => {
+  it('hands off audio-only .mp4 to AudioViewerView cleanly and resets on resource switch', async () => {
+    const mp4Bytes = new Uint8Array([0, 0, 0, 20, 102, 116, 121, 112]);
+    await fileStore.putFile(
+      'cs101-file-mp4-audio',
+      new Blob([mp4Bytes], { type: 'video/mp4' }),
+      'lecture-audio-only.mp4',
+      'video/mp4'
+    );
+    await fileStore.putFile(
+      'cs101-file-mp4-video',
+      new Blob([mp4Bytes], { type: 'video/mp4' }),
+      'lecture-with-video.mp4',
+      'video/mp4'
+    );
+
+    const { rerender } = renderView(
+      <MaterialViewerModal
+        isOpen
+        resource={{
+          title: 'Audio Only MP4',
+          kind: 'video',
+          file: {
+            id: 'cs101-file-mp4-audio',
+            name: 'lecture-audio-only.mp4',
+            mimeType: 'video/mp4',
+            sizeBytes: mp4Bytes.byteLength,
+          },
+        }}
+        onClose={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(document.querySelector('video')).not.toBeNull();
+    });
+    const videoEl = document.querySelector('video') as HTMLVideoElement;
+    Object.defineProperty(videoEl, 'videoWidth', { configurable: true, value: 0 });
+    Object.defineProperty(videoEl, 'videoHeight', { configurable: true, value: 0 });
+
+    fireEvent.loadedMetadata(videoEl);
+
+    await waitFor(() => {
+      expect(document.querySelector('video')).toBeNull();
+      expect(document.querySelector('audio')).not.toBeNull();
+    });
+    expect(screen.getByText('Audio Material')).toBeInTheDocument();
+    expect(screen.getByText(/lecture-audio-only\.mp4 · 8 B · Audio/)).toBeInTheDocument();
+
+    // Switching to another video resets cleanly back to VideoViewerView
+    rerender(
+      <MaterialViewerModal
+        isOpen
+        resource={{
+          title: 'Full Video MP4',
+          kind: 'video',
+          file: {
+            id: 'cs101-file-mp4-video',
+            name: 'lecture-with-video.mp4',
+            mimeType: 'video/mp4',
+            sizeBytes: mp4Bytes.byteLength,
+          },
+        }}
+        onClose={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(document.querySelector('video')).not.toBeNull();
+      expect(document.querySelector('audio')).toBeNull();
+    });
+
+    // External direct-video .mp4 audio-only handoff
+    rerender(
+      <MaterialViewerModal
+        isOpen
+        resource={{
+          title: 'External Audio Only MP4',
+          kind: 'video',
+          url: 'https://cdn.example.org/audio-only.mp4',
+        }}
+        onClose={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(document.querySelector('video')).not.toBeNull();
+    });
+    const extVideo = document.querySelector('video') as HTMLVideoElement;
+    Object.defineProperty(extVideo, 'videoWidth', { configurable: true, value: 0 });
+    Object.defineProperty(extVideo, 'videoHeight', { configurable: true, value: 0 });
+
+    fireEvent.loadedMetadata(extVideo);
+
+    await waitFor(() => {
+      expect(document.querySelector('video')).toBeNull();
+      expect(document.querySelector('audio')).not.toBeNull();
+    });
+    expect(screen.getByText('Audio Material')).toBeInTheDocument();
+  });
+
+  it('renders UTF-8 text/code via CodeTextViewerView with line numbers, wrap toggle, and copy', async () => {
     const code = 'def hello():\n    return "<script>safe</script>"\nprint(hello())';
     const blob = new Blob([code], { type: 'text/x-python' });
     await fileStore.putFile('cs101-file-py1', blob, 'hello.py', 'text/x-python');
 
-    render(
+    renderView(
       <MaterialViewerModal
         isOpen
         resource={{
@@ -314,9 +523,9 @@ describe('MaterialViewerModal', () => {
     expect(createObjectURLSpy.mock.calls[0][0].type).toBe('text/plain;charset=utf-8');
 
     const wrapBtn = screen.getByRole('button', { name: 'Wrap' });
-    expect(wrapBtn).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(wrapBtn);
     expect(wrapBtn).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(wrapBtn);
+    expect(wrapBtn).toHaveAttribute('aria-pressed', 'true');
 
     fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
     expect(clipboardWriteSpy).toHaveBeenCalledWith(code);
@@ -325,8 +534,9 @@ describe('MaterialViewerModal', () => {
     });
   });
 
-  it('shows download card for unsupported binaries and blocked .svg without inline preview', async () => {
-    const svgBytes = new TextEncoder().encode('<svg onload="alert(1)"></svg>');
+  it('renders .svg via ImageViewerView with Preview/Source tabs, error card for truncated .pptx, and download card for unsupported binaries', async () => {
+    const svgText = '<svg onload="alert(1)"></svg>';
+    const svgBytes = new TextEncoder().encode(svgText);
     await fileStore.putFile(
       'cs101-file-svg1',
       new Blob([svgBytes], { type: 'image/svg+xml' }),
@@ -334,7 +544,7 @@ describe('MaterialViewerModal', () => {
       'image/svg+xml'
     );
 
-    const { rerender } = render(
+    const { rerender } = renderView(
       <MaterialViewerModal
         isOpen
         resource={{
@@ -351,12 +561,24 @@ describe('MaterialViewerModal', () => {
       />
     );
 
-    expect(
-      await screen.findByText(/In-app preview is not available for this file format/i)
-    ).toBeInTheDocument();
-    expect(document.querySelector('img')).toBeNull();
+    const svgImg = await screen.findByAltText('Vector File');
+    expect(svgImg).toHaveAttribute('src', 'blob:viewer-1');
+    expect(svgImg).toHaveAttribute('referrerpolicy', 'no-referrer');
+    expect(screen.getByRole('tab', { name: 'Preview' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Source' })).toHaveAttribute('aria-selected', 'false');
     expect(document.querySelector('iframe')).toBeNull();
+    expect(document.querySelector('svg[onload]')).toBeNull();
 
+    fireEvent.click(screen.getByRole('tab', { name: 'Source' }));
+    await waitFor(() => {
+      expect(screen.getByRole('tab', { name: 'Source' })).toHaveAttribute('aria-selected', 'true');
+      expect(
+        screen.getByText((_, el) => el?.tagName === 'SPAN' && el.textContent === svgText)
+      ).toBeInTheDocument();
+    });
+    expect(document.querySelector('script')).toBeNull();
+
+    // Truncated .pptx shows SlideDeckViewerView error card with Download CTA
     const pptxBytes = new Uint8Array([80, 75, 3, 4]);
     await fileStore.putFile(
       'cs101-file-ppt1',
@@ -384,12 +606,71 @@ describe('MaterialViewerModal', () => {
       />
     );
 
-    expect(await screen.findByText('slides.pptx')).toBeInTheDocument();
+    expect(await screen.findByText('Unable to preview PowerPoint deck')).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole('button', { name: 'Download' })[0]);
     expect(anchorClickSpy).toHaveBeenCalledTimes(1);
+
+    // Unsupported binaries (.doc, .zip) render UnsupportedFileCard
+    const docBytes = new Uint8Array([0xd0, 0xcf, 0x11, 0xe0]);
+    await fileStore.putFile(
+      'cs101-file-doc1',
+      new Blob([docBytes], { type: 'application/msword' }),
+      'legacy.doc',
+      'application/msword'
+    );
+
+    rerender(
+      <MaterialViewerModal
+        isOpen
+        resource={{
+          title: 'Legacy Doc',
+          kind: 'document',
+          file: {
+            id: 'cs101-file-doc1',
+            name: 'legacy.doc',
+            mimeType: 'application/msword',
+            sizeBytes: docBytes.byteLength,
+          },
+        }}
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(await screen.findByText('Legacy Word Document (.doc)')).toBeInTheDocument();
+    expect(screen.getByText('legacy.doc')).toBeInTheDocument();
+
+    const zipBytes = new Uint8Array([80, 75, 3, 4]);
+    await fileStore.putFile(
+      'cs101-file-zip1',
+      new Blob([zipBytes], { type: 'application/zip' }),
+      'archive.zip',
+      'application/zip'
+    );
+
+    rerender(
+      <MaterialViewerModal
+        isOpen
+        resource={{
+          title: 'Course Bundle',
+          kind: 'document',
+          file: {
+            id: 'cs101-file-zip1',
+            name: 'archive.zip',
+            mimeType: 'application/zip',
+            sizeBytes: zipBytes.byteLength,
+          },
+        }}
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(await screen.findByText('ZIP Archive (.zip)')).toBeInTheDocument();
+    expect(screen.getByText('archive.zip')).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Download' })[0]);
+    expect(anchorClickSpy).toHaveBeenCalledTimes(2);
   });
 
-  it('handles missing files and prevents leaked URLs during async getFile race conditions', async () => {
+  it('handles missing files and prevents leaked URLs during async getFile race conditions and rapid file switching', async () => {
     let resolveDeferred!: (rec: StoredFileRecord | undefined) => void;
     const deferred = new Promise<StoredFileRecord | undefined>((res) => {
       resolveDeferred = res;
@@ -407,7 +688,7 @@ describe('MaterialViewerModal', () => {
       },
     };
 
-    const { rerender } = render(
+    const { rerender } = renderView(
       <MaterialViewerModal isOpen resource={resourceA} onClose={vi.fn()} />
     );
     expect(screen.getByRole('status')).toHaveTextContent('Loading file...');
@@ -425,8 +706,59 @@ describe('MaterialViewerModal', () => {
     await Promise.resolve();
     expect(createObjectURLSpy).not.toHaveBeenCalled();
 
-    // Missing file renders alert
+    // Rapid switching from File A to File B revokes File A's URL
     getFileSpy.mockRestore();
+    await fileStore.putFile(
+      'cs101-file-switch-a',
+      new Blob(['hello a'], { type: 'text/plain' }),
+      'a.txt',
+      'text/plain'
+    );
+    await fileStore.putFile(
+      'cs101-file-switch-b',
+      new Blob(['hello b'], { type: 'text/plain' }),
+      'b.txt',
+      'text/plain'
+    );
+
+    rerender(
+      <MaterialViewerModal
+        isOpen
+        resource={{
+          title: 'Switch A',
+          kind: 'document',
+          file: {
+            id: 'cs101-file-switch-a',
+            name: 'a.txt',
+            mimeType: 'text/plain',
+            sizeBytes: 7,
+          },
+        }}
+        onClose={vi.fn()}
+      />
+    );
+    expect(await screen.findByText('hello a')).toBeInTheDocument();
+
+    rerender(
+      <MaterialViewerModal
+        isOpen
+        resource={{
+          title: 'Switch B',
+          kind: 'document',
+          file: {
+            id: 'cs101-file-switch-b',
+            name: 'b.txt',
+            mimeType: 'text/plain',
+            sizeBytes: 7,
+          },
+        }}
+        onClose={vi.fn()}
+      />
+    );
+    expect(await screen.findByText('hello b')).toBeInTheDocument();
+    expect(revokeObjectURLSpy).toHaveBeenCalledWith('blob:viewer-1');
+
+    // Missing file renders alert
     rerender(
       <MaterialViewerModal
         isOpen
@@ -450,7 +782,7 @@ describe('MaterialViewerModal', () => {
   });
 
   it('renders embeddable links, fallback cards for non-embeddable links, and blocks unsafe URLs', () => {
-    const { rerender } = render(
+    const { rerender } = renderView(
       <MaterialViewerModal
         isOpen
         resource={{
@@ -521,14 +853,14 @@ describe('MaterialViewerModal', () => {
     expect(document.querySelector('iframe')).toBeNull();
   });
 
-  it('hardens PDF iframes with sandbox="allow-downloads", forces application/pdf MIME, sets referrerPolicy on images, restricts allow= on Drive/OneDrive, and blocks .xml/.mhtml/image/svg inline', async () => {
+  it('hardens PDF via PdfViewerView, sets referrerPolicy on external images, restricts allow= on Drive/OneDrive, and renders .xml safely', async () => {
     const createdBlobs: Blob[] = [];
     createObjectURLSpy.mockImplementation((obj: Blob | MediaSource) => {
       if (obj instanceof Blob) createdBlobs.push(obj);
       return `blob:hardened-${createdBlobs.length}`;
     });
 
-    // 1. Uploaded PDF stored with text/html MIME is forced to application/pdf and rendered with sandbox="allow-downloads"
+    // 1. Uploaded PDF stored with text/html MIME is forced to application/pdf and rendered via PdfViewerView (zero iframe, zero blob: new-tab link)
     await fileStore.putFile(
       'cs101-file-pdfhard1',
       new Blob(['%PDF-1.4'], { type: 'text/html' }),
@@ -536,7 +868,7 @@ describe('MaterialViewerModal', () => {
       'application/pdf'
     );
 
-    const { rerender } = render(
+    const { rerender } = renderView(
       <MaterialViewerModal
         isOpen
         resource={{
@@ -553,13 +885,22 @@ describe('MaterialViewerModal', () => {
       />
     );
 
-    const blobPdfIframe = await screen.findByTitle('Hardened PDF');
-    expect(blobPdfIframe).toHaveAttribute('sandbox', 'allow-downloads');
+    expect(await screen.findByTestId('pdf-page-1')).toBeInTheDocument();
+    expect(document.querySelector('iframe')).toBeNull();
     expect(createdBlobs.some((b) => b.type === 'application/pdf')).toBe(true);
-    expect(screen.getAllByRole('link', { name: /Open in new tab/i })).toHaveLength(1);
+    expect(screen.queryByRole('link', { name: /Open in new tab/i })).not.toBeInTheDocument();
+    expect(document.querySelector('a[href^="blob:"]')).toBeNull();
     expect(screen.getAllByRole('button', { name: /Download/i })).toHaveLength(1);
 
-    // 2. External direct-pdf has sandbox="allow-downloads" and referrerPolicy="no-referrer"
+    // 2. External direct-pdf routes through PdfViewerView with enableXfa: false and falls back on CORS error
+    mockGetDocument.mockImplementationOnce(
+      () =>
+        ({
+          promise: Promise.reject(new TypeError('Failed to fetch')),
+          destroy: vi.fn().mockResolvedValue(undefined),
+        }) as never
+    );
+
     rerender(
       <MaterialViewerModal
         isOpen
@@ -571,9 +912,14 @@ describe('MaterialViewerModal', () => {
         onClose={vi.fn()}
       />
     );
-    const directPdfIframe = screen.getByTitle('External PDF');
-    expect(directPdfIframe).toHaveAttribute('sandbox', 'allow-downloads');
-    expect(directPdfIframe).toHaveAttribute('referrerpolicy', 'no-referrer');
+    expect(await screen.findByText(/cannot be embedded directly/i)).toBeInTheDocument();
+    expect(mockGetDocument).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        url: 'https://example.com/slides.pdf',
+        enableXfa: false,
+      })
+    );
+    expect(document.querySelector('iframe')).toBeNull();
 
     // 3. Direct external image uses referrerPolicy="no-referrer"
     rerender(
@@ -587,7 +933,7 @@ describe('MaterialViewerModal', () => {
         onClose={vi.fn()}
       />
     );
-    const extImg = screen.getByAltText('Diagram Image');
+    const extImg = await screen.findByAltText('Diagram Image');
     expect(extImg).toHaveAttribute('referrerpolicy', 'no-referrer');
 
     // 4. YouTube retains allow= & allowFullScreen; Google Drive preview omits allow= & allowFullScreen
@@ -621,7 +967,7 @@ describe('MaterialViewerModal', () => {
     expect(driveFrame).not.toHaveAttribute('allow');
     expect(driveFrame).not.toHaveAttribute('allowfullscreen');
 
-    // 5. XML / image/svg stored files fall back to download-only
+    // 5. XML renders safely as non-executing syntax-highlighted text nodes
     await fileStore.putFile(
       'cs101-file-xmlhard1',
       new Blob(['<xml/>'], { type: 'application/xml' }),
@@ -644,12 +990,16 @@ describe('MaterialViewerModal', () => {
         onClose={vi.fn()}
       />
     );
-    expect(await screen.findByText(/In-app preview is not available for this file format/i)).toBeInTheDocument();
+    expect(await screen.findByText('1 lines')).toBeInTheDocument();
+    expect(
+      screen.getByText((_, el) => el?.tagName === 'SPAN' && el.textContent === '<xml/>')
+    ).toBeInTheDocument();
+    expect(document.querySelector('iframe')).toBeNull();
   });
 
   it('focuses dialog container on open, exits CSS fullscreen before closing on Escape, and renders exact External Link copy', () => {
     const onClose = vi.fn();
-    render(
+    renderView(
       <MaterialViewerModal
         isOpen
         resource={{
@@ -668,7 +1018,7 @@ describe('MaterialViewerModal', () => {
     ).toBeInTheDocument();
 
     // Compact header buttons carry 44px mobile touch targets
-    expect(screen.getByRole('button', { name: 'Enter fullscreen' }).className).toContain(
+    expect(screen.getByRole('button', { name: 'Expand viewer' }).className).toContain(
       'max-sm:after:h-[44px]'
     );
     expect(screen.getByRole('button', { name: 'Close viewer' }).className).toContain(
@@ -678,12 +1028,12 @@ describe('MaterialViewerModal', () => {
       'max-sm:after:h-[44px]'
     );
 
-    // Enter CSS fullscreen -> first Escape exits fullscreen, second Escape closes modal
-    fireEvent.click(screen.getByRole('button', { name: 'Enter fullscreen' }));
+    // Enter CSS expand -> first Escape restores size, second Escape closes modal
+    fireEvent.click(screen.getByRole('button', { name: 'Expand viewer' }));
     expect(dialog.className).toContain('!rounded-none');
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onClose).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Enter fullscreen' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Expand viewer' })).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -698,7 +1048,7 @@ describe('MaterialViewerModal', () => {
       'video/mp4'
     );
 
-    const { rerender } = render(
+    const { rerender } = renderView(
       <MaterialViewerModal
         isOpen
         resource={{
@@ -787,9 +1137,12 @@ describe('MaterialViewerModal', () => {
     );
 
     const wrapBtn = await screen.findByRole('button', { name: 'Wrap' });
-    expect(wrapBtn.className).toContain('!bg-[var(--status-info-bg)]');
-    expect(wrapBtn.className).toContain('!border-[var(--status-info-border)]');
-    expect(wrapBtn.className).toContain('!text-[var(--status-info-text)]');
+    expect(wrapBtn).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(wrapBtn);
+    expect(wrapBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(wrapBtn.className).toContain('bg-[var(--accent-purple-soft-bg)]');
+    expect(wrapBtn.className).toContain('border-[var(--accent-purple-border)]');
+    expect(wrapBtn.className).toContain('text-[var(--accent-purple-text)]');
 
     fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
     await waitFor(() => {
@@ -848,7 +1201,7 @@ describe('MaterialViewerModal', () => {
     });
 
     try {
-      render(
+      renderView(
         <MaterialViewerModal
           isOpen
           resource={{
@@ -875,5 +1228,169 @@ describe('MaterialViewerModal', () => {
         value: origExitFullscreen,
       });
     }
+  });
+
+  it('detaches old video listeners, attaches listeners to new audio element, and skips AudioContext for cross-origin external-direct handoff', async () => {
+    const createMediaElementSourceMock = vi.fn();
+    class FakeAudioContext {
+      destination = {};
+      createMediaElementSource = createMediaElementSourceMock;
+      createAnalyser = vi.fn();
+      resume = vi.fn().mockResolvedValue(undefined);
+      close = vi.fn().mockResolvedValue(undefined);
+    }
+    vi.stubGlobal('AudioContext', FakeAudioContext);
+
+    try {
+      const mp4Bytes = new Uint8Array([0, 0, 0, 20, 102, 116, 121, 112]);
+      await fileStore.putFile(
+        'cs101-file-mp4-race',
+        new Blob([mp4Bytes], { type: 'video/mp4' }),
+        'race-check.mp4',
+        'video/mp4'
+      );
+
+      const { rerender } = renderView(
+        <MaterialViewerModal
+          isOpen
+          resource={{
+            title: 'Race Check MP4',
+            kind: 'video',
+            file: {
+              id: 'cs101-file-mp4-race',
+              name: 'race-check.mp4',
+              mimeType: 'video/mp4',
+              sizeBytes: mp4Bytes.byteLength,
+            },
+          }}
+          onClose={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(document.querySelector('video')).not.toBeNull();
+      });
+      const oldVideo = document.querySelector('video') as HTMLVideoElement;
+      Object.defineProperty(oldVideo, 'videoWidth', { configurable: true, value: 0 });
+      Object.defineProperty(oldVideo, 'videoHeight', { configurable: true, value: 0 });
+
+      fireEvent.loadedMetadata(oldVideo);
+
+      await waitFor(() => {
+        expect(document.querySelector('video')).toBeNull();
+        expect(document.querySelector('audio')).not.toBeNull();
+      });
+
+      const newAudio = document.querySelector('audio') as HTMLAudioElement;
+      let audioCurrentTime = 0;
+      let audioPaused = true;
+      Object.defineProperty(newAudio, 'duration', { configurable: true, value: 90 });
+      Object.defineProperty(newAudio, 'paused', {
+        configurable: true,
+        get: () => audioPaused,
+      });
+      Object.defineProperty(newAudio, 'currentTime', {
+        configurable: true,
+        get: () => audioCurrentTime,
+        set: (v: number) => {
+          audioCurrentTime = v;
+        },
+      });
+      vi.spyOn(newAudio, 'play').mockImplementation(async () => {
+        audioPaused = false;
+        newAudio.dispatchEvent(new Event('play'));
+      });
+
+      // Events on detached old <video> must NOT trigger error or play state on new <audio>
+      fireEvent(oldVideo, new Event('play'));
+      fireEvent(oldVideo, new Event('error'));
+      expect(screen.getByRole('button', { name: 'Play audio' })).toBeInTheDocument();
+      expect(screen.queryByText(/Your browser can't play/i)).not.toBeInTheDocument();
+
+      // Listeners attached cleanly to new <audio> element
+      fireEvent(newAudio, new Event('loadedmetadata'));
+      fireEvent.change(screen.getByRole('slider', { name: 'Seek' }), { target: { value: '25' } });
+      expect(audioCurrentTime).toBe(25);
+      fireEvent.click(screen.getByRole('button', { name: 'Play audio' }));
+      expect(screen.getByRole('button', { name: 'Pause audio' })).toBeInTheDocument();
+      expect(createMediaElementSourceMock).toHaveBeenCalledTimes(1);
+
+      // External direct-video cross-origin audio-only handoff skips createMediaElementSource
+      rerender(
+        <MaterialViewerModal
+          isOpen
+          resource={{
+            title: 'CDN Audio MP4',
+            kind: 'video',
+            url: 'https://cdn.example.com/audio.mp4',
+          }}
+          onClose={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(document.querySelector('video')).not.toBeNull();
+      });
+      const extVideo = document.querySelector('video') as HTMLVideoElement;
+      Object.defineProperty(extVideo, 'videoWidth', { configurable: true, value: 0 });
+      Object.defineProperty(extVideo, 'videoHeight', { configurable: true, value: 0 });
+      fireEvent.loadedMetadata(extVideo);
+
+      await waitFor(() => {
+        expect(document.querySelector('video')).toBeNull();
+        expect(document.querySelector('audio')).not.toBeNull();
+      });
+
+      const extAudio = document.querySelector('audio') as HTMLAudioElement;
+      expect(extAudio).toHaveAttribute('src', 'https://cdn.example.com/audio.mp4');
+      fireEvent(extAudio, new Event('play'));
+      // Still 1 from the stored blob: above — NOT called for cross-origin https://cdn.example.com/audio.mp4
+      expect(createMediaElementSourceMock).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('loads and renders a > 2 MB (<= 25 MB) .ipynb notebook end-to-end despite textTooLarge flag from useStoredFileLoader', async () => {
+    const padding = 'x'.repeat(2_150_000);
+    const nbJson = JSON.stringify({
+      nbformat: 4,
+      nbformat_minor: 5,
+      metadata: { kernelspec: { display_name: 'Python 3', language: 'python', name: 'python3' } },
+      cells: [
+        { cell_type: 'markdown', source: ['# Large Notebook\n', 'Loaded above 2 MB threshold.'] },
+        { cell_type: 'code', execution_count: 1, source: [`s = "${padding}"\n`], outputs: [] },
+      ],
+    });
+    const nbBlob = new Blob([nbJson], { type: 'application/x-ipynb+json' });
+    expect(nbBlob.size).toBeGreaterThan(2 * 1024 * 1024);
+
+    await fileStore.putFile(
+      'cs101-file-nb-over2mb',
+      nbBlob,
+      'large-lab.ipynb',
+      'application/x-ipynb+json'
+    );
+
+    renderView(
+      <MaterialViewerModal
+        isOpen
+        resource={{
+          title: 'Large Lab Notebook',
+          kind: 'lab',
+          file: {
+            id: 'cs101-file-nb-over2mb',
+            name: 'large-lab.ipynb',
+            mimeType: 'application/x-ipynb+json',
+            sizeBytes: nbBlob.size,
+          },
+        }}
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Large Notebook' })).toBeInTheDocument();
+    expect(screen.queryByText('Python 3')).not.toBeInTheDocument();
+    expect(screen.getByText('2 cells')).toBeInTheDocument();
   });
 });

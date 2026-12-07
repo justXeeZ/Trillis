@@ -162,11 +162,11 @@ _Batches are recompiled and refined from the above PM notes, they are grouped by
 ~~### Batch 6.b — Quick Start Page & Content-Page Convention *(Model: Hydrogen — High)*~~
 ~~- [A][Q] Add a **"Quick Start"** page that walks through the app's available features and how to use them, including screenshots and formatted to match existing pages. Also address: should we define a reusable layout/convention for content-only pages to support future pages like **"About Us"** and **"Changelog"** while alligning with existing content pages like **Data Formats**? *(Establish the convention only if warranted; do not build those future pages yet.)*~~
 
-### Batch 7.b — Audio & Video Player Controls & Visual Alignment *(Model: Hydrogen — Medium)*
-- [A] Allow clicking the **elapsed time** readout in audio and video players to toggle between **elapsed time** and **time remaining**.
-- [I] Match the slider thumb/dot styling between the **seek bar** and the **volume bar** in audio and video players.
-- [I][C] Fix the **maximize button** in the video player controls: it currently maximizes the native viewer container (duplicating the maximize button at the top of the native viewer). Change it to maximize **the video itself to fullscreen**, and update its icon to a **4-corner fullscreen arrow** to distinguish it from the viewer header's 2-corner expand icon.
-- [Q] Assess whether the current audio and video player UI clashes with the rest of the app's design language and visual identity, and propose a better-fitting alternative if so.
+~~### Batch 7.b — Audio & Video Player Controls & Visual Alignment *(Model: Hydrogen — Medium)*~~ *(Completed in v2.7.0)*
+~~- [A] Allow clicking the **elapsed time** readout in audio and video players to toggle between **elapsed time** and **time remaining**.~~
+~~- [I] Match the slider thumb/dot styling between the **seek bar** and the **volume bar** in audio and video players.~~
+~~- [I][C] Fix the **maximize button** in the video player controls: it currently maximizes the native viewer container (duplicating the maximize button at the top of the native viewer). Change it to maximize **the video itself to fullscreen**, and update its icon to a **4-corner fullscreen arrow** to distinguish it from the viewer header's 2-corner expand icon.~~
+~~- [Q] Assess whether the current audio and video player UI clashes with the rest of the app's design language and visual identity, and propose a better-fitting alternative if so.~~
 
-### Batch 8.b — Native File Viewer Overhaul Plan *(Model: Neon Orchestrator — Medium)*
-- [I][C][Q] Our native file viewer has recurring reliability issues and lacks native support for many common file types. Dedicate this batch to walking through a ground-up **overhaul plan** for the native file viewer feature before implementation *(supersedes Batches 1.a and 4.a)*.
+~~### Batch 8.b — Native File Viewer Overhaul Plan *(Model: Neon Orchestrator — Medium)*~~ *(Completed in v2.7.0)*
+~~- [I][C][Q] Our native file viewer has recurring reliability issues and lacks native support for many common file types. Dedicate this batch to walking through a ground-up **overhaul plan** for the native file viewer feature before implementation *(supersedes Batches 1.a and 4.a)*.~~

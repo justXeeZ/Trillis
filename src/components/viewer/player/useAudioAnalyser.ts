@@ -1,16 +1,42 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState } from 'react';
+
+export interface AudioAnalyserState {
+  analyser: AnalyserNode | null;
+  isCorsRestricted: boolean;
+}
+
+export function isCrossOriginUrl(srcUrl: string): boolean {
+  const trimmed = srcUrl.trim();
+  if (!trimmed || !/^https?:\/\//i.test(trimmed)) {
+    return false;
+  }
+  if (typeof window === 'undefined') {
+    return false;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.origin !== window.location.origin;
+  } catch {
+    return true;
+  }
+}
 
 export function useAudioAnalyser(
-  mediaRef: RefObject<HTMLMediaElement | null>
-): { analyser: AnalyserNode | null } {
+  mediaEl: HTMLMediaElement | null,
+  srcUrl: string
+): AudioAnalyserState {
   const ctxRef = useRef<AudioContext | null>(null);
   const sourceRef = useRef<MediaElementAudioSourceNode | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const [analyser, setAnalyser] = useState<AnalyserNode | null>(null);
 
+  const isCorsRestricted = isCrossOriginUrl(srcUrl);
+
   useEffect(() => {
-    const el = mediaRef.current;
-    if (!el) return;
+    if (!mediaEl || isCorsRestricted) {
+      setAnalyser(null);
+      return;
+    }
 
     const onPlay = () => {
       if (typeof AudioContext === 'undefined') return;
@@ -18,9 +44,10 @@ export function useAudioAnalyser(
       if (!sourceRef.current) {
         try {
           const ctx = new AudioContext();
-          const source = ctx.createMediaElementSource(el);
+          const source = ctx.createMediaElementSource(mediaEl);
           const node = ctx.createAnalyser();
           node.fftSize = 128;
+          node.smoothingTimeConstant = 0.86;
           source.connect(node);
           node.connect(ctx.destination);
           ctxRef.current = ctx;
@@ -37,10 +64,10 @@ export function useAudioAnalyser(
       }
     };
 
-    el.addEventListener('play', onPlay);
+    mediaEl.addEventListener('play', onPlay);
 
     return () => {
-      el.removeEventListener('play', onPlay);
+      mediaEl.removeEventListener('play', onPlay);
       try {
         sourceRef.current?.disconnect();
       } catch {
@@ -57,8 +84,9 @@ export function useAudioAnalyser(
       sourceRef.current = null;
       analyserRef.current = null;
       ctxRef.current = null;
+      setAnalyser(null);
     };
-  }, [mediaRef]);
+  }, [mediaEl, isCorsRestricted]);
 
-  return { analyser };
+  return { analyser, isCorsRestricted };
 }

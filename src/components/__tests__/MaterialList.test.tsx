@@ -146,12 +146,16 @@ describe('ResourceBadge & MaterialList', () => {
     expect(within(ytBtn).getByTestId('external-resource-icon')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /OneDrive Share/i }));
-    expect(onOpenMaterialViewer).toHaveBeenCalledWith(resources[1]);
+    expect(onOpenMaterialViewer).toHaveBeenCalledTimes(1);
+    const onedriveDialog = await screen.findByRole('dialog', { name: /Leaving/i });
+    expect(within(onedriveDialog).getByText('1drv.ms')).toBeInTheDocument();
+    fireEvent.click(within(onedriveDialog).getByRole('button', { name: /^Cancel$/i }));
+    expect(screen.queryByRole('dialog', { name: /Leaving/i })).not.toBeInTheDocument();
 
     // External webpage URLs open leaving-app ConfirmDialog directly instead of onOpenMaterialViewer
     const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
     fireEvent.click(screen.getByRole('button', { name: /Notion Notes/i }));
-    expect(onOpenMaterialViewer).toHaveBeenCalledTimes(2);
+    expect(onOpenMaterialViewer).toHaveBeenCalledTimes(1);
     const leavingDialog = await screen.findByRole('dialog', { name: /Leaving/i });
     expect(within(leavingDialog).getByText('www.notion.so')).toBeInTheDocument();
     expect(within(leavingDialog).getByText('https://www.notion.so/study-guide-123456')).toBeInTheDocument();

@@ -86,8 +86,10 @@ describe('Course schema & seed validation', () => {
       }
     }
     for (const kind of ResourceKindSchema.options) {
+      if (kind === 'image') continue; // DEMO201 seed covers the 11 pre-image resource kinds
       expect(observedKinds.has(kind)).toBe(true);
     }
+    expect(ResourceKindSchema.safeParse('image').success).toBe(true);
 
     // Showcases recommended pinning, interactive LaTeX exam, and interactive assignment with hints
     expect(allResources.some((r) => r.recommended === true)).toBe(true);

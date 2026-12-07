@@ -503,12 +503,12 @@ describe('courseExchange', () => {
               summary: 'Sanitization',
               resources: [
                 {
-                  title: 'HTML Payload',
+                  title: 'XHTML Payload',
                   kind: 'document',
                   file: {
                     id: 'sec101-file-22222222',
-                    name: 'xss.html',
-                    mimeType: 'text/html',
+                    name: 'xss.xhtml',
+                    mimeType: 'application/xhtml+xml',
                     sizeBytes: 29,
                   },
                 },
@@ -564,7 +564,7 @@ describe('courseExchange', () => {
       }
     }
 
-    // 2. Dangerous (.exe, .html), 0-byte, and missing archive entry -> warn & drop
+    // 2. Dangerous (.exe, .xhtml), 0-byte, and missing archive entry -> warn & drop
     const craftedEnvelope = {
       format: 'college-course-tree',
       version: 2,
@@ -580,10 +580,10 @@ describe('courseExchange', () => {
         },
         {
           id: 'sec101-file-22222222',
-          name: 'xss.html',
-          mimeType: 'text/html',
+          name: 'xss.xhtml',
+          mimeType: 'application/xhtml+xml',
           sizeBytes: 29,
-          path: 'files/sec101-file-22222222-xss.html',
+          path: 'files/sec101-file-22222222-xss.xhtml',
         },
         {
           id: 'sec101-file-33333333',
@@ -608,8 +608,8 @@ describe('courseExchange', () => {
         blob: new Blob([new Uint8Array([0x4d, 0x5a, 0x90, 0x00])]),
       },
       {
-        path: 'files/sec101-file-22222222-xss.html',
-        blob: new Blob(['<script>alert(1)</script>'], { type: 'text/html' }),
+        path: 'files/sec101-file-22222222-xss.xhtml',
+        blob: new Blob(['<script>alert(1)</script>'], { type: 'application/xhtml+xml' }),
       },
       {
         path: 'files/sec101-file-33333333-empty.pdf',
@@ -624,7 +624,7 @@ describe('courseExchange', () => {
     // All 4 invalid/missing attachments dropped with warnings; safe URL resource preserved
     expect(result.warnings).toHaveLength(4);
     expect(result.warnings[0]).toContain('malware.exe');
-    expect(result.warnings[1]).toContain('xss.html');
+    expect(result.warnings[1]).toContain('xss.xhtml');
     expect(result.warnings[2]).toContain('empty.pdf');
     expect(result.warnings[3]).toContain('missing from archive');
     expect(result.course.chapters[0].resources).toHaveLength(1);

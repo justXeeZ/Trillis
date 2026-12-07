@@ -9,6 +9,32 @@ Version headings use `[MAJOR.MINOR.PATCH]` (with an optional `.a-z` suffix) clas
 - **`PATCH`**: Localized bug fixes, small UI polish, or targeted hardening without new features or breaking changes.
 - **`.a-z` suffix**: Follow-up documentation, audit, or metadata entries under the same release without changing app behavior.
 
+## [2.7.0]
+
+### Added
+- **Multi-Format Native File Viewer Overhaul (`Batch 8.b`, `viewerRegistry`, `ViewerShell`, `src/components/viewer/`)**: Replaced the legacy viewer with a lazy-loaded, pluggable architecture spanning 11 active format groups plus a compact cardless Graceful Fallback view:
+  - **PDF (`PdfViewerView`, `pdfjs-dist`):** Client-side rendering with local Vite `?url` worker, 7-page LRU canvas pool, selectable text layer, guarded link annotations, collapsible outline drawer, in-doc search, zoom (`Fit Width`, `Fit Page`, `%`), rotate, `Original | Cream | Dark` reading tints, password prompt, and CORS fallback.
+  - **Rich Documents (`DocxViewerView`, `EpubViewerView`):** Post-sanitized `docx-preview` reader with heading outline, zoom, unified search, and reading tints; `@zip.js/zip.js` + `DOMPurify` EPUB 2/3 reader with TOC drawer, chapter search, font scale, and Light/Cream/Dark modes.
+  - **Slide Decks (`SlideDeckViewerView`, `pptxParser`):** Custom `@zip.js/zip.js` OOXML `.pptx` viewer with theme colors, shapes, tables, images, unified top toolbar with zoom (`Fit`, `50%–250%`), thumbnail strip, Speaker Notes pane, keyboard navigation, and 4-corner fullscreen.
+  - **Spreadsheets (`SpreadsheetViewerView`, `workbookParser`, `csvParser`):** `.xlsx`, `.ods`, `.csv`, `.tsv` viewer with sticky headers, validated cell fill/text colors and bold/italic styling, labeled `Sheets` tabs, search filter, column sort, word wrap, Copy CSV, and `10k × 100` caps.
+  - **Markdown & Notebooks (`MarkdownViewerView`, `NotebookViewerView`):** `marked` + `DOMPurify` + `katex` (`trust: false`) Markdown viewer (`Preview | Source` + search) and `nbformat` 4.x Jupyter Notebook viewer with ANSI terminal output, raster plots, and cell search.
+  - **Sandboxed Web Markup & Extended Code/Text (`WebMarkupViewerView`, `CodeTextViewerView`, `syntaxHighlight`):** `<iframe sandbox="" srcDoc>` with strict comment-aware CSP for `.html`/`.htm` (`Preview | Source`), safe `<img>`-isolated `.svg` (`Preview | Source`), non-executing `.xml`, monochrome language category icons, and `yaml`/`toml`/`log` tokenizers.
+- **First-Class `image` Material Category (`ResourceKindSchema`, `ResourceBadge`, `materialValidation`):** Added `'image'` as a backward-compatible resource category with dedicated badge styling and auto-suggestion for raster images and `.svg`.
+- **Unified Viewer Controls & Modal Scroll Lock (`ModalShell`, `src/components/viewer/shared/`):** Added reference-counted `document.body` scroll lock + `overscroll-contain` across modals/drawers, plus shared `ViewerToolbarButton` (Trillis purple active states), `ViewerZoomControls`, `ViewerSearchBar`, and `ViewerSidePane` (consistent `X` close buttons).
+
+### Changed
+- **Audio & Video Players (`Batch 7.b`, `VideoPlayerView`, `AudioPlayerView`, `AudioVisualizer`, `MediaControlBar`):** Unified seek/volume `ViewerRangeSlider` thumbs, added clickable Elapsed / `-Remaining` readout toggle and `0.5x` speed (`0.5x–2x`), separated 4-corner stage fullscreen (`Maximize`/`Minimize`) from the modal header expand toggle, smoothed `AudioVisualizer` with ~350 ms pause settle-to-rest, redesigned `AudioPlayerView` and `UnsupportedFileCard` as cardless studio views on ambient purple glow, and switched `ImageViewerView` to `.viewer-dotted-canvas` with monotonic clockwise rotation.
+- **External Links & Upload Validation (`MaterialList`, `materialValidation`, `openStoredFile`, `viewerFileClassifier`):** Routed all `!resolved.embeddable` external URLs directly to `ConfirmDialog`; relaxed course-material upload blocks for `.svg`/`.html`/`.htm`/`.xml` with spoofing checks and `<a download>` enforcement while keeping executables blocked and `isAllowedRasterImage` raster-only; raised text preview cap to `2 MB` / `10,000` lines; and strengthened `.viewer-tint-cream` / `--viewer-cream-*` for a warmer blue-light filter.
+
+### Fixed
+- Fixed PDFs failing under `<iframe sandbox>`, `.m4a` and audio-only `.mp4` playback/handoff bugs, `.ogv` unsupported Theora video falling back to audio instead of a codec Download card, `.m3u` OS-MIME misrouting, PPTX `emuToPx` padding/margin fallbacks, 4th image rotation (`270° → 360°`) spinning backward, modal scroll chaining to the parent page, and active control blue-accent drift (`--status-info-*` → `--accent-purple-*`).
+- Hardened archive and HTML sanitizers (`htmlSanitize.ts`, `docxSanitize.ts`, `epubParser.ts`, `pptxParser.ts`, `workbookParser.ts`) against `data:image/svg+xml` / `data:text/html` URIs, commented `<head>` CSP bypasses, SVG `xlink:href`, prototype pollution, and >100 MB spoofed zip streams.
+
+## [2.6.3.a]
+
+### Changed
+- **Local Test Fixtures Documentation (`docs/AGENTS.md`, `docs/CODE_QUALITY.md`, `.gitignore`, `test-fixtures/viewer/README.md`)**: Documented the gitignored local-only `test-fixtures/viewer/` suite (60 sample files across all 11 viewer groups, including benign XSS sanitization probes) with guardrails restricting fixture testing strictly to viewer-related changes scoped to the affected subfolder(s), while keeping fixtures uncommitted, unbundled, and optional for `npm run test`.
+
 ## [2.6.3]
 
 ### Changed

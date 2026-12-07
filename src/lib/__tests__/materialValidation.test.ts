@@ -51,8 +51,8 @@ describe('materialValidation', () => {
     }
   });
 
-  it('rejects dangerous executable and scriptable extensions case-insensitively', () => {
-    const blocked = ['.exe', '.bat', '.sh', '.msi', '.dll', '.cmd', '.ps1', '.html', '.svg'];
+  it('rejects dangerous executable and legacy active extensions case-insensitively while allowing .svg/.html/.htm/.xml', () => {
+    const blocked = ['.exe', '.bat', '.sh', '.msi', '.dll', '.cmd', '.ps1', '.xhtml', '.mhtml', '.svgz'];
     for (const ext of blocked) {
       expect(DANGEROUS_EXTENSIONS).toContain(ext);
       const lower = validateMaterialFile({
@@ -68,11 +68,22 @@ describe('materialValidation', () => {
       expect(lower.ok).toBe(false);
       expect(upper.ok).toBe(false);
     }
+
+    for (const allowed of [
+      { name: 'diagram.svg', type: 'image/svg+xml' },
+      { name: 'handout.html', type: 'text/html' },
+      { name: 'handout.htm', type: 'text/html' },
+      { name: 'feed.xml', type: 'application/xml' },
+    ]) {
+      expect(
+        validateMaterialFile({ name: allowed.name, size: 512, type: allowed.type }).ok
+      ).toBe(true);
+    }
   });
 
-  it('rejects dangerous MIME types even when extension looks innocuous', () => {
-    expect(DANGEROUS_MIME_TYPES).toContain('text/html');
-    expect(DANGEROUS_MIME_TYPES).toContain('image/svg+xml');
+  it('rejects dangerous MIME types and spoofed active markup MIME mismatches', () => {
+    expect(DANGEROUS_MIME_TYPES).toContain('application/xhtml+xml');
+    expect(DANGEROUS_MIME_TYPES).toContain('image/svg');
 
     const htmlSpoof = validateMaterialFile({
       name: 'notes.txt',
@@ -87,6 +98,13 @@ describe('materialValidation', () => {
       type: 'image/svg+xml',
     });
     expect(svgSpoof.ok).toBe(false);
+
+    const xmlSpoof = validateMaterialFile({
+      name: 'notes.txt',
+      size: 512,
+      type: 'application/xml',
+    });
+    expect(xmlSpoof.ok).toBe(false);
   });
 
   it('accurately suggests ResourceKind from file extension', () => {
@@ -156,15 +174,15 @@ describe('materialValidation', () => {
     expect(formatBytes(2.5 * 1024 * 1024 * 1024)).toBe('2.5 GB');
   });
 
-  it('blocks .xml/.xsl/.xslt/.mhtml/.mht/.shtml and image/svg MIME types, and enforces strict raster allowlist in isAllowedRasterImage', () => {
-    for (const ext of ['.xml', '.xsl', '.xslt', '.mhtml', '.mht', '.shtml']) {
+  it('blocks .xsl/.xslt/.mhtml/.mht/.shtml and image/svg MIME types, and enforces strict raster allowlist in isAllowedRasterImage', () => {
+    for (const ext of ['.xsl', '.xslt', '.mhtml', '.mht', '.shtml']) {
       expect(DANGEROUS_EXTENSIONS).toContain(ext);
       expect(
         validateMaterialFile({ name: `payload${ext}`, size: 128, type: 'application/octet-stream' }).ok
       ).toBe(false);
     }
 
-    for (const mime of ['text/xml', 'application/xml', 'image/svg', 'text/xsl', 'application/xslt+xml']) {
+    for (const mime of ['image/svg', 'text/xsl', 'application/xslt+xml']) {
       expect(DANGEROUS_MIME_TYPES).toContain(mime);
       expect(validateMaterialFile({ name: 'innocent.png', size: 128, type: mime }).ok).toBe(false);
     }
@@ -174,6 +192,7 @@ describe('materialValidation', () => {
     expect(isAllowedRasterImage('spoof.png', 'image/svg')).toBe(false);
     expect(isAllowedRasterImage('spoof.png', 'image/svg+xml')).toBe(false);
     expect(isAllowedRasterImage('vector.svg', 'image/png')).toBe(false);
+    expect(isAllowedRasterImage('vector.svg', 'image/svg+xml')).toBe(false);
     expect(isAllowedRasterImage('notes.txt', 'image/png')).toBe(false);
     expect(isAllowedRasterImage('icon.tiff', 'image/tiff')).toBe(false);
   });

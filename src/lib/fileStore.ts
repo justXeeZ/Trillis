@@ -125,6 +125,7 @@ export const TEXT_CODE_EXTENSIONS = new Set([
   '.txt',
   '.md',
   '.csv',
+  '.tsv',
   '.py',
   '.js',
   '.ts',
@@ -141,6 +142,11 @@ export const TEXT_CODE_EXTENSIONS = new Set([
   '.sql',
   '.ipynb',
   '.json',
+  '.xml',
+  '.yaml',
+  '.yml',
+  '.toml',
+  '.log',
 ]);
 
 let persistRequested = false;

@@ -431,7 +431,7 @@ describe('AssessmentBuilderModal', () => {
     const fileInput = screen.getByLabelText('Upload question image') as HTMLInputElement;
     const svgFile = new File(['<svg></svg>'], 'bad.svg', { type: 'image/svg+xml' });
     fireEvent.change(fileInput, { target: { files: [svgFile] } });
-    expect(await screen.findByRole('alert')).toHaveTextContent(/blocked/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/raster image files/i);
     expect(await listFileIds()).toEqual([]);
 
     // Reject 0-byte image

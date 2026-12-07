@@ -1,5 +1,8 @@
-import { useRef, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { useDialogFocus } from '@/hooks/useDialogFocus';
+
+let openModalLockCount = 0;
+let savedBodyOverflow = '';
 
 export interface ModalShellProps {
   open: boolean;
@@ -45,6 +48,21 @@ export function ModalShell({
     onEscape: onEscape ?? onClose,
   });
 
+  useEffect(() => {
+    if (!open || typeof document === 'undefined') return;
+    if (openModalLockCount === 0) {
+      savedBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+    }
+    openModalLockCount += 1;
+    return () => {
+      openModalLockCount = Math.max(0, openModalLockCount - 1);
+      if (openModalLockCount === 0) {
+        document.body.style.overflow = savedBodyOverflow;
+      }
+    };
+  }, [open]);
+
   if (!open) return null;
 
   const alignmentClass = align === 'top' ? 'items-start px-4 pt-20' : 'items-center p-4';
@@ -60,7 +78,7 @@ export function ModalShell({
           }
         }
       }}
-      className={`fixed inset-0 z-50 flex justify-center bg-[var(--backdrop-modal)] ${alignmentClass} ${backdropClassName}`.trim()}
+      className={`fixed inset-0 z-50 flex justify-center overscroll-contain bg-[var(--backdrop-modal)] ${alignmentClass} ${backdropClassName}`.trim()}
     >
       <div
         ref={resolvedContainerRef}
@@ -69,7 +87,7 @@ export function ModalShell({
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
         onClick={(e) => e.stopPropagation()}
-        className={`w-full ${maxWidthClass} rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-1)] text-[var(--text-primary)] shadow-2xl focus:outline-none ${panelClassName}`.trim()}
+        className={`w-full ${maxWidthClass} overscroll-contain rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-1)] text-[var(--text-primary)] shadow-2xl focus:outline-none ${panelClassName}`.trim()}
       >
         {children}
       </div>

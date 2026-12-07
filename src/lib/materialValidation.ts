@@ -20,27 +20,19 @@ export const DANGEROUS_EXTENSIONS = [
   '.vbe',
   '.wsf',
   '.wsh',
-  '.html',
-  '.htm',
   '.xhtml',
-  '.xml',
   '.xsl',
   '.xslt',
   '.mhtml',
   '.mht',
   '.shtml',
-  '.svg',
   '.svgz',
 ] as const;
 
 export const DANGEROUS_MIME_TYPES = [
-  'text/html',
   'application/xhtml+xml',
-  'text/xml',
-  'application/xml',
   'text/xsl',
   'application/xslt+xml',
-  'image/svg+xml',
   'image/svg',
   'application/x-msdownload',
   'application/x-executable',
@@ -54,6 +46,27 @@ export const DANGEROUS_MIME_TYPES = [
 
 const DANGEROUS_EXTENSIONS_SET = new Set<string>(DANGEROUS_EXTENSIONS);
 const DANGEROUS_MIME_TYPES_SET = new Set<string>(DANGEROUS_MIME_TYPES);
+
+export const ACTIVE_MARKUP_EXTENSIONS = new Set<string>([
+  '.svg',
+  '.html',
+  '.htm',
+  '.xml',
+]);
+
+export const ACTIVE_MARKUP_MIME_TYPES = new Set<string>([
+  'image/svg+xml',
+  'text/html',
+  'text/xml',
+  'application/xml',
+]);
+
+const ACTIVE_MARKUP_MIME_ALLOWED_EXTENSIONS: Record<string, readonly string[]> = {
+  'text/html': ['.html', '.htm'],
+  'image/svg+xml': ['.svg'],
+  'text/xml': ['.xml'],
+  'application/xml': ['.xml'],
+};
 
 export const BLOCKED_INLINE_EXTENSIONS = new Set<string>([
   '.svg',
@@ -125,11 +138,50 @@ export function isAllowedRasterImage(fileName: string, mimeType?: string): boole
 
 export const EXPECTED_EXTENSIONS_BY_KIND: Record<ResourceKind, readonly string[]> = {
   slides: ['.pdf', '.ppt', '.pptx', '.key', '.odp'],
-  video: ['.mp4', '.webm', '.mov', '.mkv', '.m4v'],
-  audio: ['.mp3', '.wav', '.m4a', '.ogg', '.aac', '.flac'],
+  video: ['.mp4', '.webm', '.mov', '.mkv', '.m4v', '.ogv'],
+  audio: ['.mp3', '.wav', '.m4a', '.ogg', '.oga', '.opus', '.aac', '.flac', '.weba'],
+  image: ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.avif', '.svg'],
   playlist: ['.m3u', '.m3u8', '.pls', '.mp4', '.webm', '.mp3', '.pdf', '.txt', '.md'],
-  lab: ['.pdf', '.zip', '.ipynb', '.py', '.js', '.ts', '.java', '.c', '.cpp', '.mp4', '.webm'],
-  document: ['.pdf', '.doc', '.docx', '.txt', '.md', '.epub'],
+  lab: [
+    '.pdf',
+    '.zip',
+    '.ipynb',
+    '.py',
+    '.js',
+    '.ts',
+    '.java',
+    '.c',
+    '.cpp',
+    '.mp4',
+    '.webm',
+    '.tsv',
+    '.xml',
+    '.yaml',
+    '.toml',
+    '.html',
+    '.htm',
+    '.svg',
+    '.log',
+  ],
+  document: [
+    '.pdf',
+    '.doc',
+    '.docx',
+    '.txt',
+    '.md',
+    '.epub',
+    '.xlsx',
+    '.ods',
+    '.csv',
+    '.tsv',
+    '.html',
+    '.htm',
+    '.svg',
+    '.xml',
+    '.yaml',
+    '.toml',
+    '.log',
+  ],
   textbook: ['.pdf', '.epub', '.djvu', '.doc', '.docx'],
   course: ['.pdf', '.doc', '.docx', '.ppt', '.pptx', '.zip', '.txt', '.md'],
   official: ['.pdf', '.doc', '.docx', '.txt', '.md'],
@@ -145,14 +197,18 @@ const VIDEO_SUGGEST_EXTENSIONS = new Set([
   '.mkv',
   '.m4v',
   '.avi',
+  '.ogv',
 ]);
 const AUDIO_SUGGEST_EXTENSIONS = new Set([
   '.mp3',
   '.wav',
   '.m4a',
   '.ogg',
+  '.oga',
+  '.opus',
   '.aac',
   '.flac',
+  '.weba',
 ]);
 const PLAYLIST_SUGGEST_EXTENSIONS = new Set(['.m3u', '.m3u8', '.pls']);
 const LAB_SUGGEST_EXTENSIONS = new Set([
@@ -176,9 +232,25 @@ const LAB_SUGGEST_EXTENSIONS = new Set([
   '.rs',
   '.sql',
   '.csv',
+  '.tsv',
   '.json',
+  '.xml',
+  '.yaml',
+  '.yml',
+  '.toml',
+  '.log',
 ]);
 const TEXTBOOK_SUGGEST_EXTENSIONS = new Set(['.epub', '.djvu']);
+const IMAGE_SUGGEST_EXTENSIONS = new Set([
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.webp',
+  '.gif',
+  '.bmp',
+  '.avif',
+  '.svg',
+]);
 
 export function extractExtension(fileName: string): string {
   const trimmed = fileName.trim();
@@ -195,6 +267,7 @@ export function suggestResourceKind(fileName: string): ResourceKind {
   if (SLIDES_SUGGEST_EXTENSIONS.has(ext)) return 'slides';
   if (VIDEO_SUGGEST_EXTENSIONS.has(ext)) return 'video';
   if (AUDIO_SUGGEST_EXTENSIONS.has(ext)) return 'audio';
+  if (IMAGE_SUGGEST_EXTENSIONS.has(ext)) return 'image';
   if (PLAYLIST_SUGGEST_EXTENSIONS.has(ext)) return 'playlist';
   if (LAB_SUGGEST_EXTENSIONS.has(ext)) return 'lab';
   if (TEXTBOOK_SUGGEST_EXTENSIONS.has(ext)) return 'textbook';
@@ -230,6 +303,16 @@ export function validateMaterialFile(
       ok: false,
       error: `MIME type "${normalizedMime}" is blocked because executable and scriptable files are not permitted.`,
     };
+  }
+
+  if (normalizedMime && ACTIVE_MARKUP_MIME_TYPES.has(normalizedMime)) {
+    const allowedExts = ACTIVE_MARKUP_MIME_ALLOWED_EXTENSIONS[normalizedMime] ?? [];
+    if (!ext || !allowedExts.includes(ext)) {
+      return {
+        ok: false,
+        error: `MIME type "${normalizedMime}" does not match file extension "${ext || 'none'}".`,
+      };
+    }
   }
 
   const suggestedKind = suggestResourceKind(file.name);

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { isTypingTarget } from '@/lib/domEvents';
 
 export interface MediaPlaybackState {
   playing: boolean;
@@ -26,9 +27,20 @@ function readBufferedEnd(el: HTMLMediaElement): number {
   }
 }
 
+function readSafeTime(value: number): number {
+  return Number.isFinite(value) && value >= 0 ? value : 0;
+}
+
+function readSafeVolume(value: number): number {
+  return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 1;
+}
+
 export function useMediaPlayback(
-  mediaRef: RefObject<HTMLMediaElement | null>
+  mediaEl: HTMLMediaElement | null,
+  playbackRate?: number,
+  resetKey?: string
 ): MediaPlaybackState {
+  const elRef = useRef<HTMLMediaElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -38,8 +50,32 @@ export function useMediaPlayback(
   const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
-    const el = mediaRef.current;
-    if (!el) return;
+    setHasError(false);
+  }, [resetKey]);
+
+  useEffect(() => {
+    elRef.current = mediaEl;
+    if (!mediaEl) {
+      setPlaying(false);
+      setCurrentTime(0);
+      setDuration(0);
+      setBuffered(0);
+      setVolumeState(1);
+      setMuted(false);
+      return;
+    }
+
+    const syncFromElement = () => {
+      setDuration(readSafeTime(mediaEl.duration));
+      setCurrentTime(readSafeTime(mediaEl.currentTime));
+      setVolumeState(readSafeVolume(mediaEl.volume));
+      setMuted(Boolean(mediaEl.muted));
+      setBuffered(readBufferedEnd(mediaEl));
+      setPlaying(!mediaEl.paused && !mediaEl.ended);
+      setHasError(Boolean(mediaEl.error));
+    };
+
+    syncFromElement();
 
     const onPlay = () => {
       setPlaying(true);
@@ -52,115 +88,113 @@ export function useMediaPlayback(
       setPlaying(false);
     };
     const onTimeUpdate = () => {
-      setCurrentTime(Number.isFinite(el.currentTime) && el.currentTime >= 0 ? el.currentTime : 0);
+      setCurrentTime(readSafeTime(mediaEl.currentTime));
     };
     const onDurationChange = () => {
-      setDuration(Number.isFinite(el.duration) && el.duration >= 0 ? el.duration : 0);
+      setDuration(readSafeTime(mediaEl.duration));
     };
     const onLoadedMetadata = () => {
-      setDuration(Number.isFinite(el.duration) && el.duration >= 0 ? el.duration : 0);
-      setCurrentTime(Number.isFinite(el.currentTime) && el.currentTime >= 0 ? el.currentTime : 0);
-      setVolumeState(Number.isFinite(el.volume) ? Math.max(0, Math.min(1, el.volume)) : 1);
-      setMuted(Boolean(el.muted));
-      setBuffered(readBufferedEnd(el));
-      setPlaying(!el.paused && !el.ended);
+      setDuration(readSafeTime(mediaEl.duration));
+      setCurrentTime(readSafeTime(mediaEl.currentTime));
+      setVolumeState(readSafeVolume(mediaEl.volume));
+      setMuted(Boolean(mediaEl.muted));
+      setBuffered(readBufferedEnd(mediaEl));
+      setPlaying(!mediaEl.paused && !mediaEl.ended);
       setHasError(false);
     };
     const onProgress = () => {
-      setBuffered(readBufferedEnd(el));
+      setBuffered(readBufferedEnd(mediaEl));
     };
     const onVolumeChange = () => {
-      setVolumeState(Number.isFinite(el.volume) ? Math.max(0, Math.min(1, el.volume)) : 1);
-      setMuted(Boolean(el.muted));
+      setVolumeState(readSafeVolume(mediaEl.volume));
+      setMuted(Boolean(mediaEl.muted));
     };
     const onError = () => {
       setHasError(true);
       setPlaying(false);
     };
 
-    el.addEventListener('play', onPlay);
-    el.addEventListener('pause', onPause);
-    el.addEventListener('timeupdate', onTimeUpdate);
-    el.addEventListener('durationchange', onDurationChange);
-    el.addEventListener('loadedmetadata', onLoadedMetadata);
-    el.addEventListener('progress', onProgress);
-    el.addEventListener('volumechange', onVolumeChange);
-    el.addEventListener('ended', onEnded);
-    el.addEventListener('error', onError);
+    mediaEl.addEventListener('play', onPlay);
+    mediaEl.addEventListener('pause', onPause);
+    mediaEl.addEventListener('timeupdate', onTimeUpdate);
+    mediaEl.addEventListener('durationchange', onDurationChange);
+    mediaEl.addEventListener('loadedmetadata', onLoadedMetadata);
+    mediaEl.addEventListener('progress', onProgress);
+    mediaEl.addEventListener('volumechange', onVolumeChange);
+    mediaEl.addEventListener('ended', onEnded);
+    mediaEl.addEventListener('error', onError);
 
     return () => {
-      el.removeEventListener('play', onPlay);
-      el.removeEventListener('pause', onPause);
-      el.removeEventListener('timeupdate', onTimeUpdate);
-      el.removeEventListener('durationchange', onDurationChange);
-      el.removeEventListener('loadedmetadata', onLoadedMetadata);
-      el.removeEventListener('progress', onProgress);
-      el.removeEventListener('volumechange', onVolumeChange);
-      el.removeEventListener('ended', onEnded);
-      el.removeEventListener('error', onError);
+      mediaEl.removeEventListener('play', onPlay);
+      mediaEl.removeEventListener('pause', onPause);
+      mediaEl.removeEventListener('timeupdate', onTimeUpdate);
+      mediaEl.removeEventListener('durationchange', onDurationChange);
+      mediaEl.removeEventListener('loadedmetadata', onLoadedMetadata);
+      mediaEl.removeEventListener('progress', onProgress);
+      mediaEl.removeEventListener('volumechange', onVolumeChange);
+      mediaEl.removeEventListener('ended', onEnded);
+      mediaEl.removeEventListener('error', onError);
     };
-  }, [mediaRef]);
+  }, [mediaEl]);
+
+  useEffect(() => {
+    const el = elRef.current;
+    if (el && playbackRate !== undefined) {
+      el.playbackRate = playbackRate;
+    }
+  }, [mediaEl, playbackRate]);
 
   const togglePlay = useCallback(() => {
-    const el = mediaRef.current;
+    const el = elRef.current;
     if (!el) return;
     if (el.paused || el.ended) {
       Promise.resolve(el.play()).catch(() => {});
     } else {
       el.pause();
     }
-  }, [mediaRef]);
+  }, []);
 
-  const seek = useCallback(
-    (time: number) => {
-      const el = mediaRef.current;
-      if (!el) return;
-      const max = Number.isFinite(el.duration) && el.duration >= 0 ? el.duration : Infinity;
-      const clamped = Math.max(0, Math.min(max, time));
-      el.currentTime = clamped;
-      setCurrentTime(clamped);
-    },
-    [mediaRef]
-  );
+  const seek = useCallback((time: number) => {
+    const el = elRef.current;
+    if (!el) return;
+    const max = Number.isFinite(el.duration) && el.duration >= 0 ? el.duration : Infinity;
+    const clamped = Math.max(0, Math.min(max, time));
+    el.currentTime = clamped;
+    setCurrentTime(clamped);
+  }, []);
 
-  const seekBy = useCallback(
-    (delta: number) => {
-      const el = mediaRef.current;
-      if (!el) return;
-      const max = Number.isFinite(el.duration) && el.duration >= 0 ? el.duration : Infinity;
-      const base = Number.isFinite(el.currentTime) ? el.currentTime : 0;
-      const clamped = Math.max(0, Math.min(max, base + delta));
-      el.currentTime = clamped;
-      setCurrentTime(clamped);
-    },
-    [mediaRef]
-  );
+  const seekBy = useCallback((delta: number) => {
+    const el = elRef.current;
+    if (!el) return;
+    const max = Number.isFinite(el.duration) && el.duration >= 0 ? el.duration : Infinity;
+    const base = Number.isFinite(el.currentTime) ? el.currentTime : 0;
+    const clamped = Math.max(0, Math.min(max, base + delta));
+    el.currentTime = clamped;
+    setCurrentTime(clamped);
+  }, []);
 
-  const setVolume = useCallback(
-    (nextVolume: number) => {
-      const el = mediaRef.current;
-      const clamped = Math.max(0, Math.min(1, nextVolume));
-      if (el) {
-        el.volume = clamped;
-        if (clamped > 0 && el.muted) {
-          el.muted = false;
-        }
+  const setVolume = useCallback((nextVolume: number) => {
+    const el = elRef.current;
+    const clamped = Math.max(0, Math.min(1, nextVolume));
+    if (el) {
+      el.volume = clamped;
+      if (clamped > 0 && el.muted) {
+        el.muted = false;
       }
-      setVolumeState(clamped);
-      if (clamped > 0) {
-        setMuted(false);
-      }
-    },
-    [mediaRef]
-  );
+    }
+    setVolumeState(clamped);
+    if (clamped > 0) {
+      setMuted(false);
+    }
+  }, []);
 
   const toggleMute = useCallback(() => {
-    const el = mediaRef.current;
+    const el = elRef.current;
     if (!el) return;
     const nextMuted = !el.muted;
     el.muted = nextMuted;
     setMuted(nextMuted);
-  }, [mediaRef]);
+  }, []);
 
   return {
     playing,
@@ -176,4 +210,68 @@ export function useMediaPlayback(
     setVolume,
     toggleMute,
   };
+}
+
+export interface MediaShortcutsOptions {
+  enabled: boolean;
+  playback: MediaPlaybackState;
+  onToggleFullscreen?: () => void;
+  onToggleShortcuts?: () => void;
+}
+
+export function useMediaKeyboardShortcuts({
+  enabled,
+  playback,
+  onToggleFullscreen,
+  onToggleShortcuts,
+}: MediaShortcutsOptions): void {
+  const { togglePlay, seekBy, toggleMute } = playback;
+
+  useEffect(() => {
+    if (!enabled) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (isTypingTarget(e.target)) return;
+
+      const target = e.target as Element | null;
+      if (
+        target &&
+        e.key === ' ' &&
+        typeof (target as Partial<Element>).closest === 'function' &&
+        target.closest('button, a, [role="button"], [role="menuitem"], [role="menuitemradio"]')
+      ) {
+        return;
+      }
+
+      if (e.key === ' ' || e.key === 'k' || e.key === 'K') {
+        e.preventDefault();
+        togglePlay();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        seekBy(-5);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        seekBy(5);
+      } else if (e.key === 'j' || e.key === 'J') {
+        e.preventDefault();
+        seekBy(-10);
+      } else if (e.key === 'l' || e.key === 'L') {
+        e.preventDefault();
+        seekBy(10);
+      } else if (e.key === 'm' || e.key === 'M') {
+        e.preventDefault();
+        toggleMute();
+      } else if ((e.key === 'f' || e.key === 'F') && onToggleFullscreen) {
+        e.preventDefault();
+        onToggleFullscreen();
+      } else if (e.key === '?' && onToggleShortcuts) {
+        e.preventDefault();
+        onToggleShortcuts();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [enabled, togglePlay, seekBy, toggleMute, onToggleFullscreen, onToggleShortcuts]);
 }

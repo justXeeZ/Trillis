@@ -6,9 +6,9 @@ Central design principles, visual scales, and reusable component blueprints. For
 
 ## 1. Palette, Surfaces & Theme Sources
 
-- **Token-first rule:** Build with the **89** semantic CSS variable pairs in `src/index.css` and the palettes in `src/lib/theme.ts` (`ROADMAP_COLORS`, `DARK_ROADMAP_SVG_COLORS`, `RESOURCE_BADGE_STYLES`). Never hardcode `slate-*`, `dark:bg-[#...]`, or one-off hex colors. Restrict inline `style={{}}` strictly to dynamic runtime geometry or CSS variables (pan/zoom transforms, filter opacity, progress widths, popover clamping, image zoom widths, and measured sticky offsets).
+- **Token-first rule:** Build with the **94** semantic CSS variable pairs in `src/index.css` and the palettes in `src/lib/theme.ts` (`ROADMAP_COLORS`, `DARK_ROADMAP_SVG_COLORS`, `RESOURCE_BADGE_STYLES`). Never hardcode `slate-*`, `dark:bg-[#...]`, or one-off hex colors. Restrict inline `style={{}}` strictly to dynamic runtime geometry or CSS variables (pan/zoom transforms, filter opacity, progress widths, popover clamping, image zoom widths, and measured sticky offsets).
 - **Sources of truth (inspect code; do not duplicate literals in docs):**
-  - Semantic CSS variables, `.dark` overrides, `.dashed-box`, `.recommended-group-box`, `.link-dotted`, `.editor-entry-*`, `.roadmap-svg`, `.font-roadmap`, `prefers-reduced-motion`, and global `--scrollbar-*` rules: `src/index.css`
+  - Semantic CSS variables (`--accent-purple-border`, `--viewer-cream-*`, `--viewer-checker-*`), `.dark` overrides, `.dashed-box`, `.recommended-group-box`, `.link-dotted`, `.editor-entry-*`, `.roadmap-svg`, `.font-roadmap`, `.viewer-dotted-canvas`, `.viewer-tint-cream`, `.viewer-tint-dark`, `.viewer-range-slider`, `prefers-reduced-motion`, and global `--scrollbar-*` rules: `src/index.css`
   - Pre-paint `.dark` FOUC guard and `<body>` base classes: `index.html`
   - Theme mode store (`'light' | 'dark' | 'system'`): `src/store/useThemeStore.ts` & `src/store/ThemeProvider.tsx`
   - SVG palette & resource badge styles: `src/lib/theme.ts`
@@ -134,7 +134,7 @@ Use shared primitives from `src/components/ui/buttonStyles.ts`, `Button.tsx`, `D
 | **Circular dialog icon badge** | `DialogHeader` (`src/components/ui/DialogHeader.tsx`) | `h-9 w-9 rounded-full` with `accent` (`--accent-purple-soft-bg`), `warning` (`--status-warning-*`), or `danger` (`--status-danger-*`). |
 
 ### 3.4 Modals (`ModalShell`)
-All modal dialogs wrap `ModalShell` (`z-50`, `--backdrop-modal`, `bg-[var(--surface-1)]`, `shadow-2xl`, `useDialogFocus` for `Tab` trap, focus restore, and topmost `Escape` via `dialogStack`). Lazy-loaded modals use `ModalLoadingFallback` as their `<Suspense>` fallback.
+All modal dialogs wrap `ModalShell` (`z-50`, `--backdrop-modal`, `bg-[var(--surface-1)]`, `shadow-2xl`, `useDialogFocus` for `Tab` trap, focus restore, and topmost `Escape` via `dialogStack`). `ModalShell` maintains a reference-counted `document.body.style.overflow = 'hidden'` scroll lock alongside `overscroll-contain` on backdrops/panels/viewports so scrolling past the end of any modal or nested drawer never scrolls the background page. Lazy-loaded modals use `ModalLoadingFallback` as their `<Suspense>` fallback.
 
 - **Archetype A — Compact Utility & Confirmation Dialogs** (`ConfirmDialog`, `ExportCourseDialog`, `ImportCourseDialog`, `ProgressBackupDialog`, `UnsavedChangesDialog`):
   - `maxWidthClass="max-w-md"` (or `max-w-lg` for multi-field import/backup), `rounded-lg`, `panelClassName="p-5"` or `"p-6"`.
@@ -142,8 +142,16 @@ All modal dialogs wrap `ModalShell` (`z-50`, `--backdrop-modal`, `bg-[var(--surf
   - Body: Concise copy (`text-sm text-[var(--text-secondary)]`) and inset details (`--surface-inset`) when previewing URLs or files.
   - Footer: Right-aligned `flex items-center justify-end gap-2` (`secondary` cancel on left, `primary` or `danger-solid` confirm on right). Keep mobile footer actions on one line without overflow at `375px`.
 - **Archetype B — Full-Height Workspace Modals** (`AssessmentRunnerModal`, `AssessmentBuilderModal`, `MaterialViewerModal`):
-  - `rounded-xl`, fixed viewport height (`h-[92dvh] sm:h-[min(90dvh,780px)]`, or `h-dvh` in viewer fullscreen) with `flex flex-col` layout, internal scrollable body, and pinned header/footer so height never jumps between states.
-  - Custom `onEscape` when fullscreen or nested menus must dismiss before closing the modal.
+  - `rounded-xl`, fixed viewport height (`h-[92dvh] sm:h-[min(92dvh,820px)]`, `h-auto max-h-[85dvh]` when `ViewerShell` `compact` is enabled for Graceful Fallback, or `h-dvh w-screen` in viewer expand/fullscreen) with `flex flex-col` layout, internal `overscroll-contain` scrollable body, and pinned header/footer so height never jumps between states.
+  - Custom `onEscape` handles LIFO layering: active popovers/search/mobile drawers → true 4-corner stage fullscreen → restore expanded modal → close modal.
+- **Native File Viewer Modal Convention (`ViewerShell`, `viewerRegistry`, `src/components/viewer/shared/`):**
+  - **Header Chrome:** Single-row `ViewerShell` header (`ResourceBadge`, title, filename/size/category metadata, **Download** only for stored files—never raw `blob:` `"Open in new tab"`—direct **Open in new tab** for external URLs, 2-corner **Expand** toggle `Maximize2`/`Minimize2`, and `X` close).
+  - **1 Shared Control Kit (`src/components/viewer/shared/`):** `ViewerToolbarButton` (always uses `--accent-purple-border` / `--accent-purple-soft-bg` / `--accent-purple-text` for active states—never `--status-info-*`), `ViewerZoomControls` (icon-only `ZoomOut`/`ZoomIn` buttons, no redundant `-`/`+` text), `ViewerSearchBar` (collapsible search input, match counter, Prev/Next, `Escape` close), `ViewerSidePane` (unified desktop side panel + mobile `ModalSideDrawer` with consistent `X` close button), `ReadingTintToggle` (`Original | Cream | Dark`), and `PreviewSourceTabs` (`Preview | Source`).
+  - **3 Purpose-Built Bar Shells:**
+    1. **Docked `ViewerToolbar`:** PDF, DOCX, EPUB, PPTX, Markdown, Notebook, Code/Text, Web Markup, and Spreadsheets.
+    2. **Floating `ViewerFloatingPill`:** Image Viewer (and PPTX only when in true 4-corner stage fullscreen).
+    3. **`MediaControlBar`:** Video (auto-hiding bottom scrim overlay) and Audio (docked flush at bottom of cardless studio deck).
+  - **Viewer Surface Conventions:** `.viewer-dotted-canvas` for the pannable Image stage; cardless full-bleed `--surface-1` with ambient `--accent-purple-soft-bg` radial glow for Audio Studio Deck and Graceful Fallback; warm blue-light `.viewer-tint-cream` / `--viewer-cream-*` for PDF, DOCX, and EPUB.
 - **Command Palette (`SearchModal`):** Uses `ModalShell` with `align="top"` (`pt-20`) and `initialFocusRef` pointing to the search input.
 
 ### 3.5 Drawers (`DrawerShell`)
@@ -164,7 +172,7 @@ All modal dialogs wrap `ModalShell` (`z-50`, `--backdrop-modal`, `bg-[var(--surf
   - `ProgressStrip`: Neutral `Surface-1` bar combining `% Done` badge (`0%` neutral, `1%–99%` warning orange, `100%` done green), `ItemStatusBadge` counts, and shared `SegmentedFilterTray` (`--surface-inset` + `--solid-bg` active pill, matching `AssessmentResultsPhase`; `ResizeObserver` compacts text before wrapping).
   - **Sticky editor stack:** `EditorStickyBar` (`sticky top-16 z-30`, breadcrumbs, `+ Add` menu, `Collapse all`, `Save`, validation alert) → `ChapterEditorCard` / spine `SupplementEditorCard` (`--editor-chapter-sticky-top`, `z-20`) → `LessonEditorCard` / chapter supplement (`--editor-lesson-sticky-top`, `z-10`) → lesson supplement (`--editor-lesson-supplement-sticky-top`, `z-[5]`), measured dynamically via `useMeasuredHeight` and matched with `scroll-mt-*` offsets.
 - **Nested / contextual bars (`Surface-2`):**
-  - `MediaControlBar`: `rounded-lg border-[var(--border-subtle)] bg-[var(--surface-2)]`; places the seek slider on a full-width top row on `< sm` (`flex-wrap`) and inline on `sm:+`, with `touchTarget44` buttons, speed menu, and shortcuts popover.
+  - `MediaControlBar`: Video uses a bottom scrim overlay (`bg-gradient-to-t from-black/90`) with auto-hide on desktop and tap-to-toggle on touch; Audio docks flush (`bg-[var(--surface-2)] border-t border-[var(--border-subtle)]`) inside the cardless studio deck. Both share `ViewerRangeSlider` (1:1 matching seek & volume thumbs), clickable Elapsed / `-Remaining` readout toggle, `PlaybackSpeedMenu` (`0.5x–2x`), 4-corner stage fullscreen (`Maximize`/`Minimize` on Video), and shortcuts popover.
 
 ### 3.7 Forms, Dashed Containers & Accent Boxes
 - **Form fields:** Wrap labeled controls in `FormField` (`text-xs font-medium text-[var(--text-secondary)]` label, optional `headerRight`, `text-[11px]` muted hint, `role="alert"` danger error) and style inputs/selects/textareas with `fieldInputClass` (`--surface-inset`, `--border-strong`, `hasError` danger border/ring).

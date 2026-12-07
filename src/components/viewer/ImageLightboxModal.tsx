@@ -1,11 +1,13 @@
-import { useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { ModalShell } from '@/components/ModalShell';
 import { TOUCH_TARGET_44_CLASS } from '@/components/ui/buttonStyles';
-import {
-  ImageViewerView,
-  type ImageZoomState,
-} from '@/components/viewer/ViewerMediaContent';
+import { ImageViewerView } from '@/components/viewer/image/ImageViewerView';
+import type {
+  EscapeHandler,
+  ExternalDirectViewerSource,
+  RegisterEscapeHandler,
+} from '@/components/viewer/viewerTypes';
 import { isSafeHttpUrl } from '@/lib/materialValidation';
 
 export interface ImageLightboxModalProps {
@@ -24,14 +26,13 @@ export function ImageLightboxModal({
   onClose,
 }: ImageLightboxModalProps) {
   const titleId = useId();
-  const [imageZoom, setImageZoom] = useState<ImageZoomState>({ mode: 'fit', zoom: 1 });
+  const [escapeHandlers] = useState<EscapeHandler[]>(() => []);
   const [mounted, setMounted] = useState(open);
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     if (open) {
       setMounted(true);
-      setImageZoom({ mode: 'fit', zoom: 1 });
       const raf = window.requestAnimationFrame(() => setVisible(true));
       return () => window.cancelAnimationFrame(raf);
     }
@@ -40,15 +41,51 @@ export function ImageLightboxModal({
     return () => window.clearTimeout(timer);
   }, [open]);
 
+  const registerEscapeHandler = useCallback<RegisterEscapeHandler>(
+    (handler) => {
+      escapeHandlers.push(handler);
+      return () => {
+        const idx = escapeHandlers.lastIndexOf(handler);
+        if (idx !== -1) {
+          escapeHandlers.splice(idx, 1);
+        }
+      };
+    },
+    [escapeHandlers]
+  );
+
+  const handleEscape = useCallback(() => {
+    for (let i = escapeHandlers.length - 1; i >= 0; i -= 1) {
+      if (escapeHandlers[i]()) {
+        return;
+      }
+    }
+    onClose();
+  }, [escapeHandlers, onClose]);
+
   const safeSrcUrl =
     srcUrl.startsWith('blob:') || isSafeHttpUrl(srcUrl) ? srcUrl : '';
 
-  if (!mounted || !safeSrcUrl) return null;
+  const viewerSource = useMemo<ExternalDirectViewerSource | null>(
+    () =>
+      safeSrcUrl
+        ? {
+            kind: 'external-direct',
+            url: safeSrcUrl,
+            category: 'image',
+            providerLabel: 'Image',
+          }
+        : null,
+    [safeSrcUrl]
+  );
+
+  if (!mounted || !viewerSource) return null;
 
   return (
     <ModalShell
       open={mounted}
       onClose={onClose}
+      onEscape={handleEscape}
       ariaLabelledBy={titleId}
       maxWidthClass="max-w-5xl"
       backdropClassName={`transition-opacity duration-200 ease-out max-sm:p-2 ${
@@ -75,12 +112,12 @@ export function ImageLightboxModal({
         </button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-hidden bg-[var(--surface-1)] p-3 sm:p-4">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--surface-1)]">
         <ImageViewerView
-          srcUrl={safeSrcUrl}
-          altText={altText}
-          imageZoom={imageZoom}
-          onImageZoomChange={setImageZoom}
+          key={safeSrcUrl}
+          source={viewerSource}
+          title={altText || 'Image Preview'}
+          registerEscapeHandler={registerEscapeHandler}
         />
       </div>
     </ModalShell>

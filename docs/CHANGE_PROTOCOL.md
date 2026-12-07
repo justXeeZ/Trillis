@@ -7,7 +7,7 @@ Before adding or substantially modifying a UI component, hook, helper, or style 
 1. **Check the registry:** Inspect [`COMPONENTS.md`](./COMPONENTS.md) for an existing shared component, hook, or listed expected-component gap.
 2. **Check tokens & design rules:** Inspect [`DESIGN.md`](./DESIGN.md) and `src/index.css` / `src/lib/theme.ts` — never introduce hardcoded `slate-*`, `dark:bg-[#...]`, or one-off hex colors where semantic tokens exist.
 3. **Check domain/browser utilities:** Inspect `src/lib/` and `src/hooks/` (e.g., `isSafeHttpUrl` in `src/lib/materialValidation.ts`, `useDialogFocus`, `useStickyHeader`, `useEditorScrollJump`) before writing a new helper.
-4. **Extract at threshold:** Follow the >= 2–3 non-trivial occurrences rule in [`CODE_QUALITY.md`](./CODE_QUALITY.md); when sibling entry types (chapters, sub-lessons, supplements) share behavior, extend or extract a shared primitive instead of copying markup.
+4. **Extract at threshold:** Follow the >= 2–3 non-trivial occurrences rule in [`CODE_QUALITY.md`](./CODE_QUALITY.md); when sibling entry types (chapters, sub-lessons, supplements) share behavior, extend or extract a shared primitive instead of copying markup. For modals and native file viewers, reuse `ModalShell` (reference-counted body scroll lock + `overscroll-contain`), `ViewerShell`, the shared viewer control kit (`src/components/viewer/shared/`), and Trillis purple active tokens (`--accent-purple-*`, never `--status-info-*`).
 5. **Verify quality standards:** Confirm compliance with [`CODE_QUALITY.md`](./CODE_QUALITY.md) (file size, hooks, strict TypeScript, local-first security, tests).
 
 ## 1. Localized Fixes (Styling, Copy, Single-Component Bugs)

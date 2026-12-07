@@ -1,5 +1,7 @@
 import { TEXT_CODE_EXTENSIONS, getFile } from '@/lib/fileStore';
 import {
+  ACTIVE_MARKUP_EXTENSIONS,
+  ACTIVE_MARKUP_MIME_TYPES,
   BLOCKED_INLINE_EXTENSIONS,
   BLOCKED_INLINE_MIME_TYPES,
   isAllowedRasterImage,
@@ -50,8 +52,17 @@ function getLowerExtension(fileName: string): string {
   return lastDot >= 0 ? trimmed.slice(lastDot).toLowerCase() : '';
 }
 
+function isBlockedFromInlineTab(mimeType: string, extension: string): boolean {
+  return (
+    BLOCKED_INLINE_MIME_TYPES.has(mimeType) ||
+    BLOCKED_INLINE_EXTENSIONS.has(extension) ||
+    ACTIVE_MARKUP_MIME_TYPES.has(mimeType) ||
+    ACTIVE_MARKUP_EXTENSIONS.has(extension)
+  );
+}
+
 function isTextOrCodeFile(mimeType: string, extension: string): boolean {
-  if (BLOCKED_INLINE_MIME_TYPES.has(mimeType) || BLOCKED_INLINE_EXTENSIONS.has(extension)) {
+  if (isBlockedFromInlineTab(mimeType, extension)) {
     return false;
   }
   return (
@@ -62,7 +73,7 @@ function isTextOrCodeFile(mimeType: string, extension: string): boolean {
 }
 
 function isInlineTabMedia(mimeType: string, extension: string, fileName: string): boolean {
-  if (BLOCKED_INLINE_MIME_TYPES.has(mimeType) || BLOCKED_INLINE_EXTENSIONS.has(extension)) {
+  if (isBlockedFromInlineTab(mimeType, extension)) {
     return false;
   }
   if (isAllowedRasterImage(fileName, mimeType) || INLINE_TAB_MIME_TYPES.has(mimeType)) {

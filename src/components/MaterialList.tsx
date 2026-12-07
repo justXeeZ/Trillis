@@ -238,7 +238,7 @@ export function MaterialList({
     const displayUrl = formatDisplayUrl(safeUrl);
     const resolved = resolveEmbedUrl(safeUrl);
 
-    if (resolved.kind === 'external') {
+    if (!resolved.embeddable) {
       return (
         <li key={`${safeUrl}-${idx}`}>
           <button

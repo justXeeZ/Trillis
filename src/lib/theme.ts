@@ -37,6 +37,10 @@ export const RESOURCE_BADGE_STYLES = {
     label: 'Audio',
     className: 'bg-purple-300 text-slate-950 dark:bg-purple-400/25 dark:text-purple-200',
   },
+  image: {
+    label: 'Image',
+    className: 'bg-cyan-200 text-slate-950 dark:bg-cyan-400/20 dark:text-cyan-200',
+  },
   playlist: {
     label: 'Playlist',
     className: 'bg-red-600 text-white dark:bg-red-600 dark:text-white',
