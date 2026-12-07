@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <style>
+    :root {
+      --bg-1: #1e293b; --bg-2: #121926; --bg-3: #0b0f17;
+      --stem-1: #fdfcfa; --stem-2: #e2e8f0; --stem-3: #cbd5e1;
+      --vio-1: #ddd6fe; --vio-2: #a78bfa; --vio-3: #7c3aed;
+      --amb-1: #fde68a; --amb-2: #fbbf24; --amb-3: #f59e0b;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-1: #ffffff; --bg-2: #faf8f4; --bg-3: #d9d4c9;
+        --stem-1: #1e293b; --stem-2: #121926; --stem-3: #0b0f17;
+        --vio-1: #a78bfa; --vio-2: #7c3aed; --vio-3: #6d28d9;
+        --amb-1: #fbbf24; --amb-2: #f59e0b; --amb-3: #d97706;
+      }
+    }
+  </style>
+  <defs>
+    <radialGradient id="b" cx="50" cy="50" r="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="var(--bg-1)" />
+      <stop offset="42%" stop-color="var(--bg-2)" />
+      <stop offset="100%" stop-color="var(--bg-3)" />
+    </radialGradient>
+    <linearGradient id="s" x1="34" y1="20" x2="34" y2="85" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="var(--stem-1)" />
+      <stop offset="50%" stop-color="var(--stem-2)" />
+      <stop offset="100%" stop-color="var(--stem-3)" />
+    </linearGradient>
+    <linearGradient id="v" x1="17" y1="45" x2="80" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="var(--vio-1)" />
+      <stop offset="55%" stop-color="var(--vio-2)" />
+      <stop offset="100%" stop-color="var(--vio-3)" />
+    </linearGradient>
+    <linearGradient id="a" x1="69" y1="13" x2="85" y2="31" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="var(--amb-1)" />
+      <stop offset="55%" stop-color="var(--amb-2)" />
+      <stop offset="100%" stop-color="var(--amb-3)" />
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" rx="22" fill="url(#b)" />
+  <path d="M61 65Q63 53 80 50" stroke="url(#v)" stroke-width="11" stroke-linecap="round" />
+  <line x1="34" y1="82" x2="34" y2="23" stroke="url(#s)" stroke-width="12" stroke-linecap="round" />
+  <line x1="61" y1="82" x2="61" y2="54" stroke="url(#s)" stroke-width="12" stroke-linecap="round" />
+  <line x1="17" y1="37" x2="77" y2="22" stroke="url(#v)" stroke-width="12" stroke-linecap="round" />
+  <circle cx="34" cy="32.75" r="9.5" fill="url(#v)" />
+  <circle cx="80" cy="50" r="8" fill="url(#v)" />
+  <circle cx="77" cy="22" r="10.5" fill="url(#a)" />
+</svg>

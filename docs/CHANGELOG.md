@@ -9,6 +9,14 @@ Version headings use `[MAJOR.MINOR.PATCH]` (with an optional `.a-z` suffix) clas
 - **`PATCH`**: Localized bug fixes, small UI polish, or targeted hardening without new features or breaking changes.
 - **`.a-z` suffix**: Follow-up documentation, audit, or metadata entries under the same release without changing app behavior.
 
+## [2.6.3]
+
+### Changed
+- **Catalog Hero Wordmark (`CatalogPage`)**: Replaced the violet-gradient `Trillis` text heading with the inline `TrillisWordmark` (theme-aware via `--logo-*` tokens), keeping an `sr-only` `<h1>` title.
+- **Catalog Empty State (`CatalogPage`)**: The empty/no-bookmarks/no-progress panel now uses the shared `EmptyState` (dashed box, `role="status"`).
+- **Assessment Overview (`AssessmentOverviewPhase`)**: Moved the exam/assignment mode note below the question navigator color key.
+- **Browser-Themed Favicon (`public/favicon.svg`, `index.html`)**: Replaced the inline light-only data-URI icon with a standalone SVG whose embedded `prefers-color-scheme` styles show a dark tile in light browser mode and a light tile in dark browser mode, following only the browser/OS theme (not the in-app toggle).
+
 ## [2.6.2]
 
 ### Fixed
