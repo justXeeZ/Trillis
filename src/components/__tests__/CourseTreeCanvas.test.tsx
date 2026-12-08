@@ -828,5 +828,72 @@ describe('CourseTreeCanvas', () => {
       fireEvent.touchEnd(scrollEl, { touches: [] });
       expect(scrollBySpy).toHaveBeenCalled();
     });
+
+    it('does not capture pointer on node click when PointerEvent is supported, and captures only after drag threshold', () => {
+      const originalPointerEvent = window.PointerEvent;
+      class MockPointerEvent extends MouseEvent {
+        pointerId: number;
+        pointerType: string;
+        constructor(type: string, params: PointerEventInit = {}) {
+          super(type, params);
+          this.pointerId = params.pointerId ?? 1;
+          this.pointerType = params.pointerType ?? 'mouse';
+        }
+      }
+      vi.stubGlobal('PointerEvent', MockPointerEvent);
+
+      try {
+        const onSelectLesson = vi.fn();
+        const lesson = demoCourse.chapters[0].lessons[0];
+
+        const { container } = render(
+          <CourseTreeCanvas
+            layout={layout}
+            statuses={{}}
+            onSelectLesson={onSelectLesson}
+            onSelectChapter={vi.fn()}
+            onQuickToggleDone={vi.fn()}
+            onContextMenuLesson={vi.fn()}
+          />
+        );
+
+        const scrollEl = container.querySelector('[data-testid="tree-scroll-container"]') as HTMLElement;
+        const zoomWrapper = container.querySelector('svg[role="img"]')?.parentElement as HTMLElement;
+        const lessonGroup = container.querySelector(`g[data-node-id="${lesson.id}"]`) as SVGGElement;
+
+        let capturedPointerId: number | null = null;
+        const setPointerCapture = vi.fn((id: number) => {
+          capturedPointerId = id;
+        });
+        const hasPointerCapture = vi.fn((id: number) => capturedPointerId === id);
+        const releasePointerCapture = vi.fn((id: number) => {
+          if (capturedPointerId === id) capturedPointerId = null;
+        });
+        Object.defineProperty(scrollEl, 'setPointerCapture', { configurable: true, value: setPointerCapture });
+        Object.defineProperty(scrollEl, 'hasPointerCapture', { configurable: true, value: hasPointerCapture });
+        Object.defineProperty(scrollEl, 'releasePointerCapture', { configurable: true, value: releasePointerCapture });
+
+        // Clicking a node (pointerdown -> pointerup -> click without drag) must not capture pointer
+        fireEvent.pointerDown(lessonGroup, { pointerId: 1, pointerType: 'mouse', button: 0, clientX: 100, clientY: 100 });
+        expect(setPointerCapture).not.toHaveBeenCalled();
+
+        fireEvent.pointerUp(lessonGroup, { pointerId: 1, pointerType: 'mouse', button: 0, clientX: 100, clientY: 100 });
+        fireEvent.click(lessonGroup);
+        expect(onSelectLesson).toHaveBeenCalledWith(lesson.id);
+
+        // Dragging past threshold captures pointer, pans, and releases on pointerup
+        fireEvent.pointerDown(lessonGroup, { pointerId: 2, pointerType: 'mouse', button: 0, clientX: 100, clientY: 100 });
+        expect(setPointerCapture).not.toHaveBeenCalled();
+
+        fireEvent.pointerMove(scrollEl, { pointerId: 2, pointerType: 'mouse', clientX: 130, clientY: 120 });
+        expect(setPointerCapture).toHaveBeenCalledWith(2);
+        expect(zoomWrapper.style.transform).toBe('translate3d(30px, 20px, 0) scale(1)');
+
+        fireEvent.pointerUp(scrollEl, { pointerId: 2, pointerType: 'mouse', button: 0, clientX: 130, clientY: 120 });
+        expect(releasePointerCapture).toHaveBeenCalledWith(2);
+      } finally {
+        vi.stubGlobal('PointerEvent', originalPointerEvent);
+      }
+    });
   });
 });

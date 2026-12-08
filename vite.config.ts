@@ -5,6 +5,9 @@ import path from 'node:path';
 
 export default defineConfig({
   base: process.env.VITE_BASE_PATH ?? '/Trillis/',
+  server: {
+    host: true,
+  },
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {

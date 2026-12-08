@@ -312,6 +312,9 @@ export function useCanvasViewport(options: UseCanvasViewportOptions) {
     [clampPanFor]
   );
 
+  const supportsPointerEvents =
+    typeof window !== 'undefined' && 'PointerEvent' in window;
+
   const isDragActive = useCallback(
     () => gestureRef.current !== null && gestureRef.current.moved,
     []
@@ -382,7 +385,7 @@ export function useCanvasViewport(options: UseCanvasViewportOptions) {
 
       return false;
     },
-    [viewportRef]
+    [supportsPointerEvents, viewportRef]
   );
 
   const movePointer = useCallback(
@@ -445,6 +448,18 @@ export function useCanvasViewport(options: UseCanvasViewportOptions) {
 
         if (!gesture.moved && Math.hypot(dx, dy) > DRAG_THRESHOLD_PX) {
           gesture.moved = true;
+          const vpEl = viewportRef.current;
+          if (
+            supportsPointerEvents &&
+            vpEl &&
+            typeof vpEl.setPointerCapture === 'function'
+          ) {
+            try {
+              vpEl.setPointerCapture(pointerId);
+            } catch {
+              // Ignore synthetic events without active pointer
+            }
+          }
         }
         if (!gesture.moved) return;
 
@@ -484,11 +499,27 @@ export function useCanvasViewport(options: UseCanvasViewportOptions) {
         writeDomTransform(nextPan, currentZoom);
       }
     },
-    [clampPanFor, getClampOptions, measureViewport, viewportRef, writeDomTransform]
+    [clampPanFor, getClampOptions, measureViewport, supportsPointerEvents, viewportRef, writeDomTransform]
   );
 
   const endPointer = useCallback(
     (pointerId: number, isCancel = false) => {
+      const vpEl = viewportRef.current;
+      if (
+        supportsPointerEvents &&
+        vpEl &&
+        typeof vpEl.hasPointerCapture === 'function' &&
+        typeof vpEl.releasePointerCapture === 'function'
+      ) {
+        try {
+          if (vpEl.hasPointerCapture(pointerId)) {
+            vpEl.releasePointerCapture(pointerId);
+          }
+        } catch {
+          // Ignore synthetic events without active pointer
+        }
+      }
+
       const ended = pointersRef.current.get(pointerId);
       pointersRef.current.delete(pointerId);
 
@@ -568,7 +599,7 @@ export function useCanvasViewport(options: UseCanvasViewportOptions) {
         currentOpts.onTap(tapPoint);
       }
     },
-    [viewportRef]
+    [supportsPointerEvents, viewportRef]
   );
 
   // Native non-passive wheel listener for smooth focal-point zoom & boundary scroll chaining
@@ -666,13 +697,10 @@ export function useCanvasViewport(options: UseCanvasViewportOptions) {
     return () => el.removeEventListener('wheel', handleWheel);
   }, [attachKey, clampPanFor, getClampOptions, measureViewport, viewportRef, writeDomTransform]);
 
-  const supportsPointerEvents =
-    typeof window !== 'undefined' && 'PointerEvent' in window;
-
   const onPointerDown = useCallback(
     (e: ReactPointerEvent<HTMLElement>) => {
       if (!supportsPointerEvents) return;
-      const started = startPointer(
+      startPointer(
         e.pointerId,
         e.clientX,
         e.clientY,
@@ -680,13 +708,6 @@ export function useCanvasViewport(options: UseCanvasViewportOptions) {
         e.target,
         e.pointerType || 'mouse'
       );
-      if (started && typeof e.currentTarget.setPointerCapture === 'function') {
-        try {
-          e.currentTarget.setPointerCapture(e.pointerId);
-        } catch {
-          // Ignore synthetic events without active pointer
-        }
-      }
     },
     [startPointer, supportsPointerEvents]
   );
