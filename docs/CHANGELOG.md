@@ -9,6 +9,12 @@ Version headings use `[MAJOR.MINOR.PATCH]` (with an optional `.a-z` suffix) clas
 - **`PATCH`**: Localized bug fixes, small UI polish, or targeted hardening without new features or breaking changes.
 - **`.a-z` suffix**: Follow-up documentation, audit, or metadata entries under the same release without changing app behavior.
 
+## [2.7.1]
+
+### Changed
+- **Quick Start Guide & Screenshots (`QuickStartPage`, `public/screenshots/quick-start/`)**: Refreshed all 6 Light/Dark screenshot pairs against the current UI (including the SVG `Trillis` wordmark catalog hero), added a top quick-action banner (`Try Sample Course` / `Create Course`), documented the v2.7.0 offline multi-format file viewer, clarified Exam vs. Assignment modes and local-first storage backups, and added a dedicated **Keyboard Shortcuts** section (`#shortcuts`).
+- **Repository README (`README.md`)**: Overhauled `README.md` with a theme-aware SVG wordmark hero, a dedicated section noting the `roadmap.sh` inspiration and Trillis's distinct course-workspace purpose, feature highlights, theme-aware screenshots, tech stack, and documentation links.
+
 ## [2.7.0]
 
 ### Added

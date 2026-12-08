@@ -5,11 +5,16 @@ import {
   CheckCircle2,
   Compass,
   FileJson,
+  FileText,
   GitBranch,
   GraduationCap,
+  Keyboard,
   Layers,
   Pencil,
+  Play,
+  Plus,
   Search,
+  ShieldAlert,
 } from 'lucide-react';
 import { ContentPageLayout } from '@/components/content/ContentPageLayout';
 import { ContentSection } from '@/components/content/ContentSection';
@@ -19,10 +24,11 @@ import { BRAND } from '@/config/brand';
 const QUICK_START_TOC = [
   { href: '#catalog', label: '1. Browsing & Finding Courses' },
   { href: '#tree-checklist', label: '2. Course Tree & Syllabus Checklist' },
-  { href: '#progress-drawers', label: '3. Progress Tracking & Item Drawers' },
+  { href: '#progress-drawers', label: '3. Progress, Drawers & File Viewer' },
   { href: '#assessments', label: '4. Interactive Assessments' },
   { href: '#editor', label: '5. Creating & Editing Courses' },
   { href: '#backup-export', label: '6. Backup, Export & AI Authoring' },
+  { href: '#shortcuts', label: '7. Keyboard Shortcuts' },
 ] as const;
 
 const kbdClass =
@@ -30,6 +36,30 @@ const kbdClass =
 
 const inlineCodeClass =
   'rounded bg-[var(--surface-2)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-primary)]';
+
+const SHORTCUT_GROUPS = [
+  {
+    scope: 'Global',
+    items: [
+      { keys: ['Ctrl+K', '/'], action: 'Open instant search across courses, chapters, and lessons' },
+      { keys: ['Esc'], action: 'Close active drawer, modal, or search dialog' },
+    ],
+  },
+  {
+    scope: 'Course Tree',
+    items: [
+      { keys: ['Shift+Click'], action: 'Toggle a node Done / Todo directly on the canvas' },
+      { keys: ['M'], action: 'Open status popover on the focused tree node (or right-click)' },
+    ],
+  },
+  {
+    scope: 'Item Drawer',
+    items: [
+      { keys: ['L', 'D', 'S'], action: 'Set status to Learning, Done, or Skipped' },
+      { keys: ['←', '→'], action: 'Step to the previous or next item in the syllabus' },
+    ],
+  },
+] as const;
 
 export function QuickStartPage() {
   return (
@@ -41,8 +71,8 @@ export function QuickStartPage() {
       description={
         <>
           A visual walkthrough of {BRAND.name}&apos;s local-first study roadmaps—from browsing your
-          course catalog and tracking syllabus progress to taking KaTeX assessments, authoring
-          courses, and backing up your data.
+          course catalog, tracking syllabus progress, and opening built-in document/media viewers to
+          taking KaTeX assessments, authoring courses, and backing up your data.
         </>
       }
       tocItems={QUICK_START_TOC}
@@ -50,6 +80,34 @@ export function QuickStartPage() {
       backTo="/"
       backLabel="All Courses"
     >
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--recommended-border)] bg-[var(--accent-purple-soft-bg)] p-4">
+        <div className="space-y-0.5">
+          <p className="text-sm font-semibold text-[var(--text-primary)]">
+            New here? Jump straight in
+          </p>
+          <p className="text-xs text-[var(--text-secondary)]">
+            Explore the built-in <strong>GUIDE101</strong> walkthrough course or start building your
+            own syllabus right away.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to="/course/guide101-quick-start"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-1)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-hover)]"
+          >
+            <Play className="h-3.5 w-3.5 text-[var(--accent-purple-text)]" aria-hidden="true" />
+            Try Sample Course
+          </Link>
+          <Link
+            to="/editor/new"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-violet-600 to-purple-600 px-3 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90"
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            Create Course
+          </Link>
+        </div>
+      </div>
+
       <ContentSection id="catalog">
         <div className="space-y-1">
           <h2 className="text-lg font-bold text-[var(--text-primary)]">
@@ -154,7 +212,7 @@ export function QuickStartPage() {
       <ContentSection id="progress-drawers">
         <div className="space-y-1">
           <h2 className="text-lg font-bold text-[var(--text-primary)]">
-            3. Progress Tracking &amp; Item Drawers
+            3. Progress, Drawers &amp; File Viewer
           </h2>
           <p className="text-sm text-[var(--text-secondary)]">
             Click any chapter, sub-lesson, or supplement node to open its slide-over drawer with
@@ -166,7 +224,7 @@ export function QuickStartPage() {
           <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] p-3.5">
             <h3 className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
               <CheckCircle2 className="h-3.5 w-3.5 text-[var(--accent-done)]" aria-hidden="true" />
-              Status &amp; Keyboard Shortcuts
+              Status &amp; Prerequisites
             </h3>
             <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
               Toggle <code className={inlineCodeClass}>Learning</code> (<kbd className={kbdClass}>L</kbd>),{' '}
@@ -174,7 +232,7 @@ export function QuickStartPage() {
               <code className={inlineCodeClass}>Skip</code> (<kbd className={kbdClass}>S</kbd>), and
               step between items with <kbd className={kbdClass}>←</kbd> /{' '}
               <kbd className={kbdClass}>→</kbd>. Marking an item Skipped excludes it from the
-              required denominator.
+              required denominator; prerequisite chips jump straight to dependencies.
             </p>
           </div>
           <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] p-3.5">
@@ -187,6 +245,27 @@ export function QuickStartPage() {
               embedded videos, slides, PDFs, or uploaded files directly inside the built-in viewer,
               and switch to the <strong>Notes</strong> tab for study notes.
             </p>
+          </div>
+        </div>
+
+        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] p-3.5">
+          <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
+            <FileText className="h-3.5 w-3.5 text-[var(--accent-purple-text)]" aria-hidden="true" />
+            Built-in Multi-Format File Viewer (Offline Ready)
+          </h3>
+          <div className="grid grid-cols-1 gap-2 text-xs leading-relaxed text-[var(--text-secondary)] sm:grid-cols-3">
+            <div>
+              <span className="font-semibold text-[var(--text-primary)]">Documents &amp; Books:</span>{' '}
+              PDF (outline, search, Original/Cream/Dark tints), Word (<code className={inlineCodeClass}>.docx</code>), EPUB, and Markdown with KaTeX.
+            </div>
+            <div>
+              <span className="font-semibold text-[var(--text-primary)]">Slides &amp; Data:</span>{' '}
+              PowerPoint (<code className={inlineCodeClass}>.pptx</code> with speaker notes), Spreadsheets (<code className={inlineCodeClass}>.xlsx</code>, <code className={inlineCodeClass}>.ods</code>, <code className={inlineCodeClass}>.csv</code>), and Jupyter Notebooks (<code className={inlineCodeClass}>.ipynb</code>).
+            </div>
+            <div>
+              <span className="font-semibold text-[var(--text-primary)]">Code, Web &amp; Media:</span>{' '}
+              Syntax-highlighted code, sandboxed HTML/SVG/XML, zoomable images, and audio/video players (<code className={inlineCodeClass}>0.5x–2x</code> speed).
+            </div>
           </div>
         </div>
 
@@ -205,8 +284,8 @@ export function QuickStartPage() {
           </h2>
           <p className="text-sm text-[var(--text-secondary)]">
             Lessons and chapters can include built-in interactive <strong>Exams</strong> (timed,
-            graded at submission) and <strong>Assignments</strong> (untimed practice with instant
-            feedback and hints), complete with KaTeX LaTeX math rendering.
+            graded at submission, hints hidden) and <strong>Assignments</strong> (untimed practice
+            with instant feedback and hints), complete with KaTeX LaTeX math rendering.
           </p>
         </div>
 
@@ -218,9 +297,9 @@ export function QuickStartPage() {
             <code className={inlineCodeClass}>short-answer</code>.
           </li>
           <li>
-            Use the visual <strong>Assessment Builder</strong> inside the Course Editor to author
-            questions, attach header images, and preview KaTeX math live—or import a{' '}
-            <code className={inlineCodeClass}>.assessment.json</code> file.
+            Use the visual <strong>Assessment Builder</strong> (<code className={inlineCodeClass}>Edit | Preview | Settings</code>)
+            inside the Course Editor to author questions, attach click-to-zoom header images, and
+            preview KaTeX math live—or import an <code className={inlineCodeClass}>.assessment.json</code> file.
           </li>
         </ul>
 
@@ -294,6 +373,22 @@ export function QuickStartPage() {
           </div>
         </div>
 
+        <div className="flex items-start gap-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] p-3.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+          <ShieldAlert
+            className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-amber)]"
+            aria-hidden="true"
+          />
+          <p>
+            <strong className="text-[var(--text-primary)]">Local-first storage tip:</strong> Courses,
+            uploaded files, and study progress live in your browser&apos;s{' '}
+            <code className={inlineCodeClass}>localStorage</code> and{' '}
+            <code className={inlineCodeClass}>IndexedDB</code>. Export a{' '}
+            <code className={inlineCodeClass}>.course.zip</code> or progress{' '}
+            <code className={inlineCodeClass}>.json</code> backup before clearing browser site data
+            or switching devices.
+          </p>
+        </div>
+
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--recommended-border)] bg-[var(--accent-purple-soft-bg)] p-4">
           <div className="space-y-0.5">
             <p className="flex items-center gap-1.5 text-sm font-semibold text-[var(--text-primary)]">
@@ -315,6 +410,47 @@ export function QuickStartPage() {
             Open Data Formats Guide
             <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           </Link>
+        </div>
+      </ContentSection>
+
+      <ContentSection id="shortcuts">
+        <div className="space-y-1">
+          <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]">
+            <Keyboard className="h-4 w-4 text-[var(--accent-purple-text)]" aria-hidden="true" />
+            7. Keyboard Shortcuts
+          </h2>
+          <p className="text-sm text-[var(--text-secondary)]">
+            Navigate courses, update progress, and search without leaving the keyboard.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {SHORTCUT_GROUPS.map((group) => (
+            <div
+              key={group.scope}
+              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] p-3.5"
+            >
+              <h3 className="mb-2 text-xs font-semibold text-[var(--text-primary)]">
+                {group.scope}
+              </h3>
+              <ul className="space-y-2">
+                {group.items.map((item) => (
+                  <li key={item.action} className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-1">
+                      {item.keys.map((key) => (
+                        <kbd key={key} className={kbdClass}>
+                          {key}
+                        </kbd>
+                      ))}
+                    </div>
+                    <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                      {item.action}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
       </ContentSection>
     </ContentPageLayout>

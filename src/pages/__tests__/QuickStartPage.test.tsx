@@ -37,7 +37,7 @@ describe('QuickStartPage', () => {
     expect(breadcrumbBar).toHaveAttribute('aria-hidden', 'true');
     expect(within(breadcrumbBar).getByText('Quick Start')).toBeInTheDocument();
 
-    // All 6 sections render as consistent surface-1 cards across all breakpoints
+    // All 7 sections render as consistent surface-1 cards across all breakpoints
     const sectionIds = [
       'catalog',
       'tree-checklist',
@@ -45,6 +45,7 @@ describe('QuickStartPage', () => {
       'assessments',
       'editor',
       'backup-export',
+      'shortcuts',
     ];
     for (const id of sectionIds) {
       const section = document.getElementById(id) as HTMLElement;
@@ -77,6 +78,12 @@ describe('QuickStartPage', () => {
 
     const dataFormatsLink = screen.getByRole('link', { name: /Open Data Formats Guide/i });
     expect(dataFormatsLink).toHaveAttribute('href', '/docs/data-formats');
+
+    const sampleCourseLink = screen.getByRole('link', { name: /Try Sample Course/i });
+    expect(sampleCourseLink).toHaveAttribute('href', '/course/guide101-quick-start');
+
+    const createCourseLink = screen.getByRole('link', { name: /Create Course/i });
+    expect(createCourseLink).toHaveAttribute('href', '/editor/new');
 
     for (const el of Array.from(container.querySelectorAll('*'))) {
       const cls = el.getAttribute('class') ?? '';
