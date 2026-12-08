@@ -33,7 +33,7 @@ export function ViewerZoomControls({
   readoutTestId,
 }: ViewerZoomControlsProps) {
   return (
-    <div className="flex flex-wrap items-center gap-1">
+    <div className="flex shrink-0 flex-nowrap items-center gap-1">
       {onFitWidth ? (
         <ViewerToolbarButton
           variant={variant}
@@ -70,7 +70,7 @@ export function ViewerZoomControls({
 
       <span
         data-testid={readoutTestId}
-        className="min-w-[3rem] text-center font-mono text-xs tabular-nums text-[var(--text-primary)]"
+        className="min-w-[2.5rem] text-center font-mono text-xs tabular-nums text-[var(--text-primary)]"
       >
         {zoomLabel}
       </span>

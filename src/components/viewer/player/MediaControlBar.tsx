@@ -306,7 +306,7 @@ export function MediaControlBar({
         )
       )}
 
-      <div ref={shortcutsRef} className="relative">
+      <div ref={shortcutsRef} className="relative hidden lg:block">
         {isOverlay ? (
           <button
             type="button"
@@ -388,8 +388,8 @@ export function MediaControlBar({
     return (
       <div className="flex w-full flex-col gap-1.5 text-xs">
         {seekSlider}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
+        <div className="flex flex-nowrap items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-1.5">
             {playButton}
             {skipButtons}
             {timeButton}

@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   Copy,
@@ -9,14 +9,16 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import {
-  buildImageTransform,
-  clampPan,
+  computeImageFitScale,
   formatZoomReadout,
+  MAX_IMAGE_ZOOM,
+  MIN_IMAGE_ZOOM,
   rotateClockwise,
   stepZoomIn,
   stepZoomOut,
   type ImageZoomMode,
   type Point,
+  type Size,
 } from '@/components/viewer/image/imageTransform';
 import {
   PreviewSourceTabs,
@@ -30,6 +32,7 @@ import { ViewerToolbarButton } from '@/components/viewer/shared/ViewerToolbarBut
 import { ViewerZoomControls } from '@/components/viewer/shared/ViewerZoomControls';
 import { useStageFullscreen } from '@/components/viewer/shared/useStageFullscreen';
 import type { ViewerRenderProps } from '@/components/viewer/viewerTypes';
+import { useCanvasViewport } from '@/hooks/useCanvasViewport';
 import { useCopyToClipboard } from '@/hooks/useCopyToClipboard';
 import { isTypingTarget } from '@/lib/domEvents';
 import { readBlobAsText } from '@/lib/fileRead';
@@ -38,14 +41,6 @@ import {
   MAX_TEXT_PREVIEW_BYTES,
   MAX_TEXT_PREVIEW_LINES,
 } from '@/lib/viewerFileClassifier';
-
-interface DragState {
-  pointerId: number;
-  startX: number;
-  startY: number;
-  originPan: Point;
-  moved: boolean;
-}
 
 export function ImageViewerView({
   source,
@@ -58,8 +53,7 @@ export function ImageViewerView({
   const srcUrl = source.kind === 'stored' ? source.blobUrl : source.url;
 
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const dragStateRef = useRef<DragState | null>(null);
-  const stageSizeRef = useRef<{ width: number; height: number }>({ width: 0, height: 0 });
+  const imgRef = useRef<HTMLImageElement | null>(null);
 
   const [svgTab, setSvgTab] = useState<PreviewSourceMode>('preview');
   const [svgWordWrap, setSvgWordWrap] = useState(false);
@@ -68,40 +62,94 @@ export function ImageViewerView({
   const [svgSourceTooLarge, setSvgSourceTooLarge] = useState(false);
 
   const [zoomMode, setZoomMode] = useState<ImageZoomMode>('fit');
-  const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
   const [rotation, setRotation] = useState(0);
+  const [naturalSize, setNaturalSize] = useState<Size | null>(null);
   const [controlsVisible, setControlsVisible] = useState(true);
-  const [isDragging, setIsDragging] = useState(false);
   const [imgError, setImgError] = useState(false);
 
   const { copied, copy } = useCopyToClipboard(2000);
   const { isStageFullscreen, isNativeFullscreen, toggleStageFullscreen } =
     useStageFullscreen(stageRef, registerEscapeHandler);
 
+  const fitScaleRef = useRef(1);
+  const zoomModeRef = useRef<ImageZoomMode>('fit');
+
+  const contentSizeFallback = useMemo<Size>(() => ({ width: 0, height: 0 }), []);
+  const [effectiveBounds, setEffectiveBounds] = useState<{ min: number; max: number }>({
+    min: MIN_IMAGE_ZOOM,
+    max: MAX_IMAGE_ZOOM,
+  });
+
+  const handleTap = useCallback(() => {
+    setControlsVisible((prev) => !prev);
+  }, []);
+
+  const handleDoubleTapRef = useRef<(tapPoint: Point) => void>(() => {});
+  const onDoubleTap = useCallback((tapPoint: Point) => {
+    handleDoubleTapRef.current(tapPoint);
+  }, []);
+
+  const handleZoomGesture = useCallback(() => {
+    setZoomMode('scale');
+  }, []);
+
+  const {
+    zoom,
+    viewportSize,
+    isDragging,
+    isInteracting,
+    transform,
+    measureViewport,
+    setViewportTransform,
+    zoomTo,
+    reclampCurrentPan,
+    handlers,
+  } = useCanvasViewport({
+    viewportRef: stageRef,
+    contentRef: imgRef,
+    contentSize: naturalSize ?? contentSizeFallback,
+    originMode: 'center',
+    minZoom: effectiveBounds.min,
+    maxZoom: effectiveBounds.max,
+    rotation,
+    wheelBehavior: 'zoom',
+    ignoreDragSelector: '[role="toolbar"], button',
+    attachKey: `${svgTab}:${imgError ? 'err' : 'ok'}:${srcUrl}`,
+    onZoomGesture: handleZoomGesture,
+    onTap: handleTap,
+    onDoubleTap,
+  });
+
+  const fitScale = useMemo(() => {
+    if (!naturalSize || viewportSize.width <= 0 || viewportSize.height <= 0) {
+      return 1;
+    }
+    return computeImageFitScale(viewportSize, naturalSize, rotation);
+  }, [naturalSize, viewportSize, rotation]);
+
+  useEffect(() => {
+    const nextMin = Math.min(MIN_IMAGE_ZOOM, fitScale);
+    const nextMax = Math.max(MAX_IMAGE_ZOOM, fitScale);
+    setEffectiveBounds((prev) =>
+      prev.min === nextMin && prev.max === nextMax ? prev : { min: nextMin, max: nextMax }
+    );
+  }, [fitScale]);
+
+  // Reset state when image source changes
   useEffect(() => {
     setZoomMode('fit');
-    setZoom(1);
-    setPan({ x: 0, y: 0 });
     setRotation(0);
+    setNaturalSize(null);
     setImgError(false);
     setSvgTab('preview');
-  }, [srcUrl]);
+    setViewportTransform(1, { x: 0, y: 0 }, false, 0);
+  }, [srcUrl, setViewportTransform]);
 
+  // Keep image fitted when in Fit mode and stage/natural size/rotation updates
   useEffect(() => {
-    const el = stageRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-
-    const updateSize = () => {
-      const rect = el.getBoundingClientRect();
-      stageSizeRef.current = { width: rect.width, height: rect.height };
-    };
-    updateSize();
-
-    const observer = new ResizeObserver(updateSize);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [svgTab]);
+    if (zoomMode !== 'fit') return;
+    setViewportTransform(fitScale, { x: 0, y: 0 }, false, rotation);
+  }, [zoomMode, fitScale, rotation, setViewportTransform]);
 
   useEffect(() => {
     if (!isSvg || svgTab !== 'source' || source.kind !== 'stored') {
@@ -146,90 +194,60 @@ export function ImageViewerView({
 
   const handleZoomIn = useCallback(() => {
     setZoomMode('scale');
-    setZoom((prev) => stepZoomIn(prev));
-  }, []);
+    zoomTo(stepZoomIn(zoom, effectiveBounds.min, effectiveBounds.max));
+  }, [effectiveBounds.max, effectiveBounds.min, zoom, zoomTo]);
 
   const handleZoomOut = useCallback(() => {
     setZoomMode('scale');
-    setZoom((prev) => stepZoomOut(prev));
-  }, []);
+    zoomTo(stepZoomOut(zoom, effectiveBounds.min, effectiveBounds.max));
+  }, [effectiveBounds.max, effectiveBounds.min, zoom, zoomTo]);
 
   const handleZoom100 = useCallback(() => {
     setZoomMode('scale');
-    setZoom(1);
-    setPan({ x: 0, y: 0 });
-  }, []);
+    setViewportTransform(1, { x: 0, y: 0 }, false, rotation);
+  }, [rotation, setViewportTransform]);
 
   const handleFit = useCallback(() => {
     setZoomMode('fit');
-    setZoom(1);
-    setPan({ x: 0, y: 0 });
-  }, []);
+    const vp = measureViewport();
+    const nextFit =
+      naturalSize && vp.width > 0 && vp.height > 0
+        ? computeImageFitScale(vp, naturalSize, rotation)
+        : 1;
+    setViewportTransform(nextFit, { x: 0, y: 0 }, false, rotation);
+  }, [measureViewport, naturalSize, rotation, setViewportTransform]);
 
   const handleRotate = useCallback(() => {
-    setRotation((prev) => rotateClockwise(prev));
-  }, []);
-
-  const canPan = zoomMode === 'scale';
-
-  const startDrag = useCallback(
-    (pointerId: number, clientX: number, clientY: number, button: number, target: EventTarget | null) => {
-      if (button !== 0) return;
-      const el = target as Element | null;
-      if (el?.closest('[role="toolbar"], button')) return;
-      dragStateRef.current = {
-        pointerId,
-        startX: clientX,
-        startY: clientY,
-        originPan: pan,
-        moved: false,
-      };
-      if (canPan) {
-        setIsDragging(true);
-      }
-    },
-    [canPan, pan]
-  );
-
-  const moveDrag = useCallback(
-    (pointerId: number, clientX: number, clientY: number) => {
-      const drag = dragStateRef.current;
-      if (!drag || drag.pointerId !== pointerId) return;
-      const dx = clientX - drag.startX;
-      const dy = clientY - drag.startY;
-      if (Math.hypot(dx, dy) > 4) {
-        drag.moved = true;
-      }
-      if (canPan && drag.moved) {
-        const { width, height } = stageSizeRef.current;
-        setPan(
-          clampPan(
-            { x: drag.originPan.x + dx, y: drag.originPan.y + dy },
-            width,
-            height,
-            zoom
-          )
-        );
-      }
-    },
-    [canPan, zoom]
-  );
-
-  const endDrag = useCallback((pointerId: number) => {
-    const drag = dragStateRef.current;
-    if (!drag || drag.pointerId !== pointerId) return;
-    const wasTap = !drag.moved;
-    dragStateRef.current = null;
-    setIsDragging(false);
-    if (wasTap) {
-      setControlsVisible((prev) => !prev);
+    const nextRot = rotateClockwise(rotation);
+    setRotation(nextRot);
+    if (zoomModeRef.current === 'fit') {
+      const vp = measureViewport();
+      const nextFit =
+        naturalSize && vp.width > 0 && vp.height > 0
+          ? computeImageFitScale(vp, naturalSize, nextRot)
+          : 1;
+      setViewportTransform(nextFit, { x: 0, y: 0 }, false, nextRot);
+    } else {
+      reclampCurrentPan(nextRot);
     }
-  }, []);
+  }, [measureViewport, naturalSize, reclampCurrentPan, rotation, setViewportTransform]);
 
-  const cancelDrag = useCallback(() => {
-    dragStateRef.current = null;
-    setIsDragging(false);
-  }, []);
+  useLayoutEffect(() => {
+    zoomModeRef.current = zoomMode;
+    fitScaleRef.current = fitScale;
+    handleDoubleTapRef.current = (tapPoint: Point) => {
+      if (zoomMode === 'fit') {
+        const targetZoom =
+          Math.abs(fitScale - 1) < 0.15
+            ? Math.min(effectiveBounds.max, Number((fitScale * 2).toFixed(2)))
+            : 1;
+        setZoomMode('scale');
+        zoomTo(targetZoom, tapPoint);
+      } else {
+        handleFit();
+      }
+    };
+  }, [zoomMode, fitScale, effectiveBounds.max, zoomTo, handleFit]);
 
   useEffect(() => {
     if (isSvg && svgTab !== 'preview') return;
@@ -287,11 +305,8 @@ export function ImageViewerView({
 
   const stageClassName =
     isStageFullscreen && !isNativeFullscreen
-      ? 'fixed inset-0 z-50 flex flex-col overflow-hidden viewer-dotted-canvas'
-      : 'relative flex min-h-[280px] flex-1 flex-col overflow-hidden viewer-dotted-canvas';
-
-  const supportsPointerEvents =
-    typeof window !== 'undefined' && 'PointerEvent' in window;
+      ? 'fixed inset-0 z-50 flex flex-col overflow-hidden touch-none viewer-dotted-canvas'
+      : 'relative flex min-h-[280px] flex-1 flex-col overflow-hidden touch-none viewer-dotted-canvas';
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
@@ -404,66 +419,45 @@ export function ImageViewerView({
         <div
           ref={stageRef}
           data-testid="image-stage"
-          onWheel={(e) => {
-            if (e.deltaY === 0) return;
-            if (e.deltaY < 0) {
-              handleZoomIn();
-            } else {
-              handleZoomOut();
-            }
-          }}
-          onPointerDown={(e) => {
-            if (supportsPointerEvents) {
-              startDrag(e.pointerId, e.clientX, e.clientY, e.button, e.target);
-            }
-          }}
-          onPointerMove={(e) => {
-            if (supportsPointerEvents) {
-              moveDrag(e.pointerId, e.clientX, e.clientY);
-            }
-          }}
-          onPointerUp={(e) => {
-            if (supportsPointerEvents) {
-              endDrag(e.pointerId);
-            }
-          }}
-          onPointerCancel={() => {
-            if (supportsPointerEvents) {
-              cancelDrag();
-            }
-          }}
-          onMouseDown={(e) => {
-            if (!supportsPointerEvents) {
-              startDrag(0, e.clientX, e.clientY, e.button, e.target);
-            }
-          }}
-          onMouseMove={(e) => {
-            if (!supportsPointerEvents) {
-              moveDrag(0, e.clientX, e.clientY);
-            }
-          }}
-          onMouseUp={() => {
-            if (!supportsPointerEvents) {
-              endDrag(0);
-            }
-          }}
+          {...handlers}
           className={`${stageClassName} ${
-            canPan ? (isDragging ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-default'
+            isDragging ? 'cursor-grabbing' : 'cursor-grab'
           }`}
         >
           <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden p-4 select-none">
             <img
+              ref={imgRef}
               src={srcUrl}
               alt={title}
               referrerPolicy="no-referrer"
               draggable={false}
-              onError={() => setImgError(true)}
-              style={{
-                transform: buildImageTransform(pan, zoomMode, zoom, rotation),
+              onLoad={(e) => {
+                const el = e.currentTarget;
+                if (el.naturalWidth > 0 && el.naturalHeight > 0) {
+                  setNaturalSize({ width: el.naturalWidth, height: el.naturalHeight });
+                }
               }}
-              className={`max-h-full max-w-full rounded-sm object-contain ${
-                isDragging ? '' : 'transition-transform duration-150 ease-out'
-              }`}
+              onError={() => setImgError(true)}
+              style={
+                naturalSize
+                  ? {
+                      width: `${naturalSize.width}px`,
+                      height: `${naturalSize.height}px`,
+                      maxWidth: 'none',
+                      maxHeight: 'none',
+                      transformOrigin: 'center center',
+                      transform,
+                    }
+                  : {
+                      transformOrigin: 'center center',
+                      transform,
+                    }
+              }
+              className={`${
+                naturalSize
+                  ? 'shrink-0 rounded-sm'
+                  : 'max-h-full max-w-full rounded-sm object-contain'
+              } ${isInteracting ? '' : 'transition-transform duration-150 ease-out'}`}
             />
           </div>
 
@@ -471,9 +465,11 @@ export function ImageViewerView({
             <ViewerFloatingPill visible={controlsVisible} ariaLabel="Image controls">
               <ViewerZoomControls
                 variant="pill"
-                zoomLabel={formatZoomReadout(zoomMode, zoom)}
+                zoomLabel={formatZoomReadout(zoom)}
                 onZoomOut={handleZoomOut}
                 onZoomIn={handleZoomIn}
+                canZoomOut={zoom > effectiveBounds.min + 0.001}
+                canZoomIn={zoom < effectiveBounds.max - 0.001}
                 onFitWidth={handleFit}
                 isFitWidth={zoomMode === 'fit'}
                 fitWidthLabel="Fit"
@@ -482,7 +478,7 @@ export function ImageViewerView({
 
               <ViewerToolbarButton
                 variant="pill"
-                active={zoomMode === 'scale' && zoom === 1}
+                active={zoomMode === 'scale' && Math.abs(zoom - 1) < 0.005}
                 onClick={handleZoom100}
                 className="font-mono"
               >

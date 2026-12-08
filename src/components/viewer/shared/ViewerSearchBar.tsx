@@ -61,7 +61,7 @@ export function ViewerSearchBar({
   }
 
   return (
-    <div className="flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-1)] px-1.5 py-0.5 focus-within:border-[var(--border-focus)]">
+    <div className="flex shrink-0 items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-1)] px-1.5 py-0.5 focus-within:border-[var(--border-focus)]">
       <Search className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
       <input
         ref={inputRef}

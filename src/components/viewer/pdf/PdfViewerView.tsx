@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Button } from '@/components/ui/Button';
-import { TOUCH_TARGET_44_CLASS } from '@/components/ui/buttonStyles';
+import { TOUCH_TARGET_COMPACT_CLASS } from '@/components/ui/buttonStyles';
 import { ReadingTintToggle } from '@/components/viewer/shared/ReadingTintToggle';
 import { ViewerErrorCard } from '@/components/viewer/shared/ViewerErrorCard';
 import { ViewerLoadingState } from '@/components/viewer/shared/ViewerLoadingState';
@@ -484,7 +484,7 @@ export function PdfViewerView({
     <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--surface-inset)]">
       <ViewerToolbar
         left={
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-nowrap items-center gap-1.5">
             <ViewerToolbarButton
               active={outlineOpen}
               onClick={() => setOutlineOpen((prev) => !prev)}
@@ -492,16 +492,16 @@ export function PdfViewerView({
               aria-pressed={outlineOpen}
             >
               <PanelLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">Outline</span>
+              <span className="hidden lg:inline">Outline</span>
             </ViewerToolbarButton>
 
-            <div className="flex items-center gap-1">
+            <div className="flex shrink-0 items-center gap-1">
               <button
                 type="button"
                 onClick={() => scrollToPage(currentPage - 1)}
                 disabled={currentPage <= 1}
                 aria-label="Previous page"
-                className={`${TOUCH_TARGET_44_CLASS} inline-flex h-7 w-7 items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--surface-1)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)]`}
+                className={`${TOUCH_TARGET_COMPACT_CLASS} inline-flex h-7 w-7 items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--surface-1)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)]`}
               >
                 <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -523,7 +523,7 @@ export function PdfViewerView({
                   }}
                   className="h-7 w-11 rounded border border-[var(--border-subtle)] bg-[var(--surface-1)] px-1.5 text-center font-mono text-xs tabular-nums text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none"
                 />
-                <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                <span className="shrink-0 font-mono text-xs tabular-nums text-[var(--text-muted)]">
                   / {numPages}
                 </span>
               </form>
@@ -533,7 +533,7 @@ export function PdfViewerView({
                 onClick={() => scrollToPage(currentPage + 1)}
                 disabled={currentPage >= numPages}
                 aria-label="Next page"
-                className={`${TOUCH_TARGET_44_CLASS} inline-flex h-7 w-7 items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--surface-1)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)]`}
+                className={`${TOUCH_TARGET_COMPACT_CLASS} inline-flex h-7 w-7 items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--surface-1)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)]`}
               >
                 <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -541,7 +541,7 @@ export function PdfViewerView({
           </div>
         }
         center={
-          <div className="flex flex-wrap items-center gap-1">
+          <div className="flex flex-nowrap items-center gap-1">
             <ViewerZoomControls
               zoomLabel={`${Math.round(activeScale * 100)}%`}
               onFitWidth={() => setZoomMode('fit-width')}
@@ -566,7 +566,7 @@ export function PdfViewerView({
           </div>
         }
         right={
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-nowrap items-center gap-1.5">
             <ViewerSearchBar
               open={searchOpen}
               onOpenChange={setSearchOpen}

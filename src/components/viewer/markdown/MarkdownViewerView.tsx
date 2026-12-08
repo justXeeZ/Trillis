@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
-import { Check, Copy, Download } from 'lucide-react';
+import { Check, Copy, Download, WrapText } from 'lucide-react';
 import 'katex/dist/katex.min.css';
 import '@/components/RichMathText.css';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -12,6 +12,7 @@ import { ViewerErrorCard } from '@/components/viewer/shared/ViewerErrorCard';
 import { ViewerLoadingState } from '@/components/viewer/shared/ViewerLoadingState';
 import { ViewerSearchBar } from '@/components/viewer/shared/ViewerSearchBar';
 import { ViewerToolbar } from '@/components/viewer/shared/ViewerToolbar';
+import { ViewerToolbarButton } from '@/components/viewer/shared/ViewerToolbarButton';
 import type { ViewerRenderProps } from '@/components/viewer/viewerTypes';
 import { renderMarkdownToHtml } from '@/components/viewer/markdown/markdownRenderer';
 import { BRAND } from '@/config/brand';
@@ -56,6 +57,7 @@ export function MarkdownViewerView({
   errorFallback,
 }: ViewerRenderProps) {
   const [mode, setMode] = useState<PreviewSourceMode>('preview');
+  const [wordWrap, setWordWrap] = useState(false);
   const [pendingExternalUrl, setPendingExternalUrl] = useState<string | null>(null);
   const [fallbackText, setFallbackText] = useState<string | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
@@ -305,6 +307,16 @@ export function MarkdownViewerView({
               ariaLabel="Search in Markdown"
               registerEscapeHandler={registerEscapeHandler}
             />
+            {mode === 'source' && (
+              <ViewerToolbarButton
+                active={wordWrap}
+                aria-pressed={wordWrap}
+                onClick={() => setWordWrap((prev) => !prev)}
+              >
+                <WrapText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Wrap</span>
+              </ViewerToolbarButton>
+            )}
             <Button
               variant="secondary"
               size="xs"
@@ -370,7 +382,14 @@ export function MarkdownViewerView({
                 <span className="w-10 shrink-0 select-none text-right tabular-nums text-[var(--text-muted)]">
                   {idx + 1}
                 </span>
-                <span className="min-w-0 flex-1 whitespace-pre-wrap break-words" dir="auto">
+                <span
+                  className={
+                    wordWrap
+                      ? 'min-w-0 flex-1 whitespace-pre-wrap break-words'
+                      : 'whitespace-pre'
+                  }
+                  dir="auto"
+                >
                   {line.length > 0
                     ? tokenizedSourceLines[idx].map((token, tokenIdx) => {
                         const tokenClass = SYNTAX_TOKEN_CLASS[token.type];

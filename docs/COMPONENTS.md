@@ -137,12 +137,16 @@ Check this registry during the **Reuse-First Gate** ([`CHANGE_PROTOCOL.md`](./CH
   - `useCourseEditorDraft` (`useCourseEditorDraft.ts`): Draft/baseline state, structural dirty comparison, event-driven `storeErrorMsg` clearing, validation trigger, and chapter/lesson/supplement CRUD with descendant prerequisite pruning.
   - `useEditorNavigationGuards` (`useEditorNavigationGuards.ts`): Registers `NavigationGuard` and handles `beforeunload`, `popstate`, and guarded link clicks.
   - `useMaterialsEditorState` (`useMaterialsEditorState.ts`): Material row keys, mode switching, drag-and-drop/file upload validation (auto-converting valid assessment JSON uploads to Interactive mode + `exam`/`assignment`), and inline `.assessment.json` import/export state.
+  - `useCanvasViewport` (`useCanvasViewport.ts`): Shared headless multi-touch/pointer viewport hook powering `CourseTreeCanvas` and `ImageViewerView` (GPU `translate3d`/`scale`/`rotate`, focal-point pinch & wheel zoom, 1↔2 finger handoff, unified `64px`-slack clamping, double-tap zoom, and parent-page vertical scroll chaining at bounds).
+  - `useBodyScrollLock` (`useBodyScrollLock.ts`): Shared React hook wrapping `src/lib/scrollLock.ts` so stacked `DrawerShell` and `ModalShell` surfaces share one reference-counted `document.body` scroll lock.
 - **Context & Providers/Stores (`src/context/`, `src/store/`):**
   - `navigationGuardContext.ts` & `NavigationGuardProvider.tsx`: Pure context/hook (`useNavigationGuard`) separated from `NavigationGuardProvider` component for clean `react-refresh` boundaries.
   - `useCourseStore.ts` & `CourseProvider.tsx`: Course catalog CRUD, rekeying, cross-tab `storage` sync, corrupt backup/recovery, and `PersistResult` error surfacing.
   - `useProgressStore.ts` & `ProgressProvider.tsx`: Statuses, skip math (`computeChapterStats`, `computeSpineSupplementStats`, `computeCourseStats`), bookmarks, assessment scores, prototype-safe record helpers, corrupt backup/recovery, and JSON backup/restore.
   - `useThemeStore.ts` & `ThemeProvider.tsx`: `'light' | 'dark' | 'system'` theme state synced with `THEME_STORAGE_KEY`.
 - **Domain Libraries (`src/lib/`, `src/data/`):**
+  - `canvasViewport.ts`: Shared canvas viewport transform math (`clampCanvasPan`, `computePanBounds`, `zoomAroundPoint`, `computeFitScale`, `getRotatedSize`, `buildCanvasTransform`, `normalizeWheelZoomFactor`) with unified `DEFAULT_PAN_SLACK` (`64px`) across `CourseTreeCanvas` and `ImageViewerView`.
+  - `scrollLock.ts`: Shared reference-counted `acquireBodyScrollLock` / `getActiveBodyScrollLockCount` utility used by `ModalShell` and `DrawerShell`.
   - `coursePrefix.ts`: Zero-dependency leaf `deriveCoursePrefix` (breaks `types/course.ts` ↔ `courseIds.ts` circular dependency).
   - `courseIds.ts`: Slug/ID derivation, position tags, generic `rekeyCourseContentIdsWithMap`, `validateRawCourseReferences`, and `pruneDanglingPrerequisites`.
   - `courseItems.ts`: `getOrderedSpineEntries`, `getOrderedCourseItems`, `findCourseItem`, `isLeafChapter`, `isSupplementTrackable`.

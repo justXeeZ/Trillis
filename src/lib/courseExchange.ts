@@ -318,16 +318,34 @@ function buildAttachmentMap(rawAttachments: unknown): AttachmentMapResult {
   return { ok: true, map };
 }
 
+export interface CourseImportProgress {
+  phase: 'reading-archive' | 'validating' | 'extracting';
+  completed: number;
+  total: number;
+  currentFileName?: string;
+}
+
 export type CourseImportResult =
   | { ok: true; course: CourseTree; warnings: string[] }
   | { ok: false; error: string };
 
 type ReadAttachmentBlobFn = (path: string, mimeType: string) => Promise<Blob | null>;
 
+function yieldToMainThread(): Promise<void> {
+  return new Promise((resolve) => {
+    if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(() => resolve());
+    } else {
+      setTimeout(resolve, 0);
+    }
+  });
+}
+
 async function parseCourseEnvelopeAndResolve(
   text: string,
   existingSlugs: Iterable<string>,
-  readAttachmentBlob?: ReadAttachmentBlobFn
+  readAttachmentBlob?: ReadAttachmentBlobFn,
+  onProgress?: (progress: CourseImportProgress) => void
 ): Promise<CourseImportResult> {
   if (text.length > MAX_IMPORT_FILE_BYTES) {
     return {
@@ -420,6 +438,12 @@ async function parseCourseEnvelopeAndResolve(
   const attachmentMap = attachmentMapResult.map;
   const storedRefsByOldId = new Map<string, StoredFileRef>();
   const createdFileIds: string[] = [];
+  const totalAttachments = attachmentMap.size;
+  let processedAttachments = 0;
+
+  if (onProgress && readAttachmentBlob && totalAttachments > 0) {
+    onProgress({ phase: 'extracting', completed: 0, total: totalAttachments });
+  }
 
   async function resolveStoredFileRef(
     oldFileRef: StoredFileRef,
@@ -452,8 +476,19 @@ async function parseCourseEnvelopeAndResolve(
     const mimeType =
       attachment.mimeType.trim() || oldFileRef.mimeType || 'application/octet-stream';
 
+    if (onProgress && totalAttachments > 0) {
+      onProgress({
+        phase: 'extracting',
+        completed: processedAttachments,
+        total: totalAttachments,
+        currentFileName: name,
+      });
+      await yieldToMainThread();
+    }
+
     const blob = await readAttachmentBlob(attachment.path, mimeType);
     if (!blob) {
+      processedAttachments += 1;
       warnings.push(
         `${contextLabel}: attachment file "${attachment.path}" is missing from archive.`
       );
@@ -466,11 +501,13 @@ async function parseCourseEnvelopeAndResolve(
       type: mimeType,
     });
     if (!validation.ok) {
+      processedAttachments += 1;
       warnings.push(`${contextLabel}: ${validation.error}`);
       return null;
     }
 
     if (options?.requireImage && !isAllowedRasterImage(name, mimeType)) {
+      processedAttachments += 1;
       warnings.push(`${contextLabel}: attachment is not a supported image.`);
       return null;
     }
@@ -479,6 +516,16 @@ async function parseCourseEnvelopeAndResolve(
 
     await putFile(newFileId, blob, name, mimeType);
     createdFileIds.push(newFileId);
+    processedAttachments += 1;
+
+    if (onProgress && totalAttachments > 0) {
+      onProgress({
+        phase: 'extracting',
+        completed: Math.min(processedAttachments, totalAttachments),
+        total: totalAttachments,
+        currentFileName: name,
+      });
+    }
 
     const newFileRef: StoredFileRef = {
       id: newFileId,
@@ -654,18 +701,22 @@ export async function parseCourseImport(
 
 export async function parseCourseZipImport(
   zipBlob: Blob,
-  existingSlugs: Iterable<string>
+  existingSlugs: Iterable<string>,
+  onProgress?: (progress: CourseImportProgress) => void
 ): Promise<CourseImportResult> {
+  onProgress?.({ phase: 'reading-archive', completed: 0, total: 0 });
   const opened = await openCourseZipArchive(zipBlob, MAX_IMPORT_FILE_BYTES);
   if (!opened.ok) {
     return { ok: false, error: opened.error };
   }
 
   try {
+    onProgress?.({ phase: 'validating', completed: 0, total: 0 });
     return await parseCourseEnvelopeAndResolve(
       opened.archive.courseJsonText,
       existingSlugs,
-      opened.archive.readAttachmentBlob
+      opened.archive.readAttachmentBlob,
+      onProgress
     );
   } finally {
     await opened.archive.close();

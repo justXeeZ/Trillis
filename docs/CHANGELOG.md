@@ -9,6 +9,19 @@ Version headings use `[MAJOR.MINOR.PATCH]` (with an optional `.a-z` suffix) clas
 - **`PATCH`**: Localized bug fixes, small UI polish, or targeted hardening without new features or breaking changes.
 - **`.a-z` suffix**: Follow-up documentation, audit, or metadata entries under the same release without changing app behavior.
 
+## [2.8.0]
+
+### Added
+- **Shared Canvas Viewport Engine (`src/lib/canvasViewport.ts`, `src/hooks/useCanvasViewport.ts`)**: Extracted unified multi-touch pointer, focal-point pinch-to-zoom, wheel normalization, GPU `translate3d`/`scale`/`rotate`, double-tap zoom, and `64px`-slack boundary clamping logic shared across `CourseTreeCanvas` and `ImageViewerView`.
+- **Shared Reference-Counted Scroll Lock (`src/lib/scrollLock.ts`, `src/hooks/useBodyScrollLock.ts`)**: Unified `document.body` scroll locking across `ModalShell` and `DrawerShell` (+ `overscroll-contain` on `DrawerShell`) so scrolling past a drawer's max height never chains to the parent page, even when modals stack on top of drawers.
+- **Course ZIP Import Progress Bar (`ImportCourseDialog`, `courseExchange.ts`)**: Added live stage & per-file progress reporting (`Reading archive...` → `Validating course data...` → `Importing & extracting files (X / Y)...`) with main-thread frame yielding so mobile imports stay responsive, updated the button label to `"Importing & Extracting..."`, and guarded dismissal while importing.
+- **Code/Source `Wrap` Toggles (`NotebookViewerView`, `MarkdownViewerView`)**: Added `Wrap` toolbar toggles to Jupyter Notebook code cells/outputs and Markdown Source view for parity with `CodeTextViewerView`, `WebMarkupViewerView`, and SVG Source.
+
+### Changed
+- **SVG Course Tree Canvas (`CourseTreeCanvas` in Course Page & Editor Live Preview)**: Switched zooming from layout-thrashing width transitions to GPU-composited `translate3d` + `scale` on fixed intrinsic SVG dimensions inside a responsive bounded viewport frame with comfortable mobile/tablet `100%` base scaling, anchored two-finger pinch-to-zoom at the live pinch midpoint instead of the spine, and added smooth plain-wheel vertical panning with native parent-page scroll chaining at top/bottom bounds (plus `Ctrl/Meta+wheel` cursor-anchored zoom and touch vertical scroll chaining at bounds).
+- **Native Image Viewer & Lightbox (`ImageViewerView`, `imageTransform.ts`, `ViewerFloatingPill`, `ViewerToolbarButton`)**: Enabled mobile 1-finger touch panning and 2-finger focal-point pinch-to-zoom (`touch-none` + Pointer Events), unified `64px`-slack rotation-aware pan boundaries (always re-clamped on zoom-out and rotate), separated true `1:1` natural-pixel `100%` mode from `Fit` (which both downscales oversized images and upscales small images to fill the stage), updated the zoom readout to always show the actual natural-pixel percentage while highlighting `Fit`, added double-tap/double-click zoom (`Fit ↔ 100%` or `2×`), and restyled the floating control bar into a crisp solid tactile `rounded-lg` dock matching Trillis's design language.
+- **Mobile & Tablet Native Viewer Controls (`ViewerToolbar`, `ViewerToolbarButton`, `ViewerZoomControls`, `ReadingTintToggle`, `PdfViewerView`, `MediaControlBar`)**: Converted `< lg` viewer toolbars to single-row horizontally scrollable strips with `TOUCH_TARGET_COMPACT_CLASS` (eliminating multi-row wrapping and overlapping 44px tap targets), kept `MediaControlBar` overlay controls single-row on `375px` phones, and hid the `<Keyboard />` shortcut button/popover on phones and tablets (`hidden lg:block`).
+
 ## [2.7.1]
 
 ### Changed

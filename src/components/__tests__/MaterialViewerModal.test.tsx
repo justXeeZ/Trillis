@@ -371,7 +371,8 @@ describe('MaterialViewerModal', () => {
 
     const img = await screen.findByAltText('Architecture Diagram');
     expect(img).toHaveAttribute('src', 'blob:viewer-2');
-    expect(screen.getByTestId('image-zoom-readout')).toHaveTextContent('Fit');
+    expect(screen.getByTestId('image-zoom-readout')).toHaveTextContent('100%');
+    expect(screen.getByRole('button', { name: 'Fit' })).toHaveAttribute('aria-pressed', 'true');
 
     fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
     expect(screen.getByTestId('image-zoom-readout')).toHaveTextContent('125%');
@@ -386,7 +387,8 @@ describe('MaterialViewerModal', () => {
     expect(img.style.transform).toContain('scale(0.75)');
 
     fireEvent.click(screen.getByRole('button', { name: 'Fit' }));
-    expect(screen.getByTestId('image-zoom-readout')).toHaveTextContent('Fit');
+    expect(screen.getByTestId('image-zoom-readout')).toHaveTextContent('100%');
+    expect(screen.getByRole('button', { name: 'Fit' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('hands off audio-only .mp4 to AudioViewerView cleanly and resets on resource switch', async () => {
