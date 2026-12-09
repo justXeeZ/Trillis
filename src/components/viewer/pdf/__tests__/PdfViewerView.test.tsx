@@ -936,4 +936,82 @@ describe('PdfViewerView & PDF utilities', () => {
     expect(windowOpenSpy).not.toHaveBeenCalled();
     windowOpenSpy.mockRestore();
   });
+
+  it('supports clickable % zoom reset to 100%, arrow-key scroll + page stepping, and debounced Fit recalculation on resize', async () => {
+    const resizeCallbacks: Array<() => void> = [];
+    class MockResizeObserver {
+      constructor(cb: () => void) {
+        resizeCallbacks.push(cb);
+      }
+      observe = vi.fn();
+      disconnect = vi.fn();
+      unobserve = vi.fn();
+    }
+    vi.stubGlobal('ResizeObserver', MockResizeObserver);
+
+    try {
+      const mockDoc = createMockPdfDoc([
+        { textItems: ['Page 1'], width: 600, height: 800 },
+        { textItems: ['Page 2'], width: 600, height: 800 },
+      ]);
+      mockGetDocument.mockReturnValue({
+        promise: Promise.resolve(mockDoc as never),
+        destroy: vi.fn(),
+      } as never);
+
+      renderView(
+        <PdfViewerView
+          source={createStoredPdfSource()}
+          title="Keyboard & Fit PDF"
+          registerEscapeHandler={noopRegisterEscape}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('pdf-page-1')).toBeInTheDocument();
+      });
+
+      const scrollContainer = screen.getByTestId('pdf-scroll-container');
+      Object.defineProperty(scrollContainer, 'clientHeight', { configurable: true, value: 400 });
+      Object.defineProperty(scrollContainer, 'scrollHeight', { configurable: true, value: 1600 });
+      const scrollBySpy = vi.fn();
+      scrollContainer.scrollBy = scrollBySpy;
+
+      // ArrowDown / ArrowUp scroll vertically
+      fireEvent.keyDown(window, { key: 'ArrowDown' });
+      expect(scrollBySpy).toHaveBeenCalledWith(expect.objectContaining({ top: 64 }));
+      fireEvent.keyDown(window, { key: 'ArrowUp' });
+      expect(scrollBySpy).toHaveBeenCalledWith(expect.objectContaining({ top: -64 }));
+
+      // ArrowRight / ArrowLeft step pages
+      fireEvent.keyDown(window, { key: 'ArrowRight' });
+      expect(screen.getByLabelText('Current page')).toHaveValue('2');
+      fireEvent.keyDown(window, { key: 'ArrowLeft' });
+      expect(screen.getByLabelText('Current page')).toHaveValue('1');
+
+      // Zoom in then click % readout to reset to 100%
+      fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+      expect(screen.getByTestId('pdf-zoom-readout')).not.toHaveTextContent('100%');
+      fireEvent.click(screen.getByRole('button', { name: 'Reset zoom to 100%' }));
+      expect(screen.getByTestId('pdf-zoom-readout')).toHaveTextContent('100%');
+
+      // Debounced Fit recalculation on ResizeObserver
+      vi.useFakeTimers();
+      fireEvent.click(screen.getByRole('button', { name: 'Fit Width' }));
+      Object.defineProperty(scrollContainer, 'clientWidth', { configurable: true, value: 432 });
+      act(() => {
+        for (const cb of resizeCallbacks) cb();
+      });
+      // Not committed mid-animation before 120ms debounce
+      expect(screen.getByTestId('pdf-zoom-readout')).toHaveTextContent('131%');
+      act(() => {
+        vi.advanceTimersByTime(140);
+      });
+      // Viewport = 432 - 32 = 400, (400 - 16) / 600 = 0.64 -> 64%
+      expect(screen.getByTestId('pdf-zoom-readout')).toHaveTextContent('64%');
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
 });

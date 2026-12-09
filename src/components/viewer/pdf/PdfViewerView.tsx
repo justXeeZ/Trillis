@@ -1,25 +1,18 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   AlertTriangle,
-  ChevronLeft,
-  ChevronRight,
   Download,
   Lock,
-  PanelLeft,
-  RotateCw,
 } from 'lucide-react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Button } from '@/components/ui/Button';
-import { TOUCH_TARGET_44_CLASS } from '@/components/ui/buttonStyles';
-import { ReadingTintToggle } from '@/components/viewer/shared/ReadingTintToggle';
+import { useViewerKeyboardScroll } from '@/components/viewer/shared/useViewerKeyboardScroll';
 import { ViewerErrorCard } from '@/components/viewer/shared/ViewerErrorCard';
 import { ViewerLoadingState } from '@/components/viewer/shared/ViewerLoadingState';
-import { ViewerSearchBar } from '@/components/viewer/shared/ViewerSearchBar';
 import { ViewerToolbar } from '@/components/viewer/shared/ViewerToolbar';
-import { ViewerToolbarButton } from '@/components/viewer/shared/ViewerToolbarButton';
-import { ViewerZoomControls } from '@/components/viewer/shared/ViewerZoomControls';
 import type { ReadingTint, ViewerRenderProps } from '@/components/viewer/viewerTypes';
 import { BRAND } from '@/config/brand';
+import { isTypingTarget } from '@/lib/domEvents';
 import { PdfOutlineDrawer } from './PdfOutlineDrawer';
 import { PdfPageCanvas } from './PdfPageCanvas';
 import {
@@ -37,17 +30,6 @@ const ZOOM_STEP = 0.25;
 function clampScale(value: number): number {
   if (!Number.isFinite(value)) return 1;
   return Math.min(MAX_SCALE, Math.max(MIN_SCALE, Math.round(value * 100) / 100));
-}
-
-function isTypingTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  const tag = target.tagName;
-  return (
-    tag === 'INPUT' ||
-    tag === 'TEXTAREA' ||
-    tag === 'SELECT' ||
-    target.isContentEditable
-  );
 }
 
 function extractPageText(items: Array<{ str?: unknown }>): string {
@@ -80,7 +62,6 @@ export function PdfViewerView({
   const [passwordInput, setPasswordInput] = useState('');
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageInputText, setPageInputText] = useState('1');
   const [zoomMode, setZoomMode] = useState<ZoomMode>('fit-width');
   const [customScale, setCustomScale] = useState(1);
   const [rotation, setRotation] = useState<0 | 90 | 180 | 270>(0);
@@ -120,7 +101,6 @@ export function PdfViewerView({
   // Reset per-document state when pdfDoc changes
   useEffect(() => {
     setCurrentPage(1);
-    setPageInputText('1');
     setRotation(0);
     setZoomMode('fit-width');
     setCustomScale(1);
@@ -169,30 +149,43 @@ export function PdfViewerView({
     };
   }, [pdfDoc]);
 
-  // Observe viewport container size for responsive Fit Width / Fit Page
+  // Observe viewport container size for responsive Fit Width / Fit Page (debounced during pane slides)
   useEffect(() => {
     if (!scrollContainerEl) return;
 
-    const updateSize = () => {
+    const commitSize = () => {
       if (scrollContainerEl.clientWidth > 0 && scrollContainerEl.clientHeight > 0) {
-        setViewportBox({
-          width: Math.max(240, scrollContainerEl.clientWidth - 32),
-          height: Math.max(240, scrollContainerEl.clientHeight - 32),
-        });
+        const nextWidth = Math.max(240, scrollContainerEl.clientWidth - 32);
+        const nextHeight = Math.max(240, scrollContainerEl.clientHeight - 32);
+        setViewportBox((prev) =>
+          prev.width === nextWidth && prev.height === nextHeight
+            ? prev
+            : { width: nextWidth, height: nextHeight }
+        );
       }
     };
 
-    updateSize();
+    commitSize();
 
     if (typeof ResizeObserver === 'undefined') {
       return undefined;
     }
 
+    let timerId: number | null = null;
     const observer = new ResizeObserver(() => {
-      updateSize();
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+      }
+      timerId = window.setTimeout(() => {
+        timerId = null;
+        commitSize();
+      }, 120);
     });
     observer.observe(scrollContainerEl);
     return () => {
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+      }
       observer.disconnect();
     };
   }, [scrollContainerEl]);
@@ -221,7 +214,6 @@ export function PdfViewerView({
       if (numPages <= 0) return;
       const clamped = Math.min(Math.max(Math.round(targetPage), 1), numPages);
       setCurrentPage(clamped);
-      setPageInputText(String(clamped));
       const el = pageElements.get(clamped);
       if (el && typeof el.scrollIntoView === 'function') {
         el.scrollIntoView({ block: 'start', behavior: 'auto' });
@@ -247,13 +239,7 @@ export function PdfViewerView({
         }
       }
 
-      setCurrentPage((prev) => {
-        if (prev !== closestPage) {
-          setPageInputText(String(closestPage));
-          return closestPage;
-        }
-        return prev;
-      });
+      setCurrentPage((prev) => (prev !== closestPage ? closestPage : prev));
     };
 
     scrollContainerEl.addEventListener('scroll', handleScroll, { passive: true });
@@ -340,9 +326,34 @@ export function PdfViewerView({
     [activeScale]
   );
 
+  const handleResetZoom = useCallback(() => {
+    setZoomMode('custom');
+    setCustomScale(1);
+  }, []);
+
   const handleRotate = useCallback(() => {
     setRotation((prev) => ((prev + 90) % 360) as 0 | 90 | 180 | 270);
   }, []);
+
+  const handleCloseOutline = useCallback(() => {
+    setOutlineOpen(false);
+  }, []);
+
+  const handlePrevPage = useCallback(() => {
+    scrollToPage(currentPage - 1);
+  }, [scrollToPage, currentPage]);
+
+  const handleNextPage = useCallback(() => {
+    scrollToPage(currentPage + 1);
+  }, [scrollToPage, currentPage]);
+
+  useViewerKeyboardScroll({
+    enabled: status === 'ready' && !pendingExternalUrl,
+    scrollElement: scrollContainerEl,
+    onPrevPage: handlePrevPage,
+    onNextPage: handleNextPage,
+    enablePageKeys: true,
+  });
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -355,12 +366,6 @@ export function PdfViewerView({
       if (e.key === 'r' || e.key === 'R') {
         e.preventDefault();
         handleRotate();
-      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
-        e.preventDefault();
-        scrollToPage(currentPage - 1);
-      } else if (e.key === 'ArrowRight' || e.key === 'PageDown') {
-        e.preventDefault();
-        scrollToPage(currentPage + 1);
       } else if (e.key === '+' || e.key === '=') {
         e.preventDefault();
         handleZoomBy(ZOOM_STEP);
@@ -374,22 +379,12 @@ export function PdfViewerView({
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [status, pendingExternalUrl, handleRotate, scrollToPage, currentPage, handleZoomBy]);
+  }, [status, pendingExternalUrl, handleRotate, handleZoomBy]);
 
   const handlePasswordSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!passwordInput) return;
     submitPassword(passwordInput);
-  };
-
-  const handlePageInputSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const parsed = Number.parseInt(pageInputText, 10);
-    if (Number.isFinite(parsed)) {
-      scrollToPage(parsed);
-    } else {
-      setPageInputText(String(currentPage));
-    }
   };
 
   if (status === 'loading') {
@@ -483,107 +478,61 @@ export function PdfViewerView({
   return (
     <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--surface-inset)]">
       <ViewerToolbar
-        left={
-          <div className="flex flex-wrap items-center gap-1.5">
-            <ViewerToolbarButton
-              active={outlineOpen}
-              onClick={() => setOutlineOpen((prev) => !prev)}
-              aria-label="Toggle outline"
-              aria-pressed={outlineOpen}
-            >
-              <PanelLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">Outline</span>
-            </ViewerToolbarButton>
-
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => scrollToPage(currentPage - 1)}
-                disabled={currentPage <= 1}
-                aria-label="Previous page"
-                className={`${TOUCH_TARGET_44_CLASS} inline-flex h-7 w-7 items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--surface-1)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)]`}
-              >
-                <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-
-              <form onSubmit={handlePageInputSubmit} className="flex items-center gap-1">
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  aria-label="Current page"
-                  value={pageInputText}
-                  onChange={(e) => setPageInputText(e.target.value)}
-                  onBlur={() => {
-                    const parsed = Number.parseInt(pageInputText, 10);
-                    if (Number.isFinite(parsed)) {
-                      scrollToPage(parsed);
-                    } else {
-                      setPageInputText(String(currentPage));
-                    }
-                  }}
-                  className="h-7 w-11 rounded border border-[var(--border-subtle)] bg-[var(--surface-1)] px-1.5 text-center font-mono text-xs tabular-nums text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none"
-                />
-                <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
-                  / {numPages}
-                </span>
-              </form>
-
-              <button
-                type="button"
-                onClick={() => scrollToPage(currentPage + 1)}
-                disabled={currentPage >= numPages}
-                aria-label="Next page"
-                className={`${TOUCH_TARGET_44_CLASS} inline-flex h-7 w-7 items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--surface-1)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)]`}
-              >
-                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-        }
-        center={
-          <div className="flex flex-wrap items-center gap-1">
-            <ViewerZoomControls
-              zoomLabel={`${Math.round(activeScale * 100)}%`}
-              onFitWidth={() => setZoomMode('fit-width')}
-              isFitWidth={zoomMode === 'fit-width'}
-              onFitPage={() => setZoomMode('fit-page')}
-              isFitPage={zoomMode === 'fit-page'}
-              onZoomOut={() => handleZoomBy(-ZOOM_STEP)}
-              onZoomIn={() => handleZoomBy(ZOOM_STEP)}
-              canZoomOut={activeScale > MIN_SCALE}
-              canZoomIn={activeScale < MAX_SCALE}
-              readoutTestId="pdf-zoom-readout"
-            />
-
-            <ViewerToolbarButton
-              iconOnly
-              onClick={handleRotate}
-              aria-label="Rotate clockwise"
-              title="Rotate 90° (R)"
-            >
-              <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
-            </ViewerToolbarButton>
-          </div>
-        }
-        right={
-          <div className="flex flex-wrap items-center gap-1.5">
-            <ViewerSearchBar
-              open={searchOpen}
-              onOpenChange={setSearchOpen}
-              query={searchQuery}
-              onQueryChange={setSearchQuery}
-              matchCount={searchMatches.length}
-              activeMatchIndex={activeMatchIdx}
-              onStepMatch={handleStepMatch}
-              placeholder="Search in PDF..."
-              ariaLabel="Search in PDF"
-              countTestId="pdf-search-count"
-              registerEscapeHandler={registerEscapeHandler}
-            />
-
-            <ReadingTintToggle tint={tint} onChange={setTint} />
-          </div>
-        }
+        primaryPaneToggle={{
+          active: outlineOpen,
+          onToggle: () => setOutlineOpen((prev) => !prev),
+          label: 'Outline',
+          ariaLabel: 'Toggle outline',
+          ariaExpanded: outlineOpen,
+          icon: 'outline',
+        }}
+        pageNav={{
+          current: currentPage,
+          total: numPages,
+          onChange: scrollToPage,
+          editable: true,
+          ariaLabelPrefix: 'Page',
+        }}
+        zoom={{
+          label: `${Math.round(activeScale * 100)}%`,
+          onFitWidth: () => setZoomMode('fit-width'),
+          isFitWidth: zoomMode === 'fit-width',
+          fitWidthLabel: 'Fit Width',
+          fitWidthCompactLabel: 'Fit W',
+          onFitPage: () => setZoomMode('fit-page'),
+          isFitPage: zoomMode === 'fit-page',
+          fitPageLabel: 'Fit Page',
+          fitPageCompactLabel: 'Fit P',
+          onZoomOut: () => handleZoomBy(-ZOOM_STEP),
+          onZoomIn: () => handleZoomBy(ZOOM_STEP),
+          onResetZoom: handleResetZoom,
+          isResetActive: zoomMode === 'custom' && Math.abs(activeScale - 1) < 0.005,
+          canZoomOut: activeScale > MIN_SCALE,
+          canZoomIn: activeScale < MAX_SCALE,
+          readoutTestId: 'pdf-zoom-readout',
+        }}
+        rotate={{
+          onRotate: handleRotate,
+          ariaLabel: 'Rotate clockwise',
+          title: 'Rotate 90° (R)',
+        }}
+        search={{
+          open: searchOpen,
+          onOpenChange: setSearchOpen,
+          query: searchQuery,
+          onQueryChange: setSearchQuery,
+          matchCount: searchMatches.length,
+          activeMatchIndex: activeMatchIdx,
+          onStepMatch: handleStepMatch,
+          placeholder: 'Search in PDF...',
+          ariaLabel: 'Search in PDF',
+          countTestId: 'pdf-search-count',
+          registerEscapeHandler,
+        }}
+        tint={{
+          value: tint,
+          onChange: setTint,
+        }}
       />
 
       {magicWarning && (
@@ -603,7 +552,7 @@ export function PdfViewerView({
           pdfDoc={pdfDoc}
           onSelectPage={scrollToPage}
           onExternalLinkClick={(url) => setPendingExternalUrl(url)}
-          onClose={() => setOutlineOpen(false)}
+          onClose={handleCloseOutline}
           registerEscapeHandler={registerEscapeHandler}
         />
 

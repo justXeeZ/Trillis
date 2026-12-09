@@ -6,12 +6,12 @@ import {
   useMemo,
   useRef,
   useState,
-  type MouseEvent,
   type RefObject,
   type SyntheticEvent,
-  type TouchEvent,
 } from 'react';
 import { ZoomIn, ZoomOut, RotateCcw, Maximize2 } from 'lucide-react';
+import { useCanvasViewport } from '@/hooks/useCanvasViewport';
+import { DEFAULT_PAN_SLACK } from '@/lib/canvasViewport';
 import { isLeafChapter, isSupplementTrackable } from '@/lib/courseItems';
 import { ROADMAP_COLORS } from '@/lib/theme';
 import {
@@ -170,53 +170,34 @@ function renderContainerProgressBadge(
   );
 }
 
-const MOBILE_BREAKPOINT_PX = 640;
-const MIN_ZOOM = 0.5;
+const MOBILE_BASE_WIDTH_PX = 640;
+const BASE_MIN_ZOOM = 0.5;
 const MAX_ZOOM = 2.5;
+const ZOOM_STEP = 0.1;
 
-function getContainerInnerWidth(el: HTMLElement | null): number {
-  if (!el || el.clientWidth <= 0) return 0;
-  if (typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') {
-    return el.clientWidth;
-  }
-  const style = window.getComputedStyle(el);
-  const padLeft = Number.parseFloat(style.paddingLeft) || 0;
-  const padRight = Number.parseFloat(style.paddingRight) || 0;
-  return Math.max(0, el.clientWidth - padLeft - padRight);
-}
-
-function computeWrapperWidthForZoom(layoutWidth: number, targetZoom: number, cw: number): number {
-  const minW = Math.round(Math.min(layoutWidth, MOBILE_BREAKPOINT_PX) * targetZoom);
-  const maxW = Math.round(layoutWidth * targetZoom);
-  const pctW = Math.round(cw * targetZoom);
-  return Math.max(minW, Math.min(maxW, pctW));
+function computeTreeBaseScale(layoutWidth: number, cw: number): number {
+  if (cw <= 0 || layoutWidth <= 0 || cw >= layoutWidth) return 1;
+  const targetWidth = Math.max(Math.min(layoutWidth, MOBILE_BASE_WIDTH_PX), cw);
+  return Math.min(1, Number((targetWidth / layoutWidth).toFixed(4)));
 }
 
 function computeGeometricCenteredPanX(layoutWidth: number, targetZoom: number, cw: number): number {
-  if (cw <= 0) return 0;
-  const sw = computeWrapperWidthForZoom(layoutWidth, targetZoom, cw);
-  if (sw > cw) {
-    return -Math.round((sw - cw) / 2);
-  }
-  return 0;
+  if (cw <= 0 || layoutWidth <= 0) return 0;
+  return Math.round((cw - layoutWidth * targetZoom) / 2);
 }
 
 function computeSpineCenteredPanX(
-  layoutWidth: number,
   spineCenterX: number,
   targetZoom: number,
   cw: number
 ): number {
-  if (cw <= 0 || layoutWidth <= 0) return 0;
-  const sw = computeWrapperWidthForZoom(layoutWidth, targetZoom, cw);
-  const wrapperLeft = sw <= cw ? (cw - sw) / 2 : 0;
-  const spinePx = sw * (spineCenterX / layoutWidth);
-  return Math.round(cw / 2 - (wrapperLeft + spinePx));
+  if (cw <= 0) return 0;
+  return Math.round(cw / 2 - spineCenterX * targetZoom);
 }
 
-function computeFitZoom(layoutWidth: number, cw: number): number {
-  if (cw > 0 && cw < layoutWidth) {
-    return Math.max(MIN_ZOOM, Math.min(1, Number(((cw - 16) / layoutWidth).toFixed(2))));
+function computeTreeFitZoom(layoutWidth: number, cw: number): number {
+  if (cw > 0 && layoutWidth > 0 && cw < layoutWidth) {
+    return Math.max(0.25, Math.min(1, Number(((cw - 16) / layoutWidth).toFixed(2))));
   }
   return 1;
 }
@@ -888,33 +869,10 @@ export function CourseTreeCanvas({
   onHoverLesson,
   onLeaveLesson,
 }: CourseTreeCanvasProps) {
-  const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
-  const [isDragging, setIsDragging] = useState(false);
-  const [isPinching, setIsPinching] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const zoomWrapperRef = useRef<HTMLDivElement | null>(null);
-  const dragResetTimerRef = useRef<number | null>(null);
   const hasUserInteractedRef = useRef(false);
   const prevLayoutKeyRef = useRef<string>(`${layout.width}:${layout.spineCenterX}`);
-  const pinchStateRef = useRef<{
-    active: boolean;
-    startDist: number;
-    startZoom: number;
-  }>({
-    active: false,
-    startDist: 0,
-    startZoom: 1,
-  });
-
-  const clearDragResetTimer = useCallback(() => {
-    if (dragResetTimerRef.current !== null) {
-      window.clearTimeout(dragResetTimerRef.current);
-      dragResetTimerRef.current = null;
-    }
-  }, []);
-
-  useEffect(() => () => clearDragResetTimer(), [clearDragResetTimer]);
 
   const chapterStatsMap = useMemo(
     () =>
@@ -1001,28 +959,70 @@ export function CourseTreeCanvas({
     callbacksRef.current.onLeaveLesson?.(lessonId);
   }, []);
 
-  const getWrapperWidthForZoom = (targetZoom: number, cw: number) =>
-    computeWrapperWidthForZoom(layout.width, targetZoom, cw);
-
-  const getSpineCenteredPanX = useCallback(
-    (targetZoom = 1, cw = getContainerInnerWidth(scrollContainerRef.current)) =>
-      computeSpineCenteredPanX(layout.width, layout.spineCenterX, targetZoom, cw),
-    [layout.width, layout.spineCenterX]
+  const contentSize = useMemo(
+    () => ({ width: layout.width, height: layout.height }),
+    [layout.width, layout.height]
   );
 
-  const getGeometricCenteredPanX = useCallback(
-    (targetZoom = 1, cw = getContainerInnerWidth(scrollContainerRef.current)) =>
-      computeGeometricCenteredPanX(layout.width, targetZoom, cw),
-    [layout.width]
+  const getExtraBounds = useCallback(
+    (targetZoom: number, vp: { width: number; height: number }) => {
+      if (vp.width <= 0) return undefined;
+      const spinePanX = computeSpineCenteredPanX(layout.spineCenterX, targetZoom, vp.width);
+      return {
+        minX: spinePanX - DEFAULT_PAN_SLACK,
+        maxX: spinePanX + DEFAULT_PAN_SLACK,
+      };
+    },
+    [layout.spineCenterX]
   );
 
-  const handleFit = () => {
+  const handleUserInteract = useCallback(() => {
     hasUserInteractedRef.current = true;
-    const cw = getContainerInnerWidth(scrollContainerRef.current);
-    const fit = computeFitZoom(layout.width, cw);
-    setZoom(fit);
-    setPan({ x: getGeometricCenteredPanX(fit, cw), y: 0 });
-  };
+  }, []);
+
+  const [measuredWidth, setMeasuredWidth] = useState(0);
+
+  const baseScale = useMemo(
+    () => computeTreeBaseScale(layout.width, measuredWidth),
+    [layout.width, measuredWidth]
+  );
+
+  const effectiveMinZoom = useMemo(() => {
+    const fit = computeTreeFitZoom(layout.width, measuredWidth);
+    return Math.min(BASE_MIN_ZOOM * baseScale, fit);
+  }, [layout.width, measuredWidth, baseScale]);
+
+  const effectiveMaxZoom = useMemo(() => MAX_ZOOM * baseScale, [baseScale]);
+
+  const {
+    zoom,
+    viewportSize,
+    isDragging,
+    isInteracting,
+    isDragActive,
+    transform,
+    measureViewport,
+    setViewportTransform,
+    zoomTo,
+    handlers,
+  } = useCanvasViewport({
+    viewportRef: scrollContainerRef,
+    contentRef: zoomWrapperRef,
+    contentSize,
+    originMode: 'top-left',
+    minZoom: effectiveMinZoom,
+    maxZoom: effectiveMaxZoom,
+    wheelBehavior: 'pan-and-ctrl-zoom',
+    chainVerticalScrollOnTouch: true,
+    getExtraBounds,
+    onUserInteract: handleUserInteract,
+  });
+
+  useEffect(() => {
+    if (viewportSize.width > 0 && viewportSize.width !== measuredWidth) {
+      setMeasuredWidth(viewportSize.width);
+    }
+  }, [viewportSize.width, measuredWidth]);
 
   useEffect(() => {
     const layoutKey = `${layout.width}:${layout.spineCenterX}`;
@@ -1031,236 +1031,64 @@ export function CourseTreeCanvas({
       hasUserInteractedRef.current = false;
     }
 
-    const cw = getContainerInnerWidth(scrollContainerRef.current);
-    setZoom(1);
-    setPan({ x: computeSpineCenteredPanX(layout.width, layout.spineCenterX, 1, cw), y: 0 });
-  }, [layout.width, layout.spineCenterX]);
+    const cw = measureViewport().width;
+    if (cw > 0) setMeasuredWidth(cw);
+    const nextBase = computeTreeBaseScale(layout.width, cw);
+    setViewportTransform(
+      nextBase,
+      { x: computeSpineCenteredPanX(layout.spineCenterX, nextBase, cw), y: 0 },
+      false
+    );
+  }, [layout.width, layout.spineCenterX, measureViewport, setViewportTransform]);
 
   useEffect(() => {
-    const el = scrollContainerRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
+    if (hasUserInteractedRef.current || viewportSize.width <= 0) return;
+    const nextBase = computeTreeBaseScale(layout.width, viewportSize.width);
+    setViewportTransform(
+      nextBase,
+      { x: computeSpineCenteredPanX(layout.spineCenterX, nextBase, viewportSize.width), y: 0 },
+      false
+    );
+  }, [layout.width, layout.spineCenterX, viewportSize.width, setViewportTransform]);
 
-    const observer = new ResizeObserver(() => {
-      if (hasUserInteractedRef.current) return;
-      const cw = getContainerInnerWidth(el);
-      if (cw <= 0) return;
-      setPan({ x: computeSpineCenteredPanX(layout.width, layout.spineCenterX, 1, cw), y: 0 });
-    });
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [layout.width, layout.spineCenterX]);
-
-  const clampPan = (rawX: number, rawY: number, targetZoom = zoom) => {
-    const container = scrollContainerRef.current;
-    const content = zoomWrapperRef.current;
-    const cw = getContainerInnerWidth(container);
-    const ch = container?.clientHeight ?? 0;
-
-    if (cw <= 0 || ch <= 0) {
-      const boundX = Math.round(layout.width * targetZoom);
-      const boundY = Math.round(layout.height * targetZoom);
-      return {
-        x: Math.max(-boundX, Math.min(boundX, rawX)),
-        y: Math.max(-boundY, Math.min(boundY, rawY)),
-      };
-    }
-
-    const sw = content?.offsetWidth || getWrapperWidthForZoom(targetZoom, cw);
-    const sh = content?.offsetHeight || Math.round(layout.height * targetZoom);
-    const slack = 64;
-    const spinePanX = computeSpineCenteredPanX(layout.width, layout.spineCenterX, targetZoom, cw);
-
-    const baseMinX = sw > cw ? -(sw - cw) - slack : -Math.round((cw - sw) / 2) - slack;
-    const baseMaxX = sw > cw ? slack : Math.round((cw - sw) / 2) + slack;
-    const minX = Math.min(baseMinX, spinePanX - slack);
-    const maxX = Math.max(baseMaxX, spinePanX + slack);
-
-    const minY = sh > ch ? -(sh - ch) - slack : -slack;
-    const maxY = sh > ch ? slack : (ch - sh) + slack;
-
-    return {
-      x: Math.max(minX, Math.min(maxX, rawX)),
-      y: Math.max(minY, Math.min(maxY, rawY)),
-    };
-  };
-
-  const applyZoom = (nextZoom: number) => {
+  const handleFit = useCallback(() => {
     hasUserInteractedRef.current = true;
-    const cw = getContainerInnerWidth(scrollContainerRef.current);
-    const oldSw = getWrapperWidthForZoom(zoom, cw);
-    const newSw = getWrapperWidthForZoom(nextZoom, cw);
-    const oldCenter = getSpineCenteredPanX(zoom, cw);
-    const newCenter = getSpineCenteredPanX(nextZoom, cw);
+    const cw = measureViewport().width;
+    if (cw > 0) setMeasuredWidth(cw);
+    const fit = computeTreeFitZoom(layout.width, cw);
+    setViewportTransform(
+      fit,
+      { x: computeGeometricCenteredPanX(layout.width, fit, cw), y: 0 },
+      false
+    );
+  }, [layout.width, measureViewport, setViewportTransform]);
 
-    setZoom(nextZoom);
-    setPan((prev) => {
-      const offsetFromCenter = prev.x - oldCenter;
-      const scaledOffset = oldSw > 0 ? Math.round(offsetFromCenter * (newSw / oldSw)) : 0;
-      return clampPan(newCenter + scaledOffset, prev.y, nextZoom);
-    });
-  };
-  const dragStateRef = useRef<{
-    active: boolean;
-    startX: number;
-    startY: number;
-    startPanX: number;
-    startPanY: number;
-    currentPanX: number;
-    currentPanY: number;
-    moved: boolean;
-  }>({
-    active: false,
-    startX: 0,
-    startY: 0,
-    startPanX: 0,
-    startPanY: 0,
-    currentPanX: 0,
-    currentPanY: 0,
-    moved: false,
-  });
+  const handleReset = useCallback(() => {
+    hasUserInteractedRef.current = true;
+    const cw = measureViewport().width;
+    if (cw > 0) setMeasuredWidth(cw);
+    const nextBase = computeTreeBaseScale(layout.width, cw);
+    setViewportTransform(
+      nextBase,
+      { x: computeSpineCenteredPanX(layout.spineCenterX, nextBase, cw), y: 0 },
+      false
+    );
+  }, [layout.width, layout.spineCenterX, measureViewport, setViewportTransform]);
 
-  const isDragActive = useCallback(() => dragStateRef.current.active, []);
+  const handleZoomOut = useCallback(() => {
+    const rel = zoom / baseScale;
+    const nextRel = Math.max(effectiveMinZoom / baseScale, Number((rel - ZOOM_STEP).toFixed(2)));
+    zoomTo(nextRel * baseScale);
+  }, [baseScale, effectiveMinZoom, zoom, zoomTo]);
 
-  useLayoutEffect(() => {
-    if (dragStateRef.current.active && dragStateRef.current.moved && zoomWrapperRef.current) {
-      zoomWrapperRef.current.style.transform = `translate(${dragStateRef.current.currentPanX}px, ${dragStateRef.current.currentPanY}px)`;
-    }
-  });
+  const handleZoomIn = useCallback(() => {
+    const rel = zoom / baseScale;
+    const nextRel = Math.min(MAX_ZOOM, Number((rel + ZOOM_STEP).toFixed(2)));
+    zoomTo(nextRel * baseScale);
+  }, [baseScale, zoom, zoomTo]);
 
-  const startPanDrag = (clientX: number, clientY: number) => {
-    clearDragResetTimer();
-    dragStateRef.current = {
-      active: true,
-      startX: clientX,
-      startY: clientY,
-      startPanX: pan.x,
-      startPanY: pan.y,
-      currentPanX: pan.x,
-      currentPanY: pan.y,
-      moved: false,
-    };
-    setIsDragging(true);
-  };
-
-  const movePanDrag = (clientX: number, clientY: number, preventDefault?: () => void) => {
-    const state = dragStateRef.current;
-    if (!state.active) return;
-    const dx = clientX - state.startX;
-    const dy = clientY - state.startY;
-    if (!state.moved && Math.hypot(dx, dy) > 5) {
-      state.moved = true;
-    }
-    if (state.moved) {
-      hasUserInteractedRef.current = true;
-      preventDefault?.();
-      const clamped = clampPan(state.startPanX + dx, state.startPanY + dy);
-      state.currentPanX = clamped.x;
-      state.currentPanY = clamped.y;
-      if (zoomWrapperRef.current) {
-        zoomWrapperRef.current.style.transform = `translate(${clamped.x}px, ${clamped.y}px)`;
-      }
-    }
-  };
-
-  const endContainerDrag = () => {
-    const state = dragStateRef.current;
-    if (!state.active) return;
-    const hadMoved = state.moved;
-    const finalPanX = state.currentPanX;
-    const finalPanY = state.currentPanY;
-    state.active = false;
-    setIsDragging(false);
-    if (hadMoved) {
-      setPan({ x: finalPanX, y: finalPanY });
-      clearDragResetTimer();
-      dragResetTimerRef.current = window.setTimeout(() => {
-        dragStateRef.current.moved = false;
-        dragResetTimerRef.current = null;
-      }, 50);
-    }
-  };
-
-  const handleContainerMouseDown = (e: MouseEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return;
-    startPanDrag(e.clientX, e.clientY);
-  };
-
-  const handleContainerMouseMove = (e: MouseEvent<HTMLDivElement>) => {
-    movePanDrag(e.clientX, e.clientY, () => e.preventDefault());
-  };
-
-  const handleContainerTouchStart = (e: TouchEvent<HTMLDivElement>) => {
-    if (e.touches.length === 2) {
-      if (dragStateRef.current.active) {
-        const hadMoved = dragStateRef.current.moved;
-        const committedX = dragStateRef.current.currentPanX;
-        const committedY = dragStateRef.current.currentPanY;
-        dragStateRef.current.active = false;
-        dragStateRef.current.moved = false;
-        setIsDragging(false);
-        clearDragResetTimer();
-        if (hadMoved) {
-          setPan({ x: committedX, y: committedY });
-        }
-      }
-      const t1 = e.touches[0];
-      const t2 = e.touches[1];
-      const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-      if (dist > 0) {
-        pinchStateRef.current = {
-          active: true,
-          startDist: dist,
-          startZoom: zoom,
-        };
-        setIsPinching(true);
-      }
-      return;
-    }
-    if (e.touches.length !== 1) return;
-    pinchStateRef.current.active = false;
-    const touch = e.touches[0];
-    startPanDrag(touch.clientX, touch.clientY);
-  };
-
-  const handleContainerTouchMove = (e: TouchEvent<HTMLDivElement>) => {
-    if (e.touches.length === 2 && pinchStateRef.current.active) {
-      const t1 = e.touches[0];
-      const t2 = e.touches[1];
-      const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-      if (pinchStateRef.current.startDist > 0 && dist > 0) {
-        const ratio = dist / pinchStateRef.current.startDist;
-        const nextZoom = Math.max(
-          MIN_ZOOM,
-          Math.min(MAX_ZOOM, Number((pinchStateRef.current.startZoom * ratio).toFixed(2)))
-        );
-        applyZoom(nextZoom);
-      }
-      return;
-    }
-    if (e.touches.length !== 1) return;
-    const touch = e.touches[0];
-    movePanDrag(touch.clientX, touch.clientY);
-  };
-
-  const handleContainerTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
-    if (e.touches.length < 2) {
-      pinchStateRef.current.active = false;
-      setIsPinching(false);
-    }
-    if (e.touches.length === 0) {
-      endContainerDrag();
-    }
-  };
-
-  const handleContainerClickCapture = (e: MouseEvent<HTMLDivElement>) => {
-    if (dragStateRef.current.moved) {
-      clearDragResetTimer();
-      dragStateRef.current.moved = false;
-      e.stopPropagation();
-      e.preventDefault();
-    }
-  };
+  const displayPercent = Math.round((zoom / baseScale) * 100);
+  const frameMaxHeightPx = Math.max(420, Math.round(layout.height + 48));
 
   return (
     <div className="relative w-full">
@@ -1278,8 +1106,8 @@ export function CourseTreeCanvas({
             variant="secondary"
             size="xs"
             touchTarget44
-            disabled={zoom <= MIN_ZOOM}
-            onClick={() => applyZoom(Math.max(MIN_ZOOM, Number((zoom - 0.1).toFixed(2))))}
+            disabled={zoom <= effectiveMinZoom + 0.001}
+            onClick={handleZoomOut}
             className="h-7 w-7 px-0! py-0! disabled:opacity-40!"
             title="Zoom out"
             aria-label="Zoom out"
@@ -1302,24 +1130,20 @@ export function CourseTreeCanvas({
             variant="secondary"
             size="xs"
             touchTarget44
-            onClick={() => {
-              hasUserInteractedRef.current = true;
-              setZoom(1);
-              setPan({ x: getSpineCenteredPanX(1), y: 0 });
-            }}
+            onClick={handleReset}
             className="h-7 gap-1 px-2 py-0!"
             title="Reset zoom"
             aria-label="Reset zoom"
           >
             <RotateCcw className="h-3 w-3" />
-            {Math.round(zoom * 100)}%
+            {displayPercent}%
           </Button>
           <Button
             variant="secondary"
             size="xs"
             touchTarget44
-            disabled={zoom >= MAX_ZOOM}
-            onClick={() => applyZoom(Math.min(MAX_ZOOM, Number((zoom + 0.1).toFixed(2))))}
+            disabled={zoom >= effectiveMaxZoom - 0.001}
+            onClick={handleZoomIn}
             className="h-7 w-7 px-0! py-0! disabled:opacity-40!"
             title="Zoom in"
             aria-label="Zoom in"
@@ -1332,27 +1156,22 @@ export function CourseTreeCanvas({
       <div
         ref={scrollContainerRef}
         data-testid="tree-scroll-container"
-        onMouseDown={handleContainerMouseDown}
-        onMouseMove={handleContainerMouseMove}
-        onMouseUp={endContainerDrag}
-        onMouseLeave={endContainerDrag}
-        onTouchStart={handleContainerTouchStart}
-        onTouchMove={handleContainerTouchMove}
-        onTouchEnd={handleContainerTouchEnd}
-        onTouchCancel={handleContainerTouchEnd}
-        onClickCapture={handleContainerClickCapture}
-        className={`w-full touch-none overflow-hidden pb-8 ${
+        {...handlers}
+        style={{
+          height: `clamp(420px, 72dvh, ${frameMaxHeightPx}px)`,
+        }}
+        className={`relative w-full touch-none overflow-hidden ${
           isDragging ? 'cursor-grabbing select-none' : 'cursor-grab'
         } ${framed ? 'roadmap-canvas-frame p-2 sm:p-4' : ''}`}
       >
         <div
           ref={zoomWrapperRef}
-          className={`mx-auto ${isPinching || isDragging ? '' : 'transition-[width,max-width,min-width,transform] duration-200 ease-out'}`}
+          className={isInteracting ? '' : 'transition-transform duration-150 ease-out'}
           style={{
-            width: `${Math.round(zoom * 100)}%`,
-            minWidth: `${Math.round(Math.min(layout.width, MOBILE_BREAKPOINT_PX) * zoom)}px`,
-            maxWidth: `${Math.round(layout.width * zoom)}px`,
-            transform: `translate(${pan.x}px, ${pan.y}px)`,
+            width: `${layout.width}px`,
+            height: `${layout.height}px`,
+            transformOrigin: '0 0',
+            transform,
           }}
         >
           <MemoizedTreeSvg

@@ -1,3 +1,5 @@
+import { existsSync, statSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   COURSES,
@@ -5,11 +7,11 @@ import {
   getCourseBySlug,
   getCoursesByDepartment,
 } from '@/data/courses';
+import { BUNDLED_SAMPLE_FILES } from '@/data/courses/bundledSampleFiles';
 import {
   findCourseItem,
   findLessonWithChapter,
   getAllItemRefs,
-  getAllLessonIds,
   getTrackableItems,
   isLeafChapter,
   parseCourseTree,
@@ -25,15 +27,44 @@ import {
 
 describe('Course schema & seed validation', () => {
   it('validates all seeded college courses with unique IDs and valid prerequisites', () => {
-    expect(COURSES).toHaveLength(2);
+    expect(COURSES).toHaveLength(3);
     expect(PREMADE_COURSE_SLUGS.has('guide101-quick-start')).toBe(true);
     expect(PREMADE_COURSE_SLUGS.has('demo201-feature-showcase')).toBe(true);
+    expect(PREMADE_COURSE_SLUGS.has('cs101-native-viewer-full-showcase')).toBe(true);
 
     for (const course of COURSES) {
       const parsed = parseCourseTree(course);
       expect(parsed.chapters.length).toBeGreaterThan(0);
-      expect(getAllLessonIds(parsed).length).toBeGreaterThan(0);
+      expect(getAllItemRefs(parsed).length).toBeGreaterThan(0);
       expect(rekeyCourseContentIds(parsed)).toEqual(parsed);
+    }
+  });
+
+  it('validates CS101 Native Viewer: Full Showcase structure and bundled public/ files', () => {
+    const showcase = getCourseBySlug('cs101-native-viewer-full-showcase');
+    expect(showcase).toBeDefined();
+    expect(showcase!.code).toBe('CS101');
+    expect(showcase!.title).toBe('Native Viewer: Full Showcase');
+    expect(showcase!.department).toBe('Computer Science');
+    expect(showcase!.year).toBe(1);
+    expect(showcase!.semester).toBe(1);
+    expect(showcase!.chapters).toHaveLength(12);
+
+    const filePayloads = showcase!.chapters.flatMap((ch) =>
+      (ch.resources ?? []).filter((r) => r.file).map((r) => r.file!)
+    );
+    expect(filePayloads).toHaveLength(63);
+    expect(BUNDLED_SAMPLE_FILES.size).toBe(63);
+
+    for (const file of filePayloads) {
+      const entry = BUNDLED_SAMPLE_FILES.get(file.id);
+      expect(entry).toBeDefined();
+      expect(entry!.name).toBe(file.name);
+      expect(entry!.mimeType).toBe(file.mimeType);
+      expect(entry!.sizeBytes).toBe(file.sizeBytes);
+      const diskPath = path.resolve(process.cwd(), 'public', entry!.assetPath);
+      expect(existsSync(diskPath)).toBe(true);
+      expect(statSync(diskPath).size).toBe(file.sizeBytes);
     }
   });
 
@@ -145,7 +176,7 @@ describe('Course schema & seed validation', () => {
     const byDept = getCoursesByDepartment(COURSES);
     expect(Array.from(byDept.keys())).toEqual(['Preparatory', 'Computer Science']);
     expect(byDept.get('Preparatory')?.[0].code).toBe('GUIDE101');
-    expect(byDept.get('Computer Science')?.[0].code).toBe('DEMO201');
+    expect(byDept.get('Computer Science')?.map((c) => c.code)).toEqual(['CS101', 'DEMO201']);
 
     const base = structuredClone(COURSES[0]);
     const customCourses: CourseTree[] = [

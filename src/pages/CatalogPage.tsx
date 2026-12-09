@@ -54,7 +54,7 @@ export function CatalogPage() {
         <div className="mx-auto max-w-5xl px-4 pt-10 sm:px-6 sm:pt-14">
           <h1 className="mb-3 sm:mb-4">
             <span className="sr-only">{BRAND.name}</span>
-            <TrillisWordmark className="h-14 w-auto sm:h-20" />
+            <TrillisWordmark decorative className="h-14 w-auto sm:h-20" />
           </h1>
           <p className="max-w-2xl text-base text-[var(--text-secondary)] sm:text-lg">
             {BRAND.heroDescription}

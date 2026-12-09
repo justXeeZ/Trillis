@@ -1,11 +1,14 @@
 import { parseCourseTree } from '@/data/validateCourse';
+import { cs101NativeViewerShowcase } from '@/data/courses/cs101-native-viewer-showcase';
 import { demo201FeatureShowcase } from '@/data/courses/demo201-feature-showcase';
 import { guide101QuickStart } from '@/data/courses/guide101-quick-start';
 import type { CourseTree } from '@/types/course';
 
-export const COURSES: CourseTree[] = [guide101QuickStart, demo201FeatureShowcase].map(
-  parseCourseTree
-);
+export const COURSES: CourseTree[] = [
+  guide101QuickStart,
+  demo201FeatureShowcase,
+  cs101NativeViewerShowcase,
+].map(parseCourseTree);
 
 export const PREMADE_COURSE_SLUGS: ReadonlySet<string> = new Set(
   COURSES.map((course) => course.slug)

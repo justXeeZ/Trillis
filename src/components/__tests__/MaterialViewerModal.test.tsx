@@ -371,13 +371,15 @@ describe('MaterialViewerModal', () => {
 
     const img = await screen.findByAltText('Architecture Diagram');
     expect(img).toHaveAttribute('src', 'blob:viewer-2');
-    expect(screen.getByTestId('image-zoom-readout')).toHaveTextContent('Fit');
+    expect(screen.getByTestId('image-zoom-readout')).toHaveTextContent('100%');
+    expect(screen.getByRole('button', { name: 'Fit' })).toHaveAttribute('aria-pressed', 'true');
 
     fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
     expect(screen.getByTestId('image-zoom-readout')).toHaveTextContent('125%');
     expect(img.style.transform).toContain('scale(1.25)');
 
-    fireEvent.click(screen.getByRole('button', { name: '100%' }));
+    expect(screen.queryByRole('button', { name: '100%' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Reset zoom to 100%' }));
     expect(screen.getByTestId('image-zoom-readout')).toHaveTextContent('100%');
     expect(img.style.transform).toContain('scale(1)');
 
@@ -386,7 +388,8 @@ describe('MaterialViewerModal', () => {
     expect(img.style.transform).toContain('scale(0.75)');
 
     fireEvent.click(screen.getByRole('button', { name: 'Fit' }));
-    expect(screen.getByTestId('image-zoom-readout')).toHaveTextContent('Fit');
+    expect(screen.getByTestId('image-zoom-readout')).toHaveTextContent('100%');
+    expect(screen.getByRole('button', { name: 'Fit' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('hands off audio-only .mp4 to AudioViewerView cleanly and resets on resource switch', async () => {
@@ -1111,7 +1114,10 @@ describe('MaterialViewerModal', () => {
     await waitFor(() => {
       expect(document.querySelector('audio')).not.toBeNull();
     });
-    expect(document.querySelector('.bg-\\[var\\(--accent-purple-soft-bg\\)\\]')).not.toBeNull();
+    const playAudioBtn = screen.getByRole('button', { name: 'Play audio' });
+    expect(playAudioBtn.className).toContain('bg-[var(--cta-bg)]');
+    expect(document.querySelector('[style*="--accent-purple-soft-bg"]')).not.toBeNull();
+    expect(document.querySelector('svg.lucide-music')).toBeNull();
 
     // Text viewer resets Copied state on resource change and uses --status-info-* on active Wrap
     const textBlobA = new Blob(['line 1'], { type: 'text/plain' });

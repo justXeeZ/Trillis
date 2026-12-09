@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as zipJs from '@zip.js/zip.js';
 import { DocxViewerView } from '@/components/viewer/document/DocxViewerView';
 import type { StoredViewerSource } from '@/components/viewer/viewerTypes';
@@ -62,7 +62,7 @@ describe('DocxViewerView', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Course Syllabus')).toBeInTheDocument();
+      expect(within(screen.getByTestId('docx-document-host')).getByText('Course Syllabus')).toBeInTheDocument();
     });
 
     const host = screen.getByTestId('docx-document-host');
@@ -76,10 +76,12 @@ describe('DocxViewerView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Dark' }));
     expect(host.className).toContain('viewer-tint-dark');
 
-    // Zoom controls
+    // Zoom controls (aligned with PDF 0.25 step + clickable % reset)
     expect(screen.getByTestId('docx-zoom-readout')).toHaveTextContent('100%');
     fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
-    expect(screen.getByTestId('docx-zoom-readout')).toHaveTextContent('115%');
+    expect(screen.getByTestId('docx-zoom-readout')).toHaveTextContent('125%');
+    fireEvent.click(screen.getByRole('button', { name: 'Reset zoom to 100%' }));
+    expect(screen.getByTestId('docx-zoom-readout')).toHaveTextContent('100%');
     fireEvent.click(screen.getByRole('button', { name: 'Fit Width' }));
     expect(screen.getByTestId('docx-zoom-readout')).toHaveTextContent('100%');
 
@@ -96,6 +98,92 @@ describe('DocxViewerView', () => {
       'noopener,noreferrer'
     );
     openSpy.mockRestore();
+  });
+
+  it('supports PageNav, Fit Page, arrow-key scroll + page stepping, and Fit recalculation when Outline resizes viewport', async () => {
+    const resizeCallbacks: Array<() => void> = [];
+    class MockResizeObserver {
+      constructor(cb: () => void) {
+        resizeCallbacks.push(cb);
+      }
+      observe = vi.fn();
+      disconnect = vi.fn();
+      unobserve = vi.fn();
+    }
+    vi.stubGlobal('ResizeObserver', MockResizeObserver);
+
+    try {
+      renderAsyncMock.mockImplementationOnce(async (_blob: Blob, container: HTMLElement) => {
+        container.innerHTML = `
+          <div class="docx-wrapper">
+            <section class="docx"><h1>Page One</h1><p>First</p></section>
+            <section class="docx"><h1>Page Two</h1><p>Second</p></section>
+          </div>
+        `;
+      });
+
+      const blob = await buildMinimalDocxBlob();
+      render(
+        <DocxViewerView
+          source={makeStoredSource(blob)}
+          title="Multi-Page Syllabus"
+          onDownload={vi.fn()}
+          registerEscapeHandler={() => () => false}
+        />
+      );
+
+      await waitFor(() => {
+        expect(within(screen.getByTestId('docx-document-host')).getByText('Page One')).toBeInTheDocument();
+      });
+
+      const pageInput = screen.getByLabelText('Current page');
+      expect(pageInput).toHaveValue('1');
+
+      // ArrowDown/ArrowUp scroll viewport
+      const scrollContainer = screen.getByTestId('docx-scroll-container');
+      Object.defineProperty(scrollContainer, 'clientHeight', { configurable: true, value: 400 });
+      Object.defineProperty(scrollContainer, 'scrollHeight', { configurable: true, value: 1200 });
+      const scrollBySpy = vi.fn();
+      scrollContainer.scrollBy = scrollBySpy;
+
+      fireEvent.keyDown(window, { key: 'ArrowDown' });
+      expect(scrollBySpy).toHaveBeenCalledWith(expect.objectContaining({ top: 64 }));
+      fireEvent.keyDown(window, { key: 'ArrowUp' });
+      expect(scrollBySpy).toHaveBeenCalledWith(expect.objectContaining({ top: -64 }));
+
+      // ArrowRight / ArrowLeft and Next page button step DOCX pages
+      fireEvent.keyDown(window, { key: 'ArrowRight' });
+      expect(pageInput).toHaveValue('2');
+      fireEvent.keyDown(window, { key: 'ArrowLeft' });
+      expect(pageInput).toHaveValue('1');
+      fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+      expect(pageInput).toHaveValue('2');
+
+      // Fit Page button & Fit Width recalculation with inner padding subtracted
+      Object.defineProperty(scrollContainer, 'clientWidth', { configurable: true, value: 640 });
+      Object.defineProperty(scrollContainer, 'clientHeight', { configurable: true, value: 540 });
+      act(() => {
+        for (const cb of resizeCallbacks) cb();
+      });
+      // Default page width = 816, available width = 640 - 40 = 600 -> floor_3(600 / 816) = 0.735 -> 74%
+      expect(screen.getByTestId('docx-zoom-readout')).toHaveTextContent('74%');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Fit Page' }));
+      // Default firstPageHeight = 1056, available height = 540 - 40 = 500 -> 500 / 1056 ≈ 47%
+      expect(screen.getByTestId('docx-zoom-readout')).toHaveTextContent('47%');
+
+      // Toggling Outline open preserves Fit Width calculation for narrower pane
+      fireEvent.click(screen.getByRole('button', { name: 'Fit Width' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Toggle outline' }));
+      Object.defineProperty(scrollContainer, 'clientWidth', { configurable: true, value: 440 });
+      act(() => {
+        for (const cb of resizeCallbacks) cb();
+      });
+      // 440 - 40 = 400 -> 400 / 816 ≈ 49%
+      expect(screen.getByTestId('docx-zoom-readout')).toHaveTextContent('49%');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('shows ViewerErrorCard with Download CTA on corrupt docx archive', async () => {
@@ -200,7 +288,7 @@ describe('DocxViewerView', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText('Fresh Doc B')).toBeInTheDocument();
+        expect(within(screen.getByTestId('docx-document-host')).getByText('Fresh Doc B')).toBeInTheDocument();
       });
 
       await act(async () => {
@@ -208,7 +296,7 @@ describe('DocxViewerView', () => {
         await Promise.resolve();
       });
 
-      expect(screen.getByText('Fresh Doc B')).toBeInTheDocument();
+      expect(within(screen.getByTestId('docx-document-host')).getByText('Fresh Doc B')).toBeInTheDocument();
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
       expect(closeSpy).toHaveBeenCalledTimes(3);
       expect(unhandledRejections).toEqual([]);

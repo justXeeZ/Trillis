@@ -178,6 +178,7 @@ describe('AudioPlayerView, useAudioAnalyser & AudioVisualizer', () => {
     );
 
     expect(screen.getByText('podcast.mp3')).toBeInTheDocument();
+    expect(document.querySelector('svg.lucide-music')).toBeNull();
     expect(screen.getByRole('button', { name: 'Play audio' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Seek back 10 seconds' })).toBeInTheDocument();

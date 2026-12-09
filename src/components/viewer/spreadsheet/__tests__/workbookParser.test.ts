@@ -490,4 +490,223 @@ describe('workbookParser', () => {
     });
     expect(parsedOds.sheets[0].cellStyles?.['0:1']).toBeUndefined();
   });
+
+  it('resolves XLSX theme1.xml colors, HSL tints, indexed colors, cellStyleXfs inheritance, borders, alignment, and column/row sizing', async () => {
+    const xlsxBlob = await buildZipBlob({
+      'xl/workbook.xml': `<?xml version="1.0"?>
+        <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+                  xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+          <sheets><sheet name="Themed" sheetId="1" r:id="rId1"/></sheets>
+        </workbook>`,
+      'xl/_rels/workbook.xml.rels': `<?xml version="1.0"?>
+        <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+          <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+          <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="theme/theme1.xml"/>
+        </Relationships>`,
+      'xl/theme/theme1.xml': `<?xml version="1.0"?>
+        <a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+          <a:themeElements>
+            <a:clrScheme name="Custom">
+              <a:dk1><a:sysClr val="windowText" lastClr="111827"/></a:dk1>
+              <a:lt1><a:sysClr val="window" lastClr="FFFFFF"/></a:lt1>
+              <a:dk2><a:srgbClr val="1F2937"/></a:dk2>
+              <a:lt2><a:srgbClr val="F3F4F6"/></a:lt2>
+              <a:accent1><a:srgbClr val="2563EB"/></a:accent1>
+              <a:accent2><a:srgbClr val="DC2626"/></a:accent2>
+              <a:accent3><a:srgbClr val="16A34A"/></a:accent3>
+              <a:accent4><a:srgbClr val="D97706"/></a:accent4>
+              <a:accent5><a:srgbClr val="7C3AED"/></a:accent5>
+              <a:accent6><a:srgbClr val="0D9488"/></a:accent6>
+              <a:hlink><a:srgbClr val="0563C1"/></a:hlink>
+              <a:folHlink><a:srgbClr val="954F72"/></a:folHlink>
+            </a:clrScheme>
+          </a:themeElements>
+        </a:theme>`,
+      'xl/styles.xml': `<?xml version="1.0"?>
+        <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+          <fonts count="2">
+            <font><sz val="11"/><color theme="1"/></font>
+            <font><sz val="14"/><b/><u/><strike/><color indexed="10"/></font>
+          </fonts>
+          <fills count="3">
+            <fill><patternFill patternType="none"/></fill>
+            <fill><patternFill patternType="gray125"/></fill>
+            <fill><patternFill patternType="solid"><fgColor theme="4" tint="0.8"/></patternFill></fill>
+          </fills>
+          <borders count="2">
+            <border/>
+            <border>
+              <top style="medium"><color theme="4"/></top>
+              <bottom style="dashed"><color indexed="23"/></bottom>
+            </border>
+          </borders>
+          <cellStyleXfs count="1">
+            <xf numFmtId="0" fontId="1" fillId="2" borderId="1">
+              <alignment horizontal="center" vertical="center" wrapText="1"/>
+            </xf>
+          </cellStyleXfs>
+          <cellXfs count="2">
+            <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
+            <xf xfId="0" applyFont="0" applyFill="1" applyBorder="1" applyAlignment="1"/>
+          </cellXfs>
+        </styleSheet>`,
+      'xl/worksheets/sheet1.xml': `<?xml version="1.0"?>
+        <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+          <cols>
+            <col min="1" max="1" width="20"/>
+          </cols>
+          <sheetData>
+            <row r="1" ht="24" customHeight="1">
+              <c r="A1" s="1" t="inlineStr"><is><t>Header</t></is></c>
+            </row>
+          </sheetData>
+        </worksheet>`,
+    });
+
+    const parsed = await parseWorkbookBlob(xlsxBlob);
+    const sheet = parsed.sheets[0];
+    expect(sheet.hasAuthorStyles).toBe(true);
+    expect(sheet.colWidthsPx).toEqual([152]);
+    expect(sheet.rowHeightsPx).toEqual({ 0: 32 });
+
+    const style = sheet.cellStyles?.['0:0'];
+    expect(style?.bold).toBe(true);
+    expect(style?.underline).toBe(true);
+    expect(style?.strike).toBe(true);
+    expect(style?.fontSizePt).toBe(14);
+    expect(style?.textColor).toBe('#ff0000'); // indexed="10"
+    expect(style?.bgColor).toMatch(/^#[0-9a-f]{6}$/);
+    expect(style?.bgColor).not.toBe('#2563eb'); // lightened by tint="0.8"
+    expect(style?.hAlign).toBe('center');
+    expect(style?.vAlign).toBe('middle');
+    expect(style?.wrapText).toBe(true);
+    expect(style?.borders).toEqual({
+      top: { style: 'medium', color: '#2563eb' },
+      bottom: { style: 'dashed', color: '#808080' },
+    });
+  });
+
+  it('formats XLSX currency, thousands, negative parentheses, scientific, and date patterns', async () => {
+    const xlsxBlob = await buildZipBlob({
+      'xl/workbook.xml': `<?xml version="1.0"?>
+        <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+                  xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+          <sheets><sheet name="Formats" sheetId="1" r:id="rId1"/></sheets>
+        </workbook>`,
+      'xl/_rels/workbook.xml.rels': `<?xml version="1.0"?>
+        <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+          <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+        </Relationships>`,
+      'xl/styles.xml': `<?xml version="1.0"?>
+        <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+          <numFmts count="5">
+            <numFmt numFmtId="164" formatCode="$#,##0.00;($#,##0.00)"/>
+            <numFmt numFmtId="165" formatCode="€#,##0"/>
+            <numFmt numFmtId="166" formatCode="0.00E+00"/>
+            <numFmt numFmtId="167" formatCode="mm/dd/yyyy"/>
+            <numFmt numFmtId="168" formatCode="dd/mm/yyyy"/>
+          </numFmts>
+          <cellXfs count="6">
+            <xf numFmtId="0"/>
+            <xf numFmtId="164"/>
+            <xf numFmtId="165"/>
+            <xf numFmtId="166"/>
+            <xf numFmtId="167"/>
+            <xf numFmtId="168"/>
+          </cellXfs>
+        </styleSheet>`,
+      'xl/worksheets/sheet1.xml': `<?xml version="1.0"?>
+        <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+          <sheetData>
+            <row r="1">
+              <c r="A1" s="1"><v>1234.5</v></c>
+              <c r="B1" s="1"><v>-1234.56</v></c>
+              <c r="C1" s="2"><v>9800</v></c>
+              <c r="D1" s="3"><v>12345</v></c>
+              <c r="E1" s="4"><v>46272</v></c>
+              <c r="F1" s="5"><v>46272</v></c>
+            </row>
+          </sheetData>
+        </worksheet>`,
+    });
+
+    const parsed = await parseWorkbookBlob(xlsxBlob);
+    expect(parsed.sheets[0].rows[0]).toEqual([
+      '$1,234.50',
+      '($1,234.56)',
+      '€9,800',
+      '1.23E+4',
+      '09/07/2026',
+      '07/09/2026',
+    ]);
+  });
+
+  it('parses ODS styles.xml with parent-style-name inheritance, borders, alignment, wrap, and dimensions', async () => {
+    const odsBlob = await buildZipBlob({
+      'styles.xml': `<?xml version="1.0"?>
+        <office:document-styles
+          xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+          xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+          xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0">
+          <office:styles>
+            <style:style style:name="BaseHeader" style:family="table-cell">
+              <style:table-cell-properties fo:background-color="#E0E7FF" fo:border="1px solid #4338CA" fo:wrap-option="wrap"/>
+              <style:text-properties fo:color="#1E1B4B" fo:font-weight="bold" fo:font-size="12pt"/>
+              <style:paragraph-properties fo:text-align="center"/>
+            </style:style>
+          </office:styles>
+        </office:document-styles>`,
+      'content.xml': `<?xml version="1.0"?>
+        <office:document-content
+          xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+          xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+          xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"
+          xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0"
+          xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0">
+          <office:automatic-styles>
+            <style:style style:name="co1" style:family="table-column">
+              <style:table-column-properties style:column-width="120px"/>
+            </style:style>
+            <style:style style:name="ro1" style:family="table-row">
+              <style:table-row-properties style:row-height="30pt"/>
+            </style:style>
+            <style:style style:name="ceChild" style:family="table-cell" style:parent-style-name="BaseHeader">
+              <style:table-cell-properties style:vertical-align="middle"/>
+              <style:text-properties fo:font-style="italic" style:text-underline-style="solid"/>
+            </style:style>
+          </office:automatic-styles>
+          <office:body><office:spreadsheet>
+            <table:table table:name="Inherited">
+              <table:table-column table:style-name="co1"/>
+              <table:table-row table:style-name="ro1">
+                <table:table-cell table:style-name="ceChild" office:value-type="string"><text:p>Title</text:p></table:table-cell>
+              </table:table-row>
+            </table:table>
+          </office:spreadsheet></office:body>
+        </office:document-content>`,
+    });
+
+    const parsed = await parseWorkbookBlob(odsBlob);
+    const sheet = parsed.sheets[0];
+    expect(sheet.hasAuthorStyles).toBe(true);
+    expect(sheet.colWidthsPx).toEqual([120]);
+    expect(sheet.rowHeightsPx).toEqual({ 0: 40 });
+    expect(sheet.cellStyles?.['0:0']).toEqual({
+      bgColor: '#e0e7ff',
+      textColor: '#1e1b4b',
+      bold: true,
+      italic: true,
+      underline: true,
+      fontSizePt: 12,
+      hAlign: 'center',
+      vAlign: 'middle',
+      wrapText: true,
+      borders: {
+        top: { style: 'thin', color: '#4338ca' },
+        right: { style: 'thin', color: '#4338ca' },
+        bottom: { style: 'thin', color: '#4338ca' },
+        left: { style: 'thin', color: '#4338ca' },
+      },
+    });
+  });
 });

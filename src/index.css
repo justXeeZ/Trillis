@@ -114,6 +114,11 @@
   --canvas-grid-dot: rgba(24, 23, 31, 0.14);
   --viewer-checker-a: #f0eff5;
   --viewer-checker-b: #e2e0ea;
+  --viewer-sheet-bg: #ffffff;
+  --viewer-sheet-ink: #18171f;
+  --viewer-sheet-header-bg: #f3f4f6;
+  --viewer-sheet-header-ink: #4b5563;
+  --viewer-sheet-grid: #d1d5db;
 }
 
 .dark {
@@ -227,6 +232,11 @@
   --canvas-grid-dot: rgba(148, 163, 184, 0.16);
   --viewer-checker-a: #121926;
   --viewer-checker-b: #1b2436;
+  --viewer-sheet-bg: #ffffff;
+  --viewer-sheet-ink: #18171f;
+  --viewer-sheet-header-bg: #f3f4f6;
+  --viewer-sheet-header-ink: #4b5563;
+  --viewer-sheet-grid: #d1d5db;
 }
 
 @layer base {

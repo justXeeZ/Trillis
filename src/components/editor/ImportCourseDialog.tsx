@@ -6,7 +6,11 @@ import { DialogHeader } from '@/components/ui/DialogHeader';
 import { FilePickerButton } from '@/components/ui/FilePickerButton';
 import { FormField } from '@/components/ui/FormField';
 import { fieldInputClass } from '@/components/ui/formFieldStyles';
-import { parseCourseImport, parseCourseZipImport } from '@/lib/courseExchange';
+import {
+  parseCourseImport,
+  parseCourseZipImport,
+  type CourseImportProgress,
+} from '@/lib/courseExchange';
 import { readBlobAsText } from '@/lib/fileRead';
 import { formatBytes, MAX_IMPORT_FILE_BYTES } from '@/lib/materialValidation';
 import type { CourseTree } from '@/types/course';
@@ -38,6 +42,7 @@ export function ImportCourseDialog({
   const [stagedZipFile, setStagedZipFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
+  const [importProgress, setImportProgress] = useState<CourseImportProgress | null>(null);
 
   const prevOpenRef = useRef(open);
 
@@ -49,8 +54,14 @@ export function ImportCourseDialog({
       setStagedZipFile(null);
       setLoadedFile(null);
       setJsonText('');
+      setImportProgress(null);
     }
   }, [open]);
+
+  const handleClose = () => {
+    if (importing) return;
+    onClose();
+  };
 
   const handleFileChange = async (file: File | undefined) => {
     if (!file) return;
@@ -84,9 +95,14 @@ export function ImportCourseDialog({
   const handleSubmit = async () => {
     setError(null);
     setImporting(true);
+    setImportProgress(
+      stagedZipFile ? { phase: 'reading-archive', completed: 0, total: 0 } : null
+    );
     try {
       const result = stagedZipFile
-        ? await parseCourseZipImport(stagedZipFile, existingSlugs)
+        ? await parseCourseZipImport(stagedZipFile, existingSlugs, (progress) => {
+            setImportProgress(progress);
+          })
         : await parseCourseImport(jsonText, existingSlugs);
       if (!result.ok) {
         setError(result.error);
@@ -95,19 +111,36 @@ export function ImportCourseDialog({
       setStagedZipFile(null);
       setJsonText('');
       setLoadedFile(null);
+      setImportProgress(null);
       onImported(result.course, result.warnings);
       onClose();
     } catch {
       setError('Failed to import course data. Please check browser storage availability.');
     } finally {
       setImporting(false);
+      setImportProgress(null);
     }
   };
+
+  const progressPercent =
+    importProgress && importProgress.total > 0
+      ? Math.round((importProgress.completed / importProgress.total) * 100)
+      : importProgress?.phase === 'validating'
+        ? 15
+        : 5;
+
+  const progressLabel =
+    importProgress?.phase === 'extracting' && importProgress.total > 0
+      ? `Importing & extracting files (${importProgress.completed} / ${importProgress.total})...`
+      : importProgress?.phase === 'validating'
+        ? 'Validating course data...'
+        : 'Reading archive...';
 
   return (
     <ModalShell
       open={open}
-      onClose={onClose}
+      onClose={handleClose}
+      closeOnBackdropClick={!importing}
       ariaLabel="Import Course"
       maxWidthClass="max-w-lg"
       panelClassName="p-5"
@@ -122,7 +155,7 @@ export function ImportCourseDialog({
             <code className="font-mono">.course.json</code> export, or paste course JSON.
           </>
         }
-        onClose={onClose}
+        onClose={handleClose}
         closeLabel="Close import dialog"
       />
 
@@ -151,6 +184,7 @@ export function ImportCourseDialog({
             <Button
               variant="secondary"
               size="xs"
+              disabled={importing}
               onClick={() => {
                 setLoadedFile(null);
                 setStagedZipFile(null);
@@ -188,6 +222,39 @@ export function ImportCourseDialog({
           </FormField>
         )}
 
+        {importing && stagedZipFile && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="space-y-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-3 py-2.5 text-xs"
+          >
+            <div className="flex items-center justify-between gap-2 text-[var(--text-primary)]">
+              <span className="font-medium">{progressLabel}</span>
+              <span className="font-mono tabular-nums text-[var(--text-muted)]">
+                {progressPercent}%
+              </span>
+            </div>
+            <div
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={progressPercent}
+              aria-label="Course archive import progress"
+              className="h-2 w-full overflow-hidden rounded-full bg-[var(--surface-2)]"
+            >
+              <div
+                className="h-full rounded-full bg-[var(--accent-purple)] transition-[width] duration-150 ease-out"
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+            {importProgress?.currentFileName && (
+              <p className="truncate text-[11px] text-[var(--text-muted)]">
+                {importProgress.currentFileName}
+              </p>
+            )}
+          </div>
+        )}
+
         {error && (
           <div
             role="alert"
@@ -200,7 +267,7 @@ export function ImportCourseDialog({
       </div>
 
       <div className="mt-4 flex items-center justify-end gap-2">
-        <Button variant="secondary" size="md" onClick={onClose}>
+        <Button variant="secondary" size="md" onClick={handleClose} disabled={importing}>
           Cancel
         </Button>
         <Button
@@ -213,7 +280,7 @@ export function ImportCourseDialog({
           <Upload className="h-3.5 w-3.5" />
           {importing
             ? stagedZipFile
-              ? 'Extracting & Importing...'
+              ? 'Importing & Extracting...'
               : 'Importing...'
             : 'Import Course'}
         </Button>

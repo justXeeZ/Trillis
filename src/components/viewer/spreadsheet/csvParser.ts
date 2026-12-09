@@ -8,11 +8,38 @@ export interface SpreadsheetMerge {
   endCol: number;
 }
 
+export type SpreadsheetBorderStyle =
+  | 'thin'
+  | 'medium'
+  | 'thick'
+  | 'dashed'
+  | 'dotted'
+  | 'double';
+
+export interface SpreadsheetBorderSide {
+  style: SpreadsheetBorderStyle;
+  color?: string;
+}
+
+export interface SpreadsheetBorders {
+  top?: SpreadsheetBorderSide;
+  right?: SpreadsheetBorderSide;
+  bottom?: SpreadsheetBorderSide;
+  left?: SpreadsheetBorderSide;
+}
+
 export interface SpreadsheetCellStyle {
   bgColor?: string;
   textColor?: string;
   bold?: boolean;
   italic?: boolean;
+  underline?: boolean;
+  strike?: boolean;
+  fontSizePt?: number;
+  hAlign?: 'left' | 'center' | 'right';
+  vAlign?: 'top' | 'middle' | 'bottom';
+  wrapText?: boolean;
+  borders?: SpreadsheetBorders;
 }
 
 export interface ParsedSheet {
@@ -23,6 +50,9 @@ export interface ParsedSheet {
   truncated: boolean;
   merges?: SpreadsheetMerge[];
   cellStyles?: Record<string, SpreadsheetCellStyle>;
+  colWidthsPx?: number[];
+  rowHeightsPx?: Record<number, number>;
+  hasAuthorStyles?: boolean;
 }
 
 export interface ParsedWorkbook {

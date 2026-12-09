@@ -1,16 +1,13 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
-import { Check, Copy, Download } from 'lucide-react';
+import { Download } from 'lucide-react';
 import 'katex/dist/katex.min.css';
 import '@/components/RichMathText.css';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Button } from '@/components/ui/Button';
-import {
-  PreviewSourceTabs,
-  type PreviewSourceMode,
-} from '@/components/viewer/shared/PreviewSourceTabs';
+import { type PreviewSourceMode } from '@/components/viewer/shared/PreviewSourceTabs';
+import { useViewerKeyboardScroll } from '@/components/viewer/shared/useViewerKeyboardScroll';
 import { ViewerErrorCard } from '@/components/viewer/shared/ViewerErrorCard';
 import { ViewerLoadingState } from '@/components/viewer/shared/ViewerLoadingState';
-import { ViewerSearchBar } from '@/components/viewer/shared/ViewerSearchBar';
 import { ViewerToolbar } from '@/components/viewer/shared/ViewerToolbar';
 import type { ViewerRenderProps } from '@/components/viewer/viewerTypes';
 import { renderMarkdownToHtml } from '@/components/viewer/markdown/markdownRenderer';
@@ -56,6 +53,7 @@ export function MarkdownViewerView({
   errorFallback,
 }: ViewerRenderProps) {
   const [mode, setMode] = useState<PreviewSourceMode>('preview');
+  const [wordWrap, setWordWrap] = useState(false);
   const [pendingExternalUrl, setPendingExternalUrl] = useState<string | null>(null);
   const [fallbackText, setFallbackText] = useState<string | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
@@ -65,6 +63,8 @@ export function MarkdownViewerView({
   const [activeMatchIdx, setActiveMatchIdx] = useState<number>(0);
   const proseRef = useRef<HTMLElement | null>(null);
   const [proseEl, setProseEl] = useState<HTMLElement | null>(null);
+  const previewScrollRef = useRef<HTMLDivElement | null>(null);
+  const sourceScrollRef = useRef<HTMLDivElement | null>(null);
   const sourceLineRefs = useRef<Map<number, HTMLDivElement>>(new Map());
   const { copied, copy } = useCopyToClipboard();
 
@@ -211,6 +211,12 @@ export function MarkdownViewerView({
     setActiveMatchIdx((prev) => (prev + delta + activeMatchCount) % activeMatchCount);
   };
 
+  useViewerKeyboardScroll({
+    enabled: rawText !== null && !isTooLarge && !readError && !pendingExternalUrl,
+    scrollElement: mode === 'preview' ? previewScrollRef : sourceScrollRef,
+    allowHorizontalScroll: mode === 'source',
+  });
+
   if (!storedSource) {
     return (
       <>
@@ -287,46 +293,47 @@ export function MarkdownViewerView({
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--surface-1)]">
       <ViewerToolbar
-        left={<PreviewSourceTabs mode={mode} onChange={setMode} />}
-        right={
-          <div className="flex flex-wrap items-center gap-1.5">
-            <ViewerSearchBar
-              open={searchOpen}
-              onOpenChange={setSearchOpen}
-              query={searchQuery}
-              onQueryChange={(next) => {
-                setSearchQuery(next);
-                setActiveMatchIdx(0);
-              }}
-              matchCount={activeMatchCount}
-              activeMatchIndex={safeActiveMatchIdx}
-              onStepMatch={handleStepMatch}
-              placeholder="Search markdown..."
-              ariaLabel="Search in Markdown"
-              registerEscapeHandler={registerEscapeHandler}
-            />
-            <Button
-              variant="secondary"
-              size="xs"
-              touchTarget44
-              onClick={() => void copy(rawText)}
-              className="gap-1 px-2.5"
-            >
-              {copied ? (
-                <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              ) : (
-                <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              )}
-              <span role="status" aria-live="polite">
-                {copied ? 'Copied' : 'Copy'}
-              </span>
-            </Button>
-          </div>
+        viewMode={{
+          mode,
+          onChange: setMode,
+        }}
+        search={{
+          open: searchOpen,
+          onOpenChange: setSearchOpen,
+          query: searchQuery,
+          onQueryChange: (next) => {
+            setSearchQuery(next);
+            setActiveMatchIdx(0);
+          },
+          matchCount: activeMatchCount,
+          activeMatchIndex: safeActiveMatchIdx,
+          onStepMatch: handleStepMatch,
+          placeholder: 'Search markdown...',
+          ariaLabel: 'Search in Markdown',
+          registerEscapeHandler,
+        }}
+        wrap={
+          mode === 'source'
+            ? {
+                active: wordWrap,
+                onToggle: () => setWordWrap((prev) => !prev),
+              }
+            : undefined
         }
+        copy={{
+          copied,
+          onCopy: () => {
+            void copy(rawText);
+          },
+        }}
       />
 
       {mode === 'preview' ? (
-        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-4 py-5 sm:px-8 sm:py-6">
+        <div
+          ref={previewScrollRef}
+          data-testid="markdown-preview-scroll"
+          className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-4 py-5 sm:px-8 sm:py-6"
+        >
           <article
             ref={handleProseRef}
             dir="auto"
@@ -357,7 +364,11 @@ export function MarkdownViewerView({
             </div>
           )}
 
-          <div className="min-h-0 flex-1 overflow-auto overscroll-contain bg-[var(--surface-inset)] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
+          <div
+            ref={sourceScrollRef}
+            data-testid="markdown-source-scroll"
+            className="min-h-0 flex-1 overflow-auto overscroll-contain bg-[var(--surface-inset)] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)]"
+          >
             {visibleSourceLines.map((line, idx) => (
               <div
                 key={idx}
@@ -370,7 +381,14 @@ export function MarkdownViewerView({
                 <span className="w-10 shrink-0 select-none text-right tabular-nums text-[var(--text-muted)]">
                   {idx + 1}
                 </span>
-                <span className="min-w-0 flex-1 whitespace-pre-wrap break-words" dir="auto">
+                <span
+                  className={
+                    wordWrap
+                      ? 'min-w-0 flex-1 whitespace-pre-wrap break-words'
+                      : 'whitespace-pre'
+                  }
+                  dir="auto"
+                >
                   {line.length > 0
                     ? tokenizedSourceLines[idx].map((token, tokenIdx) => {
                         const tokenClass = SYNTAX_TOKEN_CLASS[token.type];

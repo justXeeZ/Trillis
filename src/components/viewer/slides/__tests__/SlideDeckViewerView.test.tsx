@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as zipJs from '@zip.js/zip.js';
 import * as pptxParser from '@/components/viewer/slides/pptxParser';
 import type { PptxDeck } from '@/components/viewer/slides/pptxTypes';
@@ -144,24 +144,24 @@ describe('SlideDeckViewerView', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Deck A Slide One')).toBeInTheDocument();
+      expect(within(screen.getByTestId('pptx-slide-viewport')).getByText('Deck A Slide One')).toBeInTheDocument();
     });
     expect(screen.getByTestId('pptx-slide-counter')).toHaveTextContent('1 / 2');
     expect(createdUrls.length).toBe(1);
 
     // Keyboard ArrowRight / ArrowLeft / Space navigation
     fireEvent.keyDown(window, { key: 'ArrowRight' });
-    expect(screen.getByText('Deck A Slide Two')).toBeInTheDocument();
+    expect(within(screen.getByTestId('pptx-slide-viewport')).getByText('Deck A Slide Two')).toBeInTheDocument();
     expect(screen.getByTestId('pptx-slide-counter')).toHaveTextContent('2 / 2');
 
     fireEvent.keyDown(window, { key: 'ArrowLeft' });
-    expect(screen.getByText('Deck A Slide One')).toBeInTheDocument();
+    expect(within(screen.getByTestId('pptx-slide-viewport')).getByText('Deck A Slide One')).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: ' ' });
-    expect(screen.getByText('Deck A Slide Two')).toBeInTheDocument();
+    expect(within(screen.getByTestId('pptx-slide-viewport')).getByText('Deck A Slide Two')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Previous slide' }));
-    expect(screen.getByText('Deck A Slide One')).toBeInTheDocument();
+    expect(within(screen.getByTestId('pptx-slide-viewport')).getByText('Deck A Slide One')).toBeInTheDocument();
 
     // Speaker Notes (N) + Escape closes Notes
     fireEvent.keyDown(window, { key: 'n' });
@@ -216,7 +216,7 @@ describe('SlideDeckViewerView', () => {
       />
     );
     await waitFor(() => {
-      expect(screen.getByText('Deck B Slide One')).toBeInTheDocument();
+      expect(within(screen.getByTestId('pptx-slide-viewport')).getByText('Deck B Slide One')).toBeInTheDocument();
     });
     for (const u of priorUrls) {
       expect(revokedUrls).toContain(u);
@@ -345,7 +345,7 @@ describe('SlideDeckViewerView', () => {
       });
 
       await waitFor(() => {
-        expect(screen.getByText('MidDeckB Slide One')).toBeInTheDocument();
+        expect(within(screen.getByTestId('pptx-slide-viewport')).getByText('MidDeckB Slide One')).toBeInTheDocument();
       });
 
       view.unmount();
@@ -355,6 +355,91 @@ describe('SlideDeckViewerView', () => {
     } finally {
       process.off('unhandledRejection', onUnhandled);
       vi.restoreAllMocks();
+    }
+  });
+
+  it('recalculates Fit on inner viewport resize, shows clickable % readout, anchors fullscreen pill with all controls, animates Thumbnails inert state, and scrolls zoomed slides with Up/Down arrows', async () => {
+    const observedElements: Element[] = [];
+    const resizeCallbacks: Array<() => void> = [];
+    class MockResizeObserver {
+      constructor(cb: () => void) {
+        resizeCallbacks.push(cb);
+      }
+      observe = vi.fn((el: Element) => {
+        observedElements.push(el);
+      });
+      disconnect = vi.fn();
+      unobserve = vi.fn();
+    }
+    vi.stubGlobal('ResizeObserver', MockResizeObserver);
+
+    try {
+      const blob = await buildDeckBlob('ZoomDeck');
+      render(
+        <SlideDeckViewerView
+          source={makeSource(blob, 'zoom-deck')}
+          title="Zoom Lecture"
+          onDownload={vi.fn()}
+          registerEscapeHandler={() => () => false}
+        />
+      );
+
+      await waitFor(() => {
+        expect(within(screen.getByTestId('pptx-slide-viewport')).getByText('ZoomDeck Slide One')).toBeInTheDocument();
+      });
+
+      const slideViewport = screen.getByTestId('pptx-slide-viewport');
+      const outerStage = screen.getByTestId('pptx-stage');
+      expect(observedElements).toContain(slideViewport);
+      expect(observedElements).not.toContain(outerStage);
+      expect(slideViewport.className).toContain('overflow-hidden');
+
+      // Default zoom readout displays actual percentage (not "Fit")
+      const zoomReadout = screen.getByTestId('pptx-zoom-readout');
+      expect(zoomReadout.textContent).toMatch(/^\d+%$/);
+
+      // Resize inner viewport (simulating Notes pane opening) updates Fit width smoothly
+      Object.defineProperty(slideViewport, 'clientWidth', { configurable: true, value: 512 });
+      Object.defineProperty(slideViewport, 'clientHeight', { configurable: true, value: 480 });
+      act(() => {
+        for (const cb of resizeCallbacks) cb();
+      });
+      // availW = 480, deck.virtualWidth = 1280 -> fitScale = 480 / 1280 = 0.375 -> 38%
+      expect(screen.getByTestId('pptx-zoom-readout')).toHaveTextContent('38%');
+      expect(slideViewport.className).toContain('overflow-hidden');
+
+      // Zoom in switches to manual mode with overflow-auto, then click % readout to reset to 100%
+      fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+      expect(slideViewport.className).toContain('overflow-auto');
+      expect(screen.getByTestId('pptx-zoom-readout')).toHaveTextContent('63%');
+      fireEvent.click(screen.getByRole('button', { name: 'Reset zoom to 100%' }));
+      expect(screen.getByTestId('pptx-zoom-readout')).toHaveTextContent('100%');
+
+      // Up/Down arrows scroll zoomed slide viewport
+      Object.defineProperty(slideViewport, 'scrollHeight', { configurable: true, value: 1000 });
+      const scrollBySpy = vi.fn();
+      slideViewport.scrollBy = scrollBySpy;
+      fireEvent.keyDown(window, { key: 'ArrowDown' });
+      fireEvent.keyDown(window, { key: 'ArrowUp' });
+      expect(scrollBySpy).toHaveBeenNthCalledWith(1, expect.objectContaining({ top: 64 }));
+      expect(scrollBySpy).toHaveBeenNthCalledWith(2, expect.objectContaining({ top: -64 }));
+
+      // Thumbnails strip starts inert/aria-hidden when closed
+      const closedThumbStrip = screen.getByLabelText('Slide thumbnails');
+      expect(closedThumbStrip).toHaveAttribute('aria-hidden', 'true');
+      expect(closedThumbStrip).toHaveAttribute('inert');
+
+      // Enter fullscreen -> pill renders outside slideViewport with Slide Nav, Zoom, Notes, Thumbnails, Exit Fullscreen
+      fireEvent.click(screen.getByRole('button', { name: 'Enter fullscreen (F)' }));
+      const pill = screen.getByRole('toolbar', { name: 'Slide deck controls' });
+      expect(slideViewport.contains(pill)).toBe(false);
+      expect(screen.getByTestId('pptx-pill-slide-counter')).toHaveTextContent('1 / 2');
+      expect(screen.getByTestId('pptx-pill-zoom-readout')).toHaveTextContent('100%');
+      expect(screen.getByRole('button', { name: 'Toggle speaker notes (N)' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Toggle slide thumbnails (G)' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Exit fullscreen (F)' })).toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
 });

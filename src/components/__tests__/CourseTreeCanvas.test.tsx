@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { COURSES } from '@/data/courses';
 import { layoutCourseTree } from '@/lib/layoutTree';
 import { CourseTreeCanvas } from '@/components/CourseTreeCanvas';
@@ -8,7 +8,7 @@ describe('CourseTreeCanvas', () => {
   const demoCourse = COURSES[1]; // DEMO201: Ch1 & Ch2 multi-lesson, Ch3 & Ch4 leaf chapters
   const layout = layoutCourseTree(demoCourse);
 
-  it('animates zoom in up to 250%, zoom out, reset, and sets responsive minWidth for smaller viewports', () => {
+  it('animates zoom in up to 250%, zoom out, reset, and uses GPU transform scaling on fixed intrinsic dimensions', () => {
     const { container } = render(
       <CourseTreeCanvas
         layout={layout}
@@ -22,12 +22,14 @@ describe('CourseTreeCanvas', () => {
 
     const zoomWrapper = container.querySelector('svg[role="img"]')?.parentElement as HTMLElement;
     expect(zoomWrapper).toHaveClass(
-      'transition-[width,max-width,min-width,transform]',
-      'duration-200',
+      'transition-transform',
+      'duration-150',
       'ease-out'
     );
-    expect(zoomWrapper.style.width).toBe('100%');
-    expect(zoomWrapper.style.minWidth).toBe(`${Math.round(Math.min(layout.width, 640))}px`);
+    expect(zoomWrapper.style.width).toBe(`${layout.width}px`);
+    expect(zoomWrapper.style.height).toBe(`${layout.height}px`);
+    expect(zoomWrapper.style.transformOrigin).toBe('0 0');
+    expect(zoomWrapper.style.transform).toContain('scale(1)');
 
     const zoomInBtn = screen.getByRole('button', { name: 'Zoom in' });
     const zoomOutBtn = screen.getByRole('button', { name: 'Zoom out' });
@@ -46,7 +48,7 @@ describe('CourseTreeCanvas', () => {
 
     fireEvent.click(zoomInBtn);
     expect(resetBtn).toHaveTextContent('110%');
-    expect(zoomWrapper.style.width).toBe('110%');
+    expect(zoomWrapper.style.transform).toContain('scale(1.1)');
     const scrollContainer = container.querySelector('[data-testid="tree-scroll-container"]') as HTMLElement;
     expect(scrollContainer).toHaveClass('roadmap-canvas-frame');
     expect(scrollContainer.style.getPropertyValue('--canvas-grid-size')).toBe('');
@@ -56,15 +58,15 @@ describe('CourseTreeCanvas', () => {
       fireEvent.click(zoomInBtn);
     }
     expect(resetBtn).toHaveTextContent('250%');
-    expect(zoomWrapper.style.width).toBe('250%');
+    expect(zoomWrapper.style.transform).toContain('scale(2.5)');
 
     fireEvent.click(resetBtn);
     expect(resetBtn).toHaveTextContent('100%');
-    expect(zoomWrapper.style.width).toBe('100%');
+    expect(zoomWrapper.style.transform).toContain('scale(1)');
 
     fireEvent.click(zoomOutBtn);
     expect(resetBtn).toHaveTextContent('90%');
-    expect(zoomWrapper.style.width).toBe('90%');
+    expect(zoomWrapper.style.transform).toContain('scale(0.9)');
   });
 
   it('supports free 2D click-and-drag panning (both sideways and up/down), resets pan on Reset zoom, and suppresses accidental node click after drag', () => {
@@ -85,13 +87,13 @@ describe('CourseTreeCanvas', () => {
     const scrollEl = container.querySelector('[data-testid="tree-scroll-container"]') as HTMLElement;
     const zoomWrapper = container.querySelector('svg[role="img"]')?.parentElement as HTMLElement;
     expect(scrollEl).toHaveClass('cursor-grab', 'touch-none', 'roadmap-canvas-frame');
-    expect(zoomWrapper.style.transform).toBe('translate(0px, 0px)');
+    expect(zoomWrapper.style.transform).toBe('translate3d(0px, 0px, 0) scale(1)');
 
     fireEvent.mouseDown(scrollEl, { button: 0, clientX: 200, clientY: 200 });
     expect(scrollEl).toHaveClass('cursor-grabbing');
 
     fireEvent.mouseMove(scrollEl, { clientX: 160, clientY: 150 });
-    expect(zoomWrapper.style.transform).toBe('translate(-40px, -50px)');
+    expect(zoomWrapper.style.transform).toBe('translate3d(-40px, -50px, 0) scale(1)');
     expect(scrollEl.style.getPropertyValue('--canvas-pan-x')).toBe('');
     expect(scrollEl.style.getPropertyValue('--canvas-pan-y')).toBe('');
 
@@ -110,25 +112,27 @@ describe('CourseTreeCanvas', () => {
     // Touch swipe gestures also pan freely in 2D
     fireEvent.touchStart(scrollEl, { touches: [{ clientX: 100, clientY: 100 }] });
     fireEvent.touchMove(scrollEl, { touches: [{ clientX: 130, clientY: 145 }] });
-    expect(zoomWrapper.style.transform).toBe('translate(-10px, -5px)');
+    expect(zoomWrapper.style.transform).toBe('translate3d(-10px, -5px, 0) scale(1)');
     fireEvent.touchEnd(scrollEl);
 
     // Reset zoom button resets pan to (0, 0)
     fireEvent.click(screen.getByRole('button', { name: 'Reset zoom' }));
-    expect(zoomWrapper.style.transform).toBe('translate(0px, 0px)');
+    expect(zoomWrapper.style.transform).toBe('translate3d(0px, 0px, 0) scale(1)');
 
     // Panning is clamped to container + tree boundaries (cannot pan endlessly off-screen)
     Object.defineProperty(scrollEl, 'clientWidth', { configurable: true, value: 400 });
     Object.defineProperty(scrollEl, 'clientHeight', { configurable: true, value: 500 });
-    Object.defineProperty(zoomWrapper, 'offsetWidth', { configurable: true, value: 800 });
-    Object.defineProperty(zoomWrapper, 'offsetHeight', { configurable: true, value: 700 });
 
     fireEvent.mouseDown(scrollEl, { button: 0, clientX: 0, clientY: 0 });
     fireEvent.mouseMove(scrollEl, { clientX: -5000, clientY: -5000 });
-    expect(zoomWrapper.style.transform).toBe('translate(-464px, -264px)');
+    const expectedMinX = -(layout.width - 400) - 64;
+    const expectedMinY = -(layout.height - 500) - 64;
+    expect(zoomWrapper.style.transform).toBe(
+      `translate3d(${expectedMinX}px, ${expectedMinY}px, 0) scale(1)`
+    );
 
     fireEvent.mouseMove(scrollEl, { clientX: 5000, clientY: 5000 });
-    expect(zoomWrapper.style.transform).toBe('translate(64px, 64px)');
+    expect(zoomWrapper.style.transform).toBe('translate3d(64px, 64px, 0) scale(1)');
     fireEvent.mouseUp(scrollEl);
   });
 
@@ -286,7 +290,7 @@ describe('CourseTreeCanvas', () => {
     expect(onContextMenuLesson).toHaveBeenCalledTimes(1);
   });
 
-  it('updates zoom on two-finger pinch and disables width transition while pinching', () => {
+  it('updates zoom on two-finger pinch anchored at the pinch midpoint and disables transition while pinching', () => {
     const { container } = render(
       <CourseTreeCanvas
         layout={layout}
@@ -300,26 +304,40 @@ describe('CourseTreeCanvas', () => {
 
     const canvasContainer = container.querySelector('.touch-none') as HTMLDivElement;
     const zoomWrapper = canvasContainer.firstElementChild as HTMLDivElement;
-    expect(zoomWrapper.className).toContain('transition-[width,max-width,min-width,transform]');
+    Object.defineProperty(canvasContainer, 'clientWidth', { configurable: true, value: 800 });
+    Object.defineProperty(canvasContainer, 'clientHeight', { configurable: true, value: 600 });
+    expect(zoomWrapper.className).toContain('transition-transform');
 
+    // Pinch centered at (200, 150) — off-spine — scaling from 100px to 150px (1.5x)
     fireEvent.touchStart(canvasContainer, {
       touches: [
-        { clientX: 0, clientY: 0 },
-        { clientX: 100, clientY: 0 },
+        { identifier: 1, clientX: 150, clientY: 150 },
+        { identifier: 2, clientX: 250, clientY: 150 },
       ],
     });
-    expect(zoomWrapper.className).not.toContain('transition-[width,max-width,min-width,transform]');
+    expect(zoomWrapper.className).not.toContain('transition-transform');
 
     fireEvent.touchMove(canvasContainer, {
       touches: [
-        { clientX: 0, clientY: 0 },
-        { clientX: 150, clientY: 0 },
+        { identifier: 1, clientX: 125, clientY: 150 },
+        { identifier: 2, clientX: 275, clientY: 150 },
       ],
     });
     expect(screen.getByText('150%')).toBeInTheDocument();
+    // Point (200, 150) at pan=(0,0), zoom=1 -> at zoom=1.5 pan becomes (-100, -75) so content(200,150) stays at screen(200,150)
+    expect(zoomWrapper.style.transform).toBe('translate3d(-100px, -75px, 0) scale(1.5)');
+
+    // Lifting one finger transitions smoothly to 1-finger panning without losing position
+    fireEvent.touchEnd(canvasContainer, {
+      touches: [{ identifier: 1, clientX: 125, clientY: 150 }],
+    });
+    fireEvent.touchMove(canvasContainer, {
+      touches: [{ identifier: 1, clientX: 145, clientY: 160 }],
+    });
+    expect(zoomWrapper.style.transform).toBe('translate3d(-80px, -65px, 0) scale(1.5)');
 
     fireEvent.touchEnd(canvasContainer, { touches: [] });
-    expect(zoomWrapper.className).toContain('transition-[width,max-width,min-width,transform]');
+    expect(zoomWrapper.className).toContain('transition-transform');
   });
 
   it('centers geometrically on Fit and centers on spine at 100% on Reset zoom', () => {
@@ -337,17 +355,21 @@ describe('CourseTreeCanvas', () => {
     const scrollEl = container.querySelector('.touch-none') as HTMLDivElement;
     const zoomWrapper = scrollEl.firstElementChild as HTMLDivElement;
     Object.defineProperty(scrollEl, 'clientWidth', { configurable: true, value: 360 });
-    // Even if offsetWidth is stale (e.g. 0), first click of Fit and Reset zoom centers mathematically
-    Object.defineProperty(zoomWrapper, 'offsetWidth', { configurable: true, value: 0 });
 
     fireEvent.click(screen.getByRole('button', { name: 'Fit tree to screen' }));
-    expect(zoomWrapper.style.transform).toBe('translate(0px, 0px)');
+    const expectedFit = Math.max(0.25, Math.min(1, Number(((360 - 16) / layout.width).toFixed(2))));
+    const expectedGeoPanX = Math.round((360 - layout.width * expectedFit) / 2);
+    expect(zoomWrapper.style.transform).toBe(
+      `translate3d(${expectedGeoPanX}px, 0px, 0) scale(${expectedFit})`
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Reset zoom' }));
-    const expectedMinW = Math.round(Math.min(layout.width, 640));
-    const spinePx = expectedMinW * (layout.spineCenterX / layout.width);
-    const expectedSpinePanX = Math.round(360 / 2 - spinePx);
-    expect(zoomWrapper.style.transform).toBe(`translate(${expectedSpinePanX}px, 0px)`);
+    const expectedBase = Math.min(1, Number((Math.max(Math.min(layout.width, 640), 360) / layout.width).toFixed(4)));
+    const expectedScale = Math.round(expectedBase * 1000) / 1000;
+    const expectedSpinePanX = Math.round(360 / 2 - layout.spineCenterX * expectedBase);
+    expect(zoomWrapper.style.transform).toBe(
+      `translate3d(${expectedSpinePanX}px, 0px, 0) scale(${expectedScale})`
+    );
   });
 
   it('renders supplements with Teal fill, --svg-node-stroke outline, dashed stroke for informational supplements, and Shift+Click only on trackable leaves', () => {
@@ -422,21 +444,24 @@ describe('CourseTreeCanvas', () => {
       );
 
       const zoomWrapper = container.querySelector('svg[role="img"]')?.parentElement as HTMLElement;
-      const expectedSw = Math.round(Math.min(layout.width, 640));
-      const expectedSpinePanX = Math.round(
-        360 / 2 - expectedSw * (layout.spineCenterX / layout.width)
-      );
+      const expectedBase = Math.min(1, Number((Math.max(Math.min(layout.width, 640), 360) / layout.width).toFixed(4)));
+      const expectedScale = Math.round(expectedBase * 1000) / 1000;
+      const expectedSpinePanX = Math.round(360 / 2 - layout.spineCenterX * expectedBase);
 
       expect(screen.getByRole('button', { name: 'Reset zoom' })).toHaveTextContent('100%');
-      expect(zoomWrapper.style.width).toBe('100%');
-      expect(zoomWrapper.style.transform).toBe(`translate(${expectedSpinePanX}px, 0px)`);
+      expect(zoomWrapper.style.width).toBe(`${layout.width}px`);
+      expect(zoomWrapper.style.transform).toBe(
+        `translate3d(${expectedSpinePanX}px, 0px, 0) scale(${expectedScale})`
+      );
 
       fireEvent.click(screen.getByRole('button', { name: 'Fit tree to screen' }));
-      const expectedFit = Math.max(0.5, Math.min(1, Number(((360 - 16) / layout.width).toFixed(2))));
-      const expectedPct = `${Math.round(expectedFit * 100)}%`;
+      const expectedFit = Math.max(0.25, Math.min(1, Number(((360 - 16) / layout.width).toFixed(2))));
+      const expectedPct = `${Math.round((expectedFit / expectedBase) * 100)}%`;
+      const expectedGeoPanX = Math.round((360 - layout.width * expectedFit) / 2);
       expect(screen.getByRole('button', { name: 'Reset zoom' })).toHaveTextContent(expectedPct);
-      expect(zoomWrapper.style.width).toBe(expectedPct);
-      expect(zoomWrapper.style.transform).toBe('translate(0px, 0px)');
+      expect(zoomWrapper.style.transform).toBe(
+        `translate3d(${expectedGeoPanX}px, 0px, 0) scale(${expectedFit})`
+      );
     });
 
     it('starts at 100% zoom centered on the spine on tablet (768px) and desktop (1280px)', () => {
@@ -463,8 +488,10 @@ describe('CourseTreeCanvas', () => {
         );
 
         const zoomWrapper = container.querySelector('svg[role="img"]')?.parentElement as HTMLElement;
+        const expectedBase = Math.min(1, Number((Math.max(Math.min(layout.width, 640), cw) / layout.width).toFixed(4)));
+        const expectedScale = Math.round(expectedBase * 1000) / 1000;
         expect(screen.getByRole('button', { name: 'Reset zoom' })).toHaveTextContent('100%');
-        expect(zoomWrapper.style.width).toBe('100%');
+        expect(zoomWrapper.style.transform).toContain(`scale(${expectedScale})`);
         unmount();
       }
     });
@@ -497,13 +524,13 @@ describe('CourseTreeCanvas', () => {
 
       const scrollEl = container.querySelector('[data-testid="tree-scroll-container"]') as HTMLElement;
       const zoomWrapper = container.querySelector('svg[role="img"]')?.parentElement as HTMLElement;
-      const sw = Math.min(unbalancedLayout.width, cw);
-      const wrapperLeft = sw <= cw ? (cw - sw) / 2 : 0;
-      const expectedSpinePanX = Math.round(
-        cw / 2 - (wrapperLeft + sw * (unbalancedLayout.spineCenterX / unbalancedLayout.width))
-      );
+      const expectedBase = Math.min(1, Number((Math.max(Math.min(unbalancedLayout.width, 640), cw) / unbalancedLayout.width).toFixed(4)));
+      const expectedScale = Math.round(expectedBase * 1000) / 1000;
+      const expectedSpinePanX = Math.round(cw / 2 - unbalancedLayout.spineCenterX * expectedBase);
       expect(expectedSpinePanX).not.toBe(0);
-      expect(zoomWrapper.style.transform).toBe(`translate(${expectedSpinePanX}px, 0px)`);
+      expect(zoomWrapper.style.transform).toBe(
+        `translate3d(${expectedSpinePanX}px, 0px, 0) scale(${expectedScale})`
+      );
 
       // Zoom in and out, then pan to an arbitrary offset
       fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
@@ -513,14 +540,18 @@ describe('CourseTreeCanvas', () => {
       fireEvent.mouseDown(scrollEl, { button: 0, clientX: 250, clientY: 250 });
       fireEvent.mouseMove(scrollEl, { clientX: 180, clientY: 160 });
       fireEvent.mouseUp(scrollEl);
-      expect(zoomWrapper.style.transform).not.toBe(`translate(${expectedSpinePanX}px, 0px)`);
+      expect(zoomWrapper.style.transform).not.toBe(
+        `translate3d(${expectedSpinePanX}px, 0px, 0) scale(${expectedScale})`
+      );
 
       // Fit centers geometrically, then 100% Reset snaps back to spine-centered
       fireEvent.click(screen.getByRole('button', { name: 'Fit tree to screen' }));
       const resetBtn = screen.getByRole('button', { name: 'Reset zoom' });
       fireEvent.click(resetBtn);
       expect(resetBtn).toHaveTextContent('100%');
-      expect(zoomWrapper.style.transform).toBe(`translate(${expectedSpinePanX}px, 0px)`);
+      expect(zoomWrapper.style.transform).toBe(
+        `translate3d(${expectedSpinePanX}px, 0px, 0) scale(${expectedScale})`
+      );
     });
   });
 
@@ -614,7 +645,7 @@ describe('CourseTreeCanvas', () => {
 
       fireEvent.mouseDown(scrollEl, { button: 0, clientX: 200, clientY: 200 });
       fireEvent.mouseMove(scrollEl, { clientX: 160, clientY: 150 });
-      expect(zoomWrapper.style.transform).toBe('translate(-40px, -50px)');
+      expect(zoomWrapper.style.transform).toBe('translate3d(-40px, -50px, 0) scale(1)');
 
       // During drag: exact SVG and node DOM identity preserved
       expect(container.querySelector('svg[role="img"]')).toBe(svgBefore);
@@ -624,7 +655,7 @@ describe('CourseTreeCanvas', () => {
 
       // On mouseUp: setPan commits final dragged position and still preserves SVG node identity
       fireEvent.mouseUp(scrollEl);
-      expect(zoomWrapper.style.transform).toBe('translate(-40px, -50px)');
+      expect(zoomWrapper.style.transform).toBe('translate3d(-40px, -50px, 0) scale(1)');
       expect(container.querySelector('svg[role="img"]')).toBe(svgBefore);
       expect(container.querySelector(`g[data-node-id="${ch1.id}"]`)).toBe(ch1Before);
       expect(container.querySelector(`g[data-node-id="${l1.id}"]`)).toBe(l1Before);
@@ -637,6 +668,7 @@ describe('CourseTreeCanvas', () => {
         value: 1280,
       });
       vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(960);
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600);
 
       const { container } = render(
         <CourseTreeCanvas
@@ -644,6 +676,7 @@ describe('CourseTreeCanvas', () => {
           statuses={{}}
           onSelectLesson={vi.fn()}
           onSelectChapter={vi.fn()}
+          onSelectSupplement={vi.fn()}
           onQuickToggleDone={vi.fn()}
           onContextMenuLesson={vi.fn()}
         />
@@ -651,15 +684,18 @@ describe('CourseTreeCanvas', () => {
 
       const scrollEl = container.querySelector('[data-testid="tree-scroll-container"]') as HTMLElement;
       const zoomWrapper = container.querySelector('svg[role="img"]')?.parentElement as HTMLElement;
-      const initialMatch = zoomWrapper.style.transform.match(/translate\((-?\d+)px,\s*0px\)/);
+      const initialMatch = zoomWrapper.style.transform.match(/translate3d\((-?\d+(?:\.\d+)?)px,\s*0px,\s*0\)\s*scale\(([\d.]+)\)/);
       const initialPanX = initialMatch ? Number(initialMatch[1]) : 0;
+      const initialScale = initialMatch ? Number(initialMatch[2]) : 1;
 
       // 1-finger drag (-30px, -20px)
       fireEvent.touchStart(scrollEl, { touches: [{ clientX: 100, clientY: 100 }] });
       fireEvent.touchMove(scrollEl, { touches: [{ clientX: 70, clientY: 80 }] });
-      expect(zoomWrapper.style.transform).toBe(`translate(${initialPanX - 30}px, -20px)`);
+      expect(zoomWrapper.style.transform).toBe(
+        `translate3d(${initialPanX - 30}px, -20px, 0) scale(${initialScale})`
+      );
 
-      // 2-finger pinch takeover commits pan (-30, -20) before scaling
+      // 2-finger pinch takeover commits pan (-30, -20) before scaling around midpoint (150, 100)
       fireEvent.touchStart(scrollEl, {
         touches: [
           { clientX: 100, clientY: 100 },
@@ -668,16 +704,15 @@ describe('CourseTreeCanvas', () => {
       });
       fireEvent.touchMove(scrollEl, {
         touches: [
-          { clientX: 100, clientY: 100 },
-          { clientX: 250, clientY: 100 },
+          { clientX: 75, clientY: 100 },
+          { clientX: 225, clientY: 100 },
         ],
       });
       fireEvent.touchEnd(scrollEl, { touches: [] });
 
       expect(screen.getByRole('button', { name: 'Reset zoom' })).toHaveTextContent('150%');
-      // Dragged vertical pan -20px must be preserved (not snapped back to 0px)
-      expect(zoomWrapper.style.transform).toContain('-20px)');
-      expect(zoomWrapper.style.transform).not.toBe('translate(0px, 0px)');
+      // Pinch midpoint is at y=100; pan.y scales from -20 around y=100 -> 100 - 1.5*(100 - (-20)) = -80px
+      expect(zoomWrapper.style.transform).toContain('-80px, 0)');
     });
 
     it('keeps SVG node identity when hovering nodes without prerequisites and toggles node-highlighted on prerequisites when hovering dependent nodes', () => {
@@ -733,11 +768,12 @@ describe('CourseTreeCanvas', () => {
       expect(container.querySelector(`g[data-node-id="${l2.id}"]`)).toBe(l2El);
     });
 
-    it('clears the 50ms drag reset timeout cleanly on unmount [PERF-005]', () => {
-      vi.useFakeTimers();
-      const clearTimeoutSpy = vi.spyOn(window, 'clearTimeout');
+    it('pans on plain wheel, chains to parent page at vertical bounds, zooms on Ctrl+wheel, and chains touch drag past bounds', () => {
+      const scrollBySpy = vi.spyOn(window, 'scrollBy').mockImplementation(() => undefined);
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(800);
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400);
 
-      const { container, unmount } = render(
+      const { container } = render(
         <CourseTreeCanvas
           layout={layout}
           statuses={{}}
@@ -749,16 +785,115 @@ describe('CourseTreeCanvas', () => {
       );
 
       const scrollEl = container.querySelector('[data-testid="tree-scroll-container"]') as HTMLElement;
-      fireEvent.mouseDown(scrollEl, { button: 0, clientX: 200, clientY: 200 });
-      fireEvent.mouseMove(scrollEl, { clientX: 160, clientY: 150 });
-      fireEvent.mouseUp(scrollEl);
+      const zoomWrapper = container.querySelector('svg[role="img"]')?.parentElement as HTMLElement;
 
-      expect(vi.getTimerCount()).toBe(1);
-      unmount();
+      // Plain wheel down pans the canvas vertically and prevents default page scroll
+      const downWheel = new WheelEvent('wheel', { deltaY: 80, bubbles: true, cancelable: true });
+      act(() => {
+        scrollEl.dispatchEvent(downWheel);
+      });
+      expect(downWheel.defaultPrevented).toBe(true);
+      expect(zoomWrapper.style.transform).toContain('-80px, 0)');
 
-      expect(clearTimeoutSpy).toHaveBeenCalled();
-      expect(vi.getTimerCount()).toBe(0);
-      vi.advanceTimersByTime(100);
+      // Plain wheel up past maxY (64px) leaves defaultPrevented false so parent page scrolls natively
+      const upWheel1 = new WheelEvent('wheel', { deltaY: -200, bubbles: true, cancelable: true });
+      act(() => {
+        scrollEl.dispatchEvent(upWheel1);
+      });
+      expect(upWheel1.defaultPrevented).toBe(true); // hits maxY = 64
+      const upWheel2 = new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true });
+      act(() => {
+        scrollEl.dispatchEvent(upWheel2);
+      });
+      expect(upWheel2.defaultPrevented).toBe(false); // chained to parent page!
+
+      // Ctrl+wheel zooms toward cursor
+      const ctrlWheel = new WheelEvent('wheel', {
+        deltaY: -50,
+        ctrlKey: true,
+        clientX: 300,
+        clientY: 200,
+        bubbles: true,
+        cancelable: true,
+      });
+      act(() => {
+        scrollEl.dispatchEvent(ctrlWheel);
+      });
+      expect(ctrlWheel.defaultPrevented).toBe(true);
+      expect(screen.getByRole('button', { name: 'Reset zoom' })).not.toHaveTextContent('100%');
+
+      // Touch drag pulling down past top boundary chains scroll to parent page
+      fireEvent.touchStart(scrollEl, { touches: [{ identifier: 1, clientX: 200, clientY: 100 }] });
+      fireEvent.touchMove(scrollEl, { touches: [{ identifier: 1, clientX: 200, clientY: 250 }] });
+      fireEvent.touchEnd(scrollEl, { touches: [] });
+      expect(scrollBySpy).toHaveBeenCalled();
+    });
+
+    it('does not capture pointer on node click when PointerEvent is supported, and captures only after drag threshold', () => {
+      const originalPointerEvent = window.PointerEvent;
+      class MockPointerEvent extends MouseEvent {
+        pointerId: number;
+        pointerType: string;
+        constructor(type: string, params: PointerEventInit = {}) {
+          super(type, params);
+          this.pointerId = params.pointerId ?? 1;
+          this.pointerType = params.pointerType ?? 'mouse';
+        }
+      }
+      vi.stubGlobal('PointerEvent', MockPointerEvent);
+
+      try {
+        const onSelectLesson = vi.fn();
+        const lesson = demoCourse.chapters[0].lessons[0];
+
+        const { container } = render(
+          <CourseTreeCanvas
+            layout={layout}
+            statuses={{}}
+            onSelectLesson={onSelectLesson}
+            onSelectChapter={vi.fn()}
+            onQuickToggleDone={vi.fn()}
+            onContextMenuLesson={vi.fn()}
+          />
+        );
+
+        const scrollEl = container.querySelector('[data-testid="tree-scroll-container"]') as HTMLElement;
+        const zoomWrapper = container.querySelector('svg[role="img"]')?.parentElement as HTMLElement;
+        const lessonGroup = container.querySelector(`g[data-node-id="${lesson.id}"]`) as SVGGElement;
+
+        let capturedPointerId: number | null = null;
+        const setPointerCapture = vi.fn((id: number) => {
+          capturedPointerId = id;
+        });
+        const hasPointerCapture = vi.fn((id: number) => capturedPointerId === id);
+        const releasePointerCapture = vi.fn((id: number) => {
+          if (capturedPointerId === id) capturedPointerId = null;
+        });
+        Object.defineProperty(scrollEl, 'setPointerCapture', { configurable: true, value: setPointerCapture });
+        Object.defineProperty(scrollEl, 'hasPointerCapture', { configurable: true, value: hasPointerCapture });
+        Object.defineProperty(scrollEl, 'releasePointerCapture', { configurable: true, value: releasePointerCapture });
+
+        // Clicking a node (pointerdown -> pointerup -> click without drag) must not capture pointer
+        fireEvent.pointerDown(lessonGroup, { pointerId: 1, pointerType: 'mouse', button: 0, clientX: 100, clientY: 100 });
+        expect(setPointerCapture).not.toHaveBeenCalled();
+
+        fireEvent.pointerUp(lessonGroup, { pointerId: 1, pointerType: 'mouse', button: 0, clientX: 100, clientY: 100 });
+        fireEvent.click(lessonGroup);
+        expect(onSelectLesson).toHaveBeenCalledWith(lesson.id);
+
+        // Dragging past threshold captures pointer, pans, and releases on pointerup
+        fireEvent.pointerDown(lessonGroup, { pointerId: 2, pointerType: 'mouse', button: 0, clientX: 100, clientY: 100 });
+        expect(setPointerCapture).not.toHaveBeenCalled();
+
+        fireEvent.pointerMove(scrollEl, { pointerId: 2, pointerType: 'mouse', clientX: 130, clientY: 120 });
+        expect(setPointerCapture).toHaveBeenCalledWith(2);
+        expect(zoomWrapper.style.transform).toBe('translate3d(30px, 20px, 0) scale(1)');
+
+        fireEvent.pointerUp(scrollEl, { pointerId: 2, pointerType: 'mouse', button: 0, clientX: 130, clientY: 120 });
+        expect(releasePointerCapture).toHaveBeenCalledWith(2);
+      } finally {
+        vi.stubGlobal('PointerEvent', originalPointerEvent);
+      }
     });
   });
 });

@@ -4,9 +4,9 @@ import 'katex/dist/katex.min.css';
 import '@/components/RichMathText.css';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Button } from '@/components/ui/Button';
+import { useViewerKeyboardScroll } from '@/components/viewer/shared/useViewerKeyboardScroll';
 import { ViewerErrorCard } from '@/components/viewer/shared/ViewerErrorCard';
 import { ViewerLoadingState } from '@/components/viewer/shared/ViewerLoadingState';
-import { ViewerSearchBar } from '@/components/viewer/shared/ViewerSearchBar';
 import { ViewerToolbar } from '@/components/viewer/shared/ViewerToolbar';
 import type { ViewerRenderProps } from '@/components/viewer/viewerTypes';
 import { parseAnsiSegments } from '@/components/viewer/markdown/ansiParser';
@@ -59,7 +59,7 @@ function AnsiPreBlock({
   const segments = useMemo(() => parseAnsiSegments(text), [text]);
   return (
     <pre
-      className={`overflow-x-auto whitespace-pre-wrap break-words font-mono text-xs leading-relaxed ${className}`.trim()}
+      className={`overflow-x-auto whitespace-pre font-mono text-xs leading-relaxed ${className}`.trim()}
     >
       {segments.map((seg, idx) =>
         seg.styleClass ? (
@@ -154,7 +154,7 @@ function NotebookOutputItem({
         </div>
       )}
       {!sanitizedHtml && !rasterImage && plainText !== null && (
-        <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded-md border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-3 py-2 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
+        <pre className="overflow-x-auto whitespace-pre rounded-md border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-3 py-2 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
           {plainText}
         </pre>
       )}
@@ -368,6 +368,12 @@ export function NotebookViewerView({
     );
   };
 
+  useViewerKeyboardScroll({
+    enabled: Boolean(parsedResult?.ok) && !pendingExternalUrl,
+    scrollElement: containerRef,
+    allowHorizontalScroll: false,
+  });
+
   if (!storedSource) {
     return (
       <>
@@ -457,32 +463,36 @@ export function NotebookViewerView({
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--surface-1)]">
       <ViewerToolbar
-        left={
-          <span className="shrink-0 font-mono text-xs text-[var(--text-muted)]">
-            {notebook.cells.length} {notebook.cells.length === 1 ? 'cell' : 'cells'}
-          </span>
-        }
-        right={
-          <ViewerSearchBar
-            open={searchOpen}
-            onOpenChange={setSearchOpen}
-            query={searchQuery}
-            onQueryChange={(next) => {
-              setSearchQuery(next);
-              setActiveMatchIdx(0);
-            }}
-            matchCount={matchingCellIndices.length}
-            activeMatchIndex={safeActiveMatchIdx}
-            onStepMatch={handleStepMatch}
-            placeholder="Search cells..."
-            ariaLabel="Search in notebook"
-            registerEscapeHandler={registerEscapeHandler}
-          />
-        }
+        meta={[
+          {
+            key: 'cell-count',
+            content: (
+              <span className="shrink-0 font-mono text-xs text-[var(--text-muted)]">
+                {notebook.cells.length} {notebook.cells.length === 1 ? 'cell' : 'cells'}
+              </span>
+            ),
+          },
+        ]}
+        search={{
+          open: searchOpen,
+          onOpenChange: setSearchOpen,
+          query: searchQuery,
+          onQueryChange: (next) => {
+            setSearchQuery(next);
+            setActiveMatchIdx(0);
+          },
+          matchCount: matchingCellIndices.length,
+          activeMatchIndex: safeActiveMatchIdx,
+          onStepMatch: handleStepMatch,
+          placeholder: 'Search cells...',
+          ariaLabel: 'Search in notebook',
+          registerEscapeHandler,
+        }}
       />
 
       <div
         ref={containerRef}
+        data-testid="notebook-scroll-container"
         className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-4 sm:px-6 sm:py-5"
       >
         <div className="mx-auto flex max-w-4xl flex-col gap-4">
@@ -522,7 +532,7 @@ export function NotebookViewerView({
                       else cellRefs.current.delete(idx);
                     }}
                     dir="auto"
-                    className={`overflow-x-auto whitespace-pre-wrap break-words rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-3 font-mono text-xs text-[var(--text-secondary)] ${matchRingClass}`.trim()}
+                    className={`overflow-x-auto whitespace-pre rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-3 font-mono text-xs text-[var(--text-secondary)] ${matchRingClass}`.trim()}
                   >
                     {joinNotebookLines(cell.source)}
                   </pre>

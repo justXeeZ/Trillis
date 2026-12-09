@@ -87,6 +87,7 @@ describe('NotebookViewerView', () => {
     );
 
     expect(screen.queryByText('Python 3')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Wrap/i })).not.toBeInTheDocument();
     expect(screen.getByText('2 cells')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Benchmark Notebook' })).toBeInTheDocument();
     expect(screen.getByText('[In 1]')).toBeInTheDocument();
@@ -94,6 +95,16 @@ describe('NotebookViewerView', () => {
     expect(screen.getByText('hello')).toBeInTheDocument();
     expect(screen.getByText('ValueError')).toBeInTheDocument();
     expect(screen.getByText(': bad input')).toBeInTheDocument();
+
+    const scrollContainer = screen.getByTestId('notebook-scroll-container');
+    Object.defineProperty(scrollContainer, 'clientHeight', { configurable: true, value: 400 });
+    Object.defineProperty(scrollContainer, 'scrollHeight', { configurable: true, value: 1200 });
+    const scrollBySpy = vi.fn();
+    scrollContainer.scrollBy = scrollBySpy;
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+    fireEvent.keyDown(window, { key: 'ArrowUp' });
+    expect(scrollBySpy).toHaveBeenNthCalledWith(1, expect.objectContaining({ top: 64 }));
+    expect(scrollBySpy).toHaveBeenNthCalledWith(2, expect.objectContaining({ top: -64 }));
 
     const img = screen.getByAltText('Notebook plot output');
     expect(img).toHaveAttribute('src', expect.stringMatching(/^data:image\/png;base64,/));

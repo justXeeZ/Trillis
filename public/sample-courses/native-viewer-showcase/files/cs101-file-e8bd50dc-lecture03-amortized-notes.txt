@@ -1,0 +1,28 @@
+CS101: Intro to Algorithms & Data Structures
+Lecture 03 — Amortized Analysis & Dynamic Arrays
+Instructor: Prof. Elena Vance | Term: Fall 2026
+
+1. Motivation: Why Worst-Case Per-Operation Analysis Can Mislead
+When analyzing a dynamic array (such as Python's list, Java's ArrayList, or C++'s std::vector),
+a single append operation may trigger a reallocation that copies all n existing elements into a
+newly allocated buffer of size 2n. Looking at that single resize in isolation suggests an O(n)
+worst-case cost for append(). However, resizes happen exponentially less frequently as n grows.
+
+2. Aggregate Analysis
+Starting from an empty array of capacity 1, performing m consecutive append operations triggers
+resizes at powers of two: 1, 2, 4, 8, ..., up to the largest power of two below m. The total
+number of element copies across all m operations is bounded by the geometric series:
+1 + 2 + 4 + ... + 2^k < 2m. Adding the m unit-cost insertions yields fewer than 3m total
+operations, so the amortized cost per append is 3m / m = O(1).
+
+3. The Accounting (Banker's) Method
+Imagine charging $3 of algorithmic credit for every append():
+- $1 pays immediately for writing the new element into the next free slot.
+- $2 is stored as credit on the newly inserted element (and one older element in the first half).
+When the array reaches capacity 2^k, the 2^(k-1) newly added elements hold exactly 2^k dollars of
+saved credit—enough to pay for copying every single element into the new 2^(k+1) buffer.
+
+4. Shrinking & Avoiding Thrashing
+If we shrink the array immediately when occupancy drops below 50%, alternating append() and pop()
+at the boundary would cause O(n) thrashing on every operation. Instead, shrinking by half only when
+occupancy drops to 25% guarantees O(1) amortized cost for mixed sequences of insertions and deletions.

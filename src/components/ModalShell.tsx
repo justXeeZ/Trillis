@@ -1,8 +1,6 @@
-import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { useRef, type ReactNode, type RefObject } from 'react';
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { useDialogFocus } from '@/hooks/useDialogFocus';
-
-let openModalLockCount = 0;
-let savedBodyOverflow = '';
 
 export interface ModalShellProps {
   open: boolean;
@@ -48,20 +46,7 @@ export function ModalShell({
     onEscape: onEscape ?? onClose,
   });
 
-  useEffect(() => {
-    if (!open || typeof document === 'undefined') return;
-    if (openModalLockCount === 0) {
-      savedBodyOverflow = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
-    }
-    openModalLockCount += 1;
-    return () => {
-      openModalLockCount = Math.max(0, openModalLockCount - 1);
-      if (openModalLockCount === 0) {
-        document.body.style.overflow = savedBodyOverflow;
-      }
-    };
-  }, [open]);
+  useBodyScrollLock(open);
 
   if (!open) return null;
 

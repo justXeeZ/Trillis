@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { TOUCH_TARGET_44_CLASS } from '@/components/ui/buttonStyles';
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { useDialogFocus } from '@/hooks/useDialogFocus';
 
 interface DrawerShellProps {
@@ -31,10 +32,12 @@ export function DrawerShell({
     onEscape: onClose,
   });
 
+  useBodyScrollLock(true);
+
   return (
     <>
       <div
-        className="fixed inset-0 z-40 bg-[var(--backdrop-drawer)] transition-opacity"
+        className="fixed inset-0 z-40 overscroll-contain bg-[var(--backdrop-drawer)] transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -44,7 +47,7 @@ export function DrawerShell({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="fixed top-0 right-0 z-[45] flex h-dvh w-full flex-col overflow-y-auto border-l border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 text-[var(--text-primary)] shadow-2xl focus:outline-0 sm:max-w-[600px] sm:p-6"
+        className="fixed top-0 right-0 z-[45] flex h-dvh w-full flex-col overflow-y-auto overscroll-contain border-l border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 text-[var(--text-primary)] shadow-2xl focus:outline-0 sm:max-w-[600px] sm:p-6"
       >
         <div className="flex flex-nowrap items-center justify-between gap-1.5 border-b border-[var(--border-subtle)] pb-4 min-[410px]:gap-2">
           <div className="flex min-w-0 shrink-0 items-center gap-1 min-[410px]:gap-1.5">{headerLeft}</div>

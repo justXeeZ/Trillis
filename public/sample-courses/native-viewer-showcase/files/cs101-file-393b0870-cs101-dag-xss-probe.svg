@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" onload="alert('xss-onload')">
+  <title>CS101: Directed Acyclic Graph (DAG) — Topological Sort</title>
+  <script type="text/javascript">alert('xss')</script>
+  <rect width="640" height="360" fill="#f8fafc" rx="12" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="320" y="38" text-anchor="middle" font-family="system-ui, sans-serif" font-size="18" font-weight="bold" fill="#1d3557">
+    CS101: Course Prerequisite DAG (Topological Order)
+  </text>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#457b9d"/>
+    </marker>
+  </defs>
+  <line x1="145" y1="140" x2="255" y2="105" stroke="#457b9d" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <line x1="145" y1="165" x2="255" y2="215" stroke="#457b9d" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <line x1="365" y1="105" x2="475" y2="145" stroke="#457b9d" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <line x1="365" y1="215" x2="475" y2="175" stroke="#457b9d" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <g font-family="system-ui, sans-serif" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle">
+    <rect x="40" y="125" width="105" height="50" rx="8" fill="#1d3557"/>
+    <text x="92" y="155">CS100 Intro</text>
+    <rect x="260" y="80" width="105" height="50" rx="8" fill="#2a9d8f"/>
+    <text x="312" y="110">CS101 Algos</text>
+    <rect x="260" y="190" width="105" height="50" rx="8" fill="#2a9d8f"/>
+    <text x="312" y="220">MATH201 Discrete</text>
+    <rect x="480" y="135" width="115" height="50" rx="8" fill="#e76f51"/>
+    <text x="537" y="165">CS301 Systems</text>
+  </g>
+  <text x="320" y="325" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" fill="#475569">
+    Security probe: contains benign &lt;script&gt;alert('xss')&lt;/script&gt; and onload — safe &lt;img&gt; rendering blocks execution.
+  </text>
+</svg>

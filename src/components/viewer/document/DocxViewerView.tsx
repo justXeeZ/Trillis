@@ -1,28 +1,34 @@
-import { useCallback, useEffect, useState, type MouseEvent } from 'react';
-import { AlertTriangle, PanelLeft } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { AlertTriangle } from 'lucide-react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { ReadingTintToggle } from '@/components/viewer/shared/ReadingTintToggle';
+import { useViewerKeyboardScroll } from '@/components/viewer/shared/useViewerKeyboardScroll';
 import { ViewerErrorCard } from '@/components/viewer/shared/ViewerErrorCard';
 import { ViewerLoadingState } from '@/components/viewer/shared/ViewerLoadingState';
-import { ViewerSearchBar } from '@/components/viewer/shared/ViewerSearchBar';
 import { ViewerSidePane } from '@/components/viewer/shared/ViewerSidePane';
 import { ViewerToolbar } from '@/components/viewer/shared/ViewerToolbar';
-import { ViewerToolbarButton } from '@/components/viewer/shared/ViewerToolbarButton';
-import { ViewerZoomControls } from '@/components/viewer/shared/ViewerZoomControls';
 import type { ReadingTint, ViewerRenderProps } from '@/components/viewer/viewerTypes';
 import { BRAND } from '@/config/brand';
 import { normalizeSafeHttpUrl } from '@/lib/materialValidation';
 import { sanitizeDocxContainer, validateDocxArchive } from './docxSanitize';
 
 type DocxStatus = 'loading' | 'ready' | 'error';
+type DocxZoomMode = 'fit-width' | 'fit-page' | 'custom';
 
-const MIN_ZOOM = 0.5;
-const MAX_ZOOM = 2.0;
-const ZOOM_STEP = 0.15;
+const MIN_ZOOM = 0.25;
+const MAX_ZOOM = 3;
+const ZOOM_STEP = 0.25;
 const DEFAULT_PAGE_WIDTH = 816;
+const DEFAULT_PAGE_HEIGHT = 1056;
 
 function clampZoom(value: number): number {
+  if (!Number.isFinite(value)) return 1;
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(value * 100) / 100));
+}
+
+function clampFitScale(value: number): number {
+  if (!Number.isFinite(value) || value <= 0) return 1;
+  const floored = Math.floor(value * 1000) / 1000;
+  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, floored));
 }
 
 function escapeCssSelectorValue(value: string): string {
@@ -49,12 +55,22 @@ export function DocxViewerView({
   const [renderedEl, setRenderedEl] = useState<HTMLDivElement | null>(null);
   const [hostEl, setHostEl] = useState<HTMLDivElement | null>(null);
   const [viewportEl, setViewportEl] = useState<HTMLDivElement | null>(null);
-  const [viewportWidth, setViewportWidth] = useState<number>(0);
-  const [contentSize, setContentSize] = useState<{ width: number; height: number }>({
-    width: DEFAULT_PAGE_WIDTH,
+  const [viewportBox, setViewportBox] = useState<{ width: number; height: number }>({
+    width: 0,
     height: 0,
   });
-  const [zoomMode, setZoomMode] = useState<'fit' | 'manual'>('fit');
+  const [contentSize, setContentSize] = useState<{
+    width: number;
+    height: number;
+    firstPageHeight: number;
+  }>({
+    width: DEFAULT_PAGE_WIDTH,
+    height: 0,
+    firstPageHeight: DEFAULT_PAGE_HEIGHT,
+  });
+  const [numPages, setNumPages] = useState<number>(0);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [zoomMode, setZoomMode] = useState<DocxZoomMode>('fit-width');
   const [manualZoom, setManualZoom] = useState<number>(1);
   const [tint, setTint] = useState<ReadingTint>('original');
   const [outlineOpen, setOutlineOpen] = useState<boolean>(false);
@@ -66,6 +82,8 @@ export function DocxViewerView({
   const [activeMatchIdx, setActiveMatchIdx] = useState<number>(0);
   const [pendingExternalUrl, setPendingExternalUrl] = useState<string | null>(null);
 
+  const pageElementsRef = useRef<HTMLElement[]>([]);
+
   const storedBlob = source.kind === 'stored' ? source.blob : null;
   const magicWarning = source.kind === 'stored' ? source.magicWarning : undefined;
 
@@ -74,6 +92,8 @@ export function DocxViewerView({
       setStatus('error');
       setErrorMessage('Word document preview is only available for stored files.');
       setRenderedEl(null);
+      setNumPages(0);
+      setCurrentPage(1);
       return;
     }
 
@@ -81,6 +101,10 @@ export function DocxViewerView({
     setStatus('loading');
     setErrorMessage('');
     setRenderedEl(null);
+    setNumPages(0);
+    setCurrentPage(1);
+    setZoomMode('fit-width');
+    setManualZoom(1);
 
     const loadDocx = async () => {
       try {
@@ -138,21 +162,36 @@ export function DocxViewerView({
   }, [storedBlob]);
 
   useEffect(() => {
-    if (!hostEl || !renderedEl) return;
+    if (!hostEl || !renderedEl) {
+      pageElementsRef.current = [];
+      return;
+    }
     hostEl.replaceChildren(renderedEl);
 
+    const pages = Array.from(renderedEl.querySelectorAll('section.docx')).filter(
+      (el): el is HTMLElement => el instanceof HTMLElement
+    );
+    pageElementsRef.current = pages;
+    setNumPages(pages.length);
+    setCurrentPage(1);
+
     const measure = () => {
-      const pageSection = renderedEl.querySelector('section.docx');
+      const firstPage = pages[0];
       const measuredW =
-        pageSection instanceof HTMLElement && pageSection.offsetWidth > 0
-          ? pageSection.offsetWidth + 32
+        firstPage && firstPage.offsetWidth > 0
+          ? firstPage.offsetWidth + 32
           : renderedEl.scrollWidth > 0
             ? renderedEl.scrollWidth
             : DEFAULT_PAGE_WIDTH;
+      const measuredFirstH =
+        firstPage && firstPage.offsetHeight > 0
+          ? firstPage.offsetHeight + 16
+          : DEFAULT_PAGE_HEIGHT;
       const measuredH = renderedEl.scrollHeight;
       setContentSize({
         width: Math.max(320, measuredW),
         height: measuredH,
+        firstPageHeight: Math.max(200, measuredFirstH),
       });
     };
 
@@ -171,22 +210,73 @@ export function DocxViewerView({
         window.cancelAnimationFrame(rafId);
       }
       resizeObserver?.disconnect();
+      pageElementsRef.current = [];
       hostEl.replaceChildren();
     };
   }, [hostEl, renderedEl]);
 
   useEffect(() => {
     if (!viewportEl) return;
-    const updateWidth = () => {
-      setViewportWidth(viewportEl.clientWidth);
+    const updateSize = () => {
+      const rawW = viewportEl.clientWidth;
+      const rawH = viewportEl.clientHeight;
+      if (rawW <= 0 && rawH <= 0) return;
+      let padX = typeof window !== 'undefined' && window.innerWidth < 640 ? 24 : 40;
+      let padY = typeof window !== 'undefined' && window.innerWidth < 640 ? 24 : 40;
+      if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+        const style = window.getComputedStyle(viewportEl);
+        const pl = Number.parseFloat(style.paddingLeft);
+        const pr = Number.parseFloat(style.paddingRight);
+        const pt = Number.parseFloat(style.paddingTop);
+        const pb = Number.parseFloat(style.paddingBottom);
+        if (Number.isFinite(pl) && Number.isFinite(pr) && (pl > 0 || pr > 0)) {
+          padX = pl + pr;
+        }
+        if (Number.isFinite(pt) && Number.isFinite(pb) && (pt > 0 || pb > 0)) {
+          padY = pt + pb;
+        }
+      }
+      const nextWidth = Math.max(160, rawW - padX);
+      const nextHeight = Math.max(160, rawH - padY);
+      setViewportBox((prev) =>
+        prev.width === nextWidth && prev.height === nextHeight
+          ? prev
+          : { width: nextWidth, height: nextHeight }
+      );
     };
-    updateWidth();
+    updateSize();
 
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(updateWidth);
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(updateSize);
     observer.observe(viewportEl);
     return () => observer.disconnect();
   }, [viewportEl]);
+
+  useEffect(() => {
+    if (!viewportEl || numPages <= 0) return;
+
+    const handleScroll = () => {
+      const pages = pageElementsRef.current;
+      if (pages.length === 0) return;
+      const vpRect = viewportEl.getBoundingClientRect();
+      const targetY = vpRect.top + viewportEl.clientHeight * 0.25;
+      let closestPage = 1;
+      let closestDist = Number.POSITIVE_INFINITY;
+
+      for (let i = 0; i < pages.length; i += 1) {
+        const dist = Math.abs(pages[i].getBoundingClientRect().top - targetY);
+        if (dist < closestDist) {
+          closestDist = dist;
+          closestPage = i + 1;
+        }
+      }
+
+      setCurrentPage((prev) => (prev !== closestPage ? closestPage : prev));
+    };
+
+    viewportEl.addEventListener('scroll', handleScroll, { passive: true });
+    return () => viewportEl.removeEventListener('scroll', handleScroll);
+  }, [viewportEl, numPages]);
 
   const safeActiveMatchIdx =
     searchMatchCount > 0
@@ -254,28 +344,72 @@ export function DocxViewerView({
     [hostEl]
   );
 
-  const fitScale =
-    viewportWidth > 0 && contentSize.width > 0
-      ? Math.min(1, Math.max(0.3, (viewportWidth - 24) / contentSize.width))
+  const scrollToPage = useCallback((targetPage: number) => {
+    const pages = pageElementsRef.current;
+    if (pages.length === 0) return;
+    const clamped = Math.min(Math.max(Math.round(targetPage), 1), pages.length);
+    setCurrentPage(clamped);
+    const el = pages[clamped - 1];
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ block: 'start', behavior: 'auto' });
+    }
+  }, []);
+
+  const fitWidthScale =
+    viewportBox.width > 0 && contentSize.width > 0
+      ? clampFitScale(viewportBox.width / contentSize.width)
       : 1;
-  const effectiveZoom = zoomMode === 'fit' ? fitScale : manualZoom;
+  const fitPageScale =
+    viewportBox.width > 0 && viewportBox.height > 0 && contentSize.width > 0
+      ? clampFitScale(
+          Math.min(
+            viewportBox.width / contentSize.width,
+            viewportBox.height / contentSize.firstPageHeight
+          )
+        )
+      : 1;
+  const effectiveZoom =
+    zoomMode === 'fit-width'
+      ? fitWidthScale
+      : zoomMode === 'fit-page'
+        ? fitPageScale
+        : manualZoom;
   const zoomPercent = Math.round(effectiveZoom * 100);
 
   const handleZoomOut = useCallback(() => {
-    const base = zoomMode === 'fit' ? fitScale : manualZoom;
-    setZoomMode('manual');
-    setManualZoom(clampZoom(base - ZOOM_STEP));
-  }, [zoomMode, fitScale, manualZoom]);
+    setZoomMode('custom');
+    setManualZoom(clampZoom(effectiveZoom - ZOOM_STEP));
+  }, [effectiveZoom]);
 
   const handleZoomIn = useCallback(() => {
-    const base = zoomMode === 'fit' ? fitScale : manualZoom;
-    setZoomMode('manual');
-    setManualZoom(clampZoom(base + ZOOM_STEP));
-  }, [zoomMode, fitScale, manualZoom]);
+    setZoomMode('custom');
+    setManualZoom(clampZoom(effectiveZoom + ZOOM_STEP));
+  }, [effectiveZoom]);
 
-  const handleFit = useCallback(() => {
-    setZoomMode('fit');
+  const handleResetZoom = useCallback(() => {
+    setZoomMode('custom');
+    setManualZoom(1);
   }, []);
+
+  const handleCloseOutline = useCallback(() => {
+    setOutlineOpen(false);
+  }, []);
+
+  const handlePrevPage = useCallback(() => {
+    scrollToPage(currentPage - 1);
+  }, [scrollToPage, currentPage]);
+
+  const handleNextPage = useCallback(() => {
+    scrollToPage(currentPage + 1);
+  }, [scrollToPage, currentPage]);
+
+  useViewerKeyboardScroll({
+    enabled: status === 'ready' && !pendingExternalUrl,
+    scrollElement: viewportEl,
+    onPrevPage: numPages > 0 ? handlePrevPage : undefined,
+    onNextPage: numPages > 0 ? handleNextPage : undefined,
+    enablePageKeys: numPages > 0,
+  });
 
   const handleDocumentClick = useCallback(
     (e: MouseEvent<HTMLDivElement>) => {
@@ -342,55 +476,68 @@ export function DocxViewerView({
         ? 'viewer-tint-dark'
         : '';
 
-  const scaledWidth = Math.round(contentSize.width * effectiveZoom);
-  const scaledHeight = contentSize.height > 0 ? Math.round(contentSize.height * effectiveZoom) : 0;
+  const scaledWidth = Math.floor(contentSize.width * effectiveZoom);
+  const scaledHeight = contentSize.height > 0 ? Math.floor(contentSize.height * effectiveZoom) : 0;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-[var(--surface-inset)]">
       <ViewerToolbar
-        left={
-          <ViewerToolbarButton
-            active={outlineOpen}
-            onClick={() => setOutlineOpen((prev) => !prev)}
-            aria-label="Toggle outline"
-            aria-pressed={outlineOpen}
-          >
-            <PanelLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span className="hidden sm:inline">Outline</span>
-          </ViewerToolbarButton>
+        primaryPaneToggle={{
+          active: outlineOpen,
+          onToggle: () => setOutlineOpen((prev) => !prev),
+          label: 'Outline',
+          ariaLabel: 'Toggle outline',
+          ariaExpanded: outlineOpen,
+          icon: 'outline',
+        }}
+        pageNav={
+          numPages > 0
+            ? {
+                current: currentPage,
+                total: numPages,
+                onChange: scrollToPage,
+                editable: true,
+                ariaLabelPrefix: 'Page',
+              }
+            : undefined
         }
-        center={
-          <ViewerZoomControls
-            zoomLabel={`${zoomPercent}%`}
-            onFitWidth={handleFit}
-            isFitWidth={zoomMode === 'fit'}
-            onZoomOut={handleZoomOut}
-            onZoomIn={handleZoomIn}
-            canZoomOut={effectiveZoom > MIN_ZOOM}
-            canZoomIn={effectiveZoom < MAX_ZOOM}
-            readoutTestId="docx-zoom-readout"
-          />
-        }
-        right={
-          <div className="flex flex-wrap items-center gap-1.5">
-            <ViewerSearchBar
-              open={searchOpen}
-              onOpenChange={setSearchOpen}
-              query={searchQuery}
-              onQueryChange={(next) => {
-                setSearchQuery(next);
-                setActiveMatchIdx(0);
-              }}
-              matchCount={searchMatchCount}
-              activeMatchIndex={safeActiveMatchIdx}
-              onStepMatch={handleStepMatch}
-              placeholder="Search in document..."
-              ariaLabel="Search in Word document"
-              registerEscapeHandler={registerEscapeHandler}
-            />
-            <ReadingTintToggle tint={tint} onChange={setTint} />
-          </div>
-        }
+        zoom={{
+          label: `${zoomPercent}%`,
+          onFitWidth: () => setZoomMode('fit-width'),
+          isFitWidth: zoomMode === 'fit-width',
+          fitWidthLabel: 'Fit Width',
+          fitWidthCompactLabel: 'Fit W',
+          onFitPage: () => setZoomMode('fit-page'),
+          isFitPage: zoomMode === 'fit-page',
+          fitPageLabel: 'Fit Page',
+          fitPageCompactLabel: 'Fit P',
+          onZoomOut: handleZoomOut,
+          onZoomIn: handleZoomIn,
+          onResetZoom: handleResetZoom,
+          isResetActive: zoomMode === 'custom' && Math.abs(effectiveZoom - 1) < 0.005,
+          canZoomOut: effectiveZoom > MIN_ZOOM,
+          canZoomIn: effectiveZoom < MAX_ZOOM,
+          readoutTestId: 'docx-zoom-readout',
+        }}
+        search={{
+          open: searchOpen,
+          onOpenChange: setSearchOpen,
+          query: searchQuery,
+          onQueryChange: (next) => {
+            setSearchQuery(next);
+            setActiveMatchIdx(0);
+          },
+          matchCount: searchMatchCount,
+          activeMatchIndex: safeActiveMatchIdx,
+          onStepMatch: handleStepMatch,
+          placeholder: 'Search in document...',
+          ariaLabel: 'Search in Word document',
+          registerEscapeHandler,
+        }}
+        tint={{
+          value: tint,
+          onChange: setTint,
+        }}
       />
 
       {magicWarning && (
@@ -412,7 +559,7 @@ export function DocxViewerView({
             side="left"
             title="Outline"
             closeLabel="Close outline"
-            onClose={() => setOutlineOpen(false)}
+            onClose={handleCloseOutline}
             registerEscapeHandler={registerEscapeHandler}
           >
             {headings.length > 0 ? (
@@ -443,7 +590,8 @@ export function DocxViewerView({
 
           <div
             ref={setViewportEl}
-            className="min-h-0 flex-1 overflow-auto overscroll-contain p-3 sm:p-5"
+            data-testid="docx-scroll-container"
+            className="min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain p-3 sm:p-5"
           >
             <div
               className="mx-auto"

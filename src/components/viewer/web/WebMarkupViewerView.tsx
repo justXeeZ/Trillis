@@ -1,13 +1,10 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
-import { Check, Copy, Download, ShieldCheck, WrapText } from 'lucide-react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Download, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import {
-  PreviewSourceTabs,
-  type PreviewSourceMode,
-} from '@/components/viewer/shared/PreviewSourceTabs';
+import { type PreviewSourceMode } from '@/components/viewer/shared/PreviewSourceTabs';
+import { useViewerKeyboardScroll } from '@/components/viewer/shared/useViewerKeyboardScroll';
 import { ViewerErrorCard } from '@/components/viewer/shared/ViewerErrorCard';
 import { ViewerToolbar } from '@/components/viewer/shared/ViewerToolbar';
-import { ViewerToolbarButton } from '@/components/viewer/shared/ViewerToolbarButton';
 import type { ViewerRenderProps } from '@/components/viewer/viewerTypes';
 import { useCopyToClipboard } from '@/hooks/useCopyToClipboard';
 import { buildSandboxedHtmlSrcDoc } from '@/lib/htmlSanitize';
@@ -21,6 +18,7 @@ export function WebMarkupViewerView({
 }: ViewerRenderProps) {
   const [mode, setMode] = useState<PreviewSourceMode>('preview');
   const [wordWrap, setWordWrap] = useState(false);
+  const sourceScrollRef = useRef<HTMLDivElement | null>(null);
   const { copied, copy } = useCopyToClipboard(2000);
 
   const fileId = source.kind === 'stored' ? source.fileId : source.url;
@@ -30,6 +28,12 @@ export function WebMarkupViewerView({
 
   const rawHtml = source.kind === 'stored' ? (source.textContent ?? '') : '';
   const textTooLarge = source.kind === 'stored' && Boolean(source.textTooLarge);
+
+  useViewerKeyboardScroll({
+    enabled: source.kind === 'stored' && !textTooLarge && mode === 'source',
+    scrollElement: sourceScrollRef,
+    allowHorizontalScroll: true,
+  });
 
   const sandboxedSrcDoc = useMemo(
     () => (textTooLarge ? '' : buildSandboxedHtmlSrcDoc(rawHtml)),
@@ -69,47 +73,35 @@ export function WebMarkupViewerView({
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
       <ViewerToolbar
-        left={
-          <div className="flex flex-wrap items-center gap-2">
-            <PreviewSourceTabs mode={mode} onChange={setMode} />
-            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
-              <ShieldCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
-              <span>Sandboxed preview (scripts disabled)</span>
-            </span>
-          </div>
-        }
-        right={
-          <>
-            {mode === 'source' && (
-              <ViewerToolbarButton
-                active={wordWrap}
-                aria-pressed={wordWrap}
-                onClick={() => setWordWrap((prev) => !prev)}
-              >
-                <WrapText className="h-3.5 w-3.5" aria-hidden="true" />
-                Wrap
-              </ViewerToolbarButton>
-            )}
-            <Button
-              variant="secondary"
-              size="xs"
-              touchTarget44
-              onClick={() => {
-                void copy(rawHtml);
-              }}
-              className="gap-1 px-2.5"
-            >
-              {copied ? (
-                <Check className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-              <span role="status" aria-live="polite">
-                {copied ? 'Copied' : 'Copy'}
+        viewMode={{
+          mode,
+          onChange: setMode,
+        }}
+        meta={[
+          {
+            key: 'sandbox-badge',
+            content: (
+              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                <ShieldCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span>Sandboxed preview (scripts disabled)</span>
               </span>
-            </Button>
-          </>
+            ),
+          },
+        ]}
+        wrap={
+          mode === 'source'
+            ? {
+                active: wordWrap,
+                onToggle: () => setWordWrap((prev) => !prev),
+              }
+            : undefined
         }
+        copy={{
+          copied,
+          onCopy: () => {
+            void copy(rawHtml);
+          },
+        }}
       />
 
       {mode === 'preview' ? (
@@ -144,7 +136,11 @@ export function WebMarkupViewerView({
             </div>
           )}
 
-          <div className="min-h-0 flex-1 overflow-auto overscroll-contain bg-[var(--surface-inset)] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
+          <div
+            ref={sourceScrollRef}
+            data-testid="web-source-scroll"
+            className="min-h-0 flex-1 overflow-auto overscroll-contain bg-[var(--surface-inset)] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)]"
+          >
             {visibleLines.map((line, idx) => (
               <div key={idx} className="flex gap-3">
                 <span className="w-10 shrink-0 select-none text-right tabular-nums text-[var(--text-muted)]">

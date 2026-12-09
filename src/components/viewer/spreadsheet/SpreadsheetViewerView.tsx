@@ -3,127 +3,53 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
-  Check,
-  Copy,
   Layers,
   Search,
-  WrapText,
   X,
 } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
 import { TOUCH_TARGET_44_CLASS } from '@/components/ui/buttonStyles';
 import { ViewerErrorCard } from '@/components/viewer/shared/ViewerErrorCard';
 import { ViewerLoadingState } from '@/components/viewer/shared/ViewerLoadingState';
 import { ViewerToolbar } from '@/components/viewer/shared/ViewerToolbar';
-import { ViewerToolbarButton } from '@/components/viewer/shared/ViewerToolbarButton';
 import type { ViewerRenderProps } from '@/components/viewer/viewerTypes';
 import {
   parseDelimitedText,
   serializeRowsToCsv,
-  type ParsedSheet,
   type ParsedWorkbook,
 } from '@/components/viewer/spreadsheet/csvParser';
+import {
+  buildCellInlineStyle,
+  buildMergeMaps,
+  compareCellValues,
+  detectSpreadsheetFormat,
+  indexToColumnLetter,
+  resolveNextFocusedCell,
+  type CellNavigationKey,
+  type FocusedCellCoord,
+  type IndexedRow,
+  type SortState,
+} from '@/components/viewer/spreadsheet/spreadsheetViewHelpers';
 import {
   WorkbookParseError,
   parseWorkbookBlob,
 } from '@/components/viewer/spreadsheet/workbookParser';
 import { useCopyToClipboard } from '@/hooks/useCopyToClipboard';
+import { isTypingTarget } from '@/lib/domEvents';
 import { readBlobAsText } from '@/lib/fileRead';
-import { extractExtension } from '@/lib/materialValidation';
 import { MAX_TEXT_PREVIEW_BYTES } from '@/lib/viewerFileClassifier';
 
 const WINDOW_THRESHOLD = 200;
 const ESTIMATED_ROW_HEIGHT_PX = 34;
 const OVERSCAN_ROWS = 15;
-
-interface SortState {
-  colIdx: number;
-  direction: 'asc' | 'desc';
-}
-
-interface IndexedRow {
-  rowNumber: number;
-  cells: string[];
-}
-
-function indexToColumnLetter(index: number): string {
-  let n = index + 1;
-  let label = '';
-  while (n > 0) {
-    const rem = (n - 1) % 26;
-    label = String.fromCharCode(65 + rem) + label;
-    n = Math.floor((n - 1) / 26);
-  }
-  return label;
-}
-
-function detectSpreadsheetFormat(
-  fileName: string,
-  mimeType: string
-): 'csv' | 'tsv' | 'xlsx' | 'ods' {
-  const ext = extractExtension(fileName);
-  const mime = mimeType.split(';')[0].trim().toLowerCase();
-  if (ext === '.tsv' || mime === 'text/tab-separated-values') return 'tsv';
-  if (ext === '.csv' || mime === 'text/csv' || mime === 'application/csv') return 'csv';
-  if (ext === '.ods' || mime === 'application/vnd.oasis.opendocument.spreadsheet') {
-    return 'ods';
-  }
-  return 'xlsx';
-}
-
-function compareCellValues(a: string, b: string, direction: 'asc' | 'desc'): number {
-  const aTrim = a.trim();
-  const bTrim = b.trim();
-  if (!aTrim && !bTrim) return 0;
-  if (!aTrim) return 1;
-  if (!bTrim) return -1;
-
-  const aNum = Number(aTrim.replace(/%$/, ''));
-  const bNum = Number(bTrim.replace(/%$/, ''));
-  const aIsPct = aTrim.endsWith('%');
-  const bIsPct = bTrim.endsWith('%');
-
-  let cmp: number;
-  if (Number.isFinite(aNum) && Number.isFinite(bNum) && aIsPct === bIsPct) {
-    cmp = aNum - bNum;
-  } else {
-    cmp = aTrim.localeCompare(bTrim, undefined, { numeric: true, sensitivity: 'base' });
-  }
-
-  return direction === 'asc' ? cmp : -cmp;
-}
-
-function buildMergeMaps(sheet: ParsedSheet): {
-  spanMap: Map<string, { rowSpan: number; colSpan: number }>;
-  coveredSet: Set<string>;
-} {
-  const spanMap = new Map<string, { rowSpan: number; colSpan: number }>();
-  const coveredSet = new Set<string>();
-  if (!sheet.merges) {
-    return { spanMap, coveredSet };
-  }
-
-  for (const merge of sheet.merges) {
-    const rowSpan = merge.endRow - merge.startRow + 1;
-    const colSpan = merge.endCol - merge.startCol + 1;
-    if (rowSpan <= 1 && colSpan <= 1) continue;
-    spanMap.set(`${merge.startRow}:${merge.startCol}`, { rowSpan, colSpan });
-    for (let r = merge.startRow; r <= merge.endRow; r += 1) {
-      for (let c = merge.startCol; c <= merge.endCol; c += 1) {
-        if (r !== merge.startRow || c !== merge.startCol) {
-          coveredSet.add(`${r}:${c}`);
-        }
-      }
-    }
-  }
-
-  return { spanMap, coveredSet };
-}
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 2.0;
+const ZOOM_STEP = 0.25;
 
 export function SpreadsheetViewerView({
   source,
   onDownload,
   errorFallback,
+  registerEscapeHandler,
 }: ViewerRenderProps) {
   const [workbook, setWorkbook] = useState<ParsedWorkbook | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -131,10 +57,13 @@ export function SpreadsheetViewerView({
   const [searchQuery, setSearchQuery] = useState('');
   const [wrapCells, setWrapCells] = useState(false);
   const [sortState, setSortState] = useState<SortState | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const [focusedCell, setFocusedCell] = useState<FocusedCellCoord | null>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(600);
 
   const tableContainerRef = useRef<HTMLDivElement | null>(null);
+  const shouldScrollFocusRef = useRef(false);
   const { copied, copy } = useCopyToClipboard();
 
   const storedSource = source.kind === 'stored' ? source : null;
@@ -145,6 +74,8 @@ export function SpreadsheetViewerView({
     setActiveSheetIdx(0);
     setSearchQuery('');
     setSortState(null);
+    setZoom(1);
+    setFocusedCell(null);
     setScrollTop(0);
 
     if (!storedSource) return;
@@ -267,15 +198,95 @@ export function SpreadsheetViewerView({
 
   const canApplyMerges = !normalizedQuery && sortState === null;
 
-  const { spanMap, coveredSet } = useMemo(() => {
+  const { spanMap, coveredSet, mergeAnchorMap } = useMemo(() => {
     if (!activeSheet || !canApplyMerges) {
       return {
         spanMap: new Map<string, { rowSpan: number; colSpan: number }>(),
         coveredSet: new Set<string>(),
+        mergeAnchorMap: new Map(),
       };
     }
     return buildMergeMaps(activeSheet);
   }, [activeSheet, canApplyMerges]);
+
+  useEffect(() => {
+    if (!focusedCell) return;
+    return registerEscapeHandler(() => {
+      setFocusedCell(null);
+      return true;
+    });
+  }, [focusedCell, registerEscapeHandler]);
+
+  const scaledEstimatedRowHeight = Math.round(ESTIMATED_ROW_HEIGHT_PX * zoom);
+  const shouldWindow = processedRows.length > WINDOW_THRESHOLD && !wrapCells;
+
+  useEffect(() => {
+    if (!workbook || !activeSheet || processedRows.length === 0 || colCount === 0) {
+      return;
+    }
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (isTypingTarget(e.target)) return;
+
+      const key = e.key;
+      if (
+        key !== 'ArrowUp' &&
+        key !== 'ArrowDown' &&
+        key !== 'ArrowLeft' &&
+        key !== 'ArrowRight' &&
+        key !== 'Home' &&
+        key !== 'End'
+      ) {
+        return;
+      }
+
+      e.preventDefault();
+      shouldScrollFocusRef.current = true;
+      setFocusedCell((prev) =>
+        resolveNextFocusedCell({
+          current: prev,
+          key: key as CellNavigationKey,
+          rowCount: processedRows.length,
+          colCount,
+          canApplyMerges,
+          mergeAnchorMap,
+        })
+      );
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [workbook, activeSheet, processedRows.length, colCount, canApplyMerges, mergeAnchorMap]);
+
+  useEffect(() => {
+    if (!focusedCell || !shouldScrollFocusRef.current) return;
+    shouldScrollFocusRef.current = false;
+
+    const container = tableContainerRef.current;
+    if (!container) return;
+
+    if (shouldWindow) {
+      const targetTop = focusedCell.rowIdx * scaledEstimatedRowHeight;
+      const targetBottom = targetTop + scaledEstimatedRowHeight;
+      if (targetTop < container.scrollTop + scaledEstimatedRowHeight) {
+        const nextTop = Math.max(0, targetTop - scaledEstimatedRowHeight);
+        container.scrollTop = nextTop;
+        setScrollTop(nextTop);
+      } else if (targetBottom > container.scrollTop + viewportHeight) {
+        const nextTop = Math.max(0, targetBottom - viewportHeight + scaledEstimatedRowHeight);
+        container.scrollTop = nextTop;
+        setScrollTop(nextTop);
+      }
+    }
+
+    const cellEl = container.querySelector(
+      `[data-cell-coord="${focusedCell.rowIdx}:${focusedCell.colIdx}"]`
+    ) as HTMLElement | null;
+    if (cellEl && typeof cellEl.scrollIntoView === 'function') {
+      cellEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+  }, [focusedCell, shouldWindow, scaledEstimatedRowHeight, viewportHeight]);
 
   if (!storedSource) {
     return (
@@ -322,6 +333,7 @@ export function SpreadsheetViewerView({
   }
 
   const handleSortColumn = (colIdx: number) => {
+    setFocusedCell(null);
     setSortState((prev) => {
       if (!prev || prev.colIdx !== colIdx) {
         return { colIdx, direction: 'asc' };
@@ -336,13 +348,13 @@ export function SpreadsheetViewerView({
   const handleSelectSheet = (idx: number) => {
     setActiveSheetIdx(idx);
     setSortState(null);
+    setFocusedCell(null);
     setScrollTop(0);
     if (tableContainerRef.current) {
       tableContainerRef.current.scrollTop = 0;
     }
   };
 
-  const shouldWindow = processedRows.length > WINDOW_THRESHOLD && !wrapCells;
   let startRowIdx = 0;
   let endRowIdx = processedRows.length;
   let topSpacerPx = 0;
@@ -351,124 +363,166 @@ export function SpreadsheetViewerView({
   if (shouldWindow) {
     const visibleCount = Math.max(
       1,
-      Math.ceil(viewportHeight / ESTIMATED_ROW_HEIGHT_PX)
+      Math.ceil(viewportHeight / scaledEstimatedRowHeight)
     );
     startRowIdx = Math.max(
       0,
-      Math.floor(scrollTop / ESTIMATED_ROW_HEIGHT_PX) - OVERSCAN_ROWS
+      Math.floor(scrollTop / scaledEstimatedRowHeight) - OVERSCAN_ROWS
     );
     endRowIdx = Math.min(
       processedRows.length,
       startRowIdx + visibleCount + OVERSCAN_ROWS * 2
     );
-    topSpacerPx = startRowIdx * ESTIMATED_ROW_HEIGHT_PX;
-    bottomSpacerPx = (processedRows.length - endRowIdx) * ESTIMATED_ROW_HEIGHT_PX;
+    topSpacerPx = startRowIdx * scaledEstimatedRowHeight;
+    bottomSpacerPx = (processedRows.length - endRowIdx) * scaledEstimatedRowHeight;
   }
 
   const visibleRows = processedRows.slice(startRowIdx, endRowIdx);
   const csvExportText = serializeRowsToCsv(processedRows.map((row) => row.cells));
 
+  const scaledFontSizePx = Math.round(12 * zoom * 10) / 10;
+  const scaledPadX = Math.round(10 * zoom);
+  const scaledPadY = Math.round(6 * zoom);
+  const scaledRowNumWidth = Math.round(48 * zoom);
+  const isUnstyledDelimited =
+    (workbook.format === 'csv' || workbook.format === 'tsv') && !activeSheet.hasAuthorStyles;
+
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--surface-1)]">
       <ViewerToolbar
-        left={
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <div className="relative flex items-center">
-              <Search
-                className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[var(--text-muted)]"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setScrollTop(0);
-                }}
-                placeholder="Filter rows..."
-                aria-label="Filter spreadsheet rows"
-                className="h-7 w-40 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-1)] pl-7 pr-6 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-focus)] focus:outline-none sm:w-52"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  aria-label="Clear filter"
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-1.5 rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                >
-                  <X className="h-3 w-3" aria-hidden="true" />
-                </button>
-              )}
-            </div>
-
-            <span className="rounded border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2 py-0.5 font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
-              {normalizedQuery
-                ? `${processedRows.length.toLocaleString()} / ${activeSheet.rows.length.toLocaleString()} rows`
-                : `${activeSheet.totalRows.toLocaleString()} × ${activeSheet.totalCols.toLocaleString()}`}
-            </span>
-
-            {activeSheet.truncated && (
-              <span
-                role="status"
-                className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--status-warning-text)]"
-              >
-                Capped at 10,000 × 100
+        meta={[
+          {
+            key: 'filter',
+            content: (
+              <div className="relative flex items-center">
+                <Search
+                  className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[var(--text-muted)]"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setFocusedCell(null);
+                    setScrollTop(0);
+                  }}
+                  placeholder="Filter rows..."
+                  aria-label="Filter spreadsheet rows"
+                  className="h-7 w-32 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-1)] pl-7 pr-6 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-focus)] focus:outline-none sm:w-48"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    aria-label="Clear filter"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setFocusedCell(null);
+                    }}
+                    className="absolute right-1.5 rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  >
+                    <X className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            ),
+          },
+          {
+            key: 'dimensions',
+            content: (
+              <span className="rounded border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2 py-0.5 font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
+                {normalizedQuery
+                  ? `${processedRows.length.toLocaleString()} / ${activeSheet.rows.length.toLocaleString()} rows`
+                  : `${activeSheet.totalRows.toLocaleString()} × ${activeSheet.totalCols.toLocaleString()}`}
               </span>
-            )}
-          </div>
-        }
-        right={
-          <>
-            <ViewerToolbarButton
-              active={wrapCells}
-              aria-pressed={wrapCells}
-              onClick={() => setWrapCells((prev) => !prev)}
-            >
-              <WrapText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Wrap</span>
-            </ViewerToolbarButton>
-            <Button
-              variant="secondary"
-              size="xs"
-              touchTarget44
-              onClick={() => void copy(csvExportText)}
-              className="gap-1 px-2.5"
-            >
-              {copied ? (
-                <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              ) : (
-                <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              )}
-              <span role="status" aria-live="polite">
-                {copied ? 'Copied' : 'Copy CSV'}
-              </span>
-            </Button>
-          </>
-        }
+            ),
+          },
+          ...(activeSheet.truncated
+            ? [
+                {
+                  key: 'truncated',
+                  content: (
+                    <span
+                      role="status"
+                      className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--status-warning-text)]"
+                    >
+                      Capped at 10,000 × 100
+                    </span>
+                  ),
+                },
+              ]
+            : []),
+        ]}
+        zoom={{
+          label: `${Math.round(zoom * 100)}%`,
+          onZoomOut: () =>
+            setZoom((z) => Math.max(MIN_ZOOM, Math.round((z - ZOOM_STEP) * 100) / 100)),
+          onZoomIn: () =>
+            setZoom((z) => Math.min(MAX_ZOOM, Math.round((z + ZOOM_STEP) * 100) / 100)),
+          onResetZoom: () => setZoom(1),
+          isResetActive: Math.abs(zoom - 1) < 0.001,
+          canZoomOut: zoom > MIN_ZOOM,
+          canZoomIn: zoom < MAX_ZOOM,
+        }}
+        wrap={{
+          active: wrapCells,
+          onToggle: () => setWrapCells((prev) => !prev),
+        }}
+        copy={{
+          copied,
+          onCopy: () => {
+            void copy(csvExportText);
+          },
+          label: 'Copy CSV',
+        }}
       />
 
       <div
         ref={tableContainerRef}
+        data-testid="spreadsheet-sheet-canvas"
         onScroll={(e) => {
           if (shouldWindow) {
             setScrollTop(e.currentTarget.scrollTop);
           }
         }}
-        className="min-h-0 flex-1 overflow-auto overscroll-contain bg-[var(--surface-1)]"
+        className="min-h-0 flex-1 overflow-auto overscroll-contain bg-[var(--viewer-sheet-bg)] text-[var(--viewer-sheet-ink)]"
       >
         {processedRows.length === 0 || colCount === 0 ? (
-          <div className="flex h-full min-h-[240px] items-center justify-center p-6 text-xs text-[var(--text-muted)]">
+          <div className="flex h-full min-h-[240px] items-center justify-center p-6 text-xs text-[var(--viewer-sheet-header-ink)]">
             {normalizedQuery
               ? 'No matching rows found.'
               : 'This worksheet is empty.'}
           </div>
         ) : (
-          <table className="w-max min-w-full border-collapse text-xs text-[var(--text-primary)]">
+          <table
+            className="w-max min-w-full border-collapse bg-[var(--viewer-sheet-bg)] text-[var(--viewer-sheet-ink)]"
+            style={{ fontSize: `${scaledFontSizePx}px` }}
+          >
+            {activeSheet.colWidthsPx && (
+              <colgroup>
+                <col style={{ width: `${scaledRowNumWidth}px` }} />
+                {columnLetters.map((letter, colIdx) => {
+                  const baseWidth = activeSheet.colWidthsPx?.[colIdx];
+                  return (
+                    <col
+                      key={letter}
+                      style={
+                        baseWidth && baseWidth > 0
+                          ? { width: `${Math.round(baseWidth * zoom)}px` }
+                          : undefined
+                      }
+                    />
+                  );
+                })}
+              </colgroup>
+            )}
+
             <thead>
               <tr>
                 <th
                   scope="col"
-                  className="sticky left-0 top-0 z-30 w-12 min-w-12 border-b border-r border-[var(--border-subtle)] bg-[var(--surface-2)] px-2 py-1.5 text-center font-mono text-[11px] font-semibold text-[var(--text-muted)]"
+                  style={{ width: `${scaledRowNumWidth}px`, minWidth: `${scaledRowNumWidth}px` }}
+                  className="sticky left-0 top-0 z-30 border-b border-r border-[var(--viewer-sheet-grid)] bg-[var(--viewer-sheet-header-bg)] px-2 py-1.5 text-center font-mono text-[11px] font-semibold text-[var(--viewer-sheet-header-ink)]"
                 >
                   #
                 </th>
@@ -484,13 +538,13 @@ export function SpreadsheetViewerView({
                       key={letter}
                       scope="col"
                       aria-sort={ariaSort}
-                      className="sticky top-0 z-20 border-b border-r border-[var(--border-subtle)] bg-[var(--surface-2)] p-0 font-mono text-[11px] font-semibold text-[var(--text-secondary)]"
+                      className="sticky top-0 z-20 border-b border-r border-[var(--viewer-sheet-grid)] bg-[var(--viewer-sheet-header-bg)] p-0 font-mono text-[11px] font-semibold text-[var(--viewer-sheet-header-ink)]"
                     >
                       <button
                         type="button"
                         onClick={() => handleSortColumn(colIdx)}
                         aria-label={`Sort column ${letter}`}
-                        className={`${TOUCH_TARGET_44_CLASS} flex w-full items-center justify-between gap-1.5 px-2.5 py-1.5 text-left transition-colors hover:bg-[var(--surface-hover)] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--border-focus)]`}
+                        className={`${TOUCH_TARGET_44_CLASS} flex w-full items-center justify-between gap-1.5 px-2.5 py-1.5 text-left transition-colors hover:bg-[var(--viewer-sheet-grid)]/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--border-focus)]`}
                       >
                         <span>{letter}</span>
                         {isSorted ? (
@@ -525,62 +579,79 @@ export function SpreadsheetViewerView({
                 </tr>
               )}
 
-              {visibleRows.map((row) => {
+              {visibleRows.map((row, localIdx) => {
+                const displayRowIdx = startRowIdx + localIdx;
                 const zeroRowIdx = row.rowNumber - 1;
-                const isHeaderRow = zeroRowIdx === 0 && !normalizedQuery && sortState === null;
+                const isCsvHeaderRow =
+                  isUnstyledDelimited &&
+                  zeroRowIdx === 0 &&
+                  !normalizedQuery &&
+                  sortState === null;
+                const rowHeight = activeSheet.rowHeightsPx?.[zeroRowIdx];
+
                 return (
                   <tr
                     key={row.rowNumber}
+                    style={
+                      rowHeight !== undefined && !wrapCells
+                        ? { height: `${Math.round(rowHeight * zoom)}px` }
+                        : undefined
+                    }
                     className={
-                      isHeaderRow
-                        ? 'bg-[var(--surface-2)]/70 font-semibold'
-                        : 'hover:bg-[var(--surface-hover)]/45'
+                      isCsvHeaderRow
+                        ? 'bg-[var(--viewer-sheet-header-bg)]/60 font-semibold'
+                        : undefined
                     }
                   >
                     <th
                       scope="row"
-                      className="sticky left-0 z-10 border-b border-r border-[var(--border-subtle)] bg-[var(--surface-2)] px-2 py-1.5 text-right font-mono text-[11px] font-medium tabular-nums text-[var(--text-muted)]"
+                      className="sticky left-0 z-10 border-b border-r border-[var(--viewer-sheet-grid)] bg-[var(--viewer-sheet-header-bg)] px-2 py-1.5 text-right font-mono text-[11px] font-medium tabular-nums text-[var(--viewer-sheet-header-ink)]"
                     >
                       {row.rowNumber}
                     </th>
 
                     {columnLetters.map((_, colIdx) => {
-                      const cellKey = `${zeroRowIdx}:${colIdx}`;
-                      if (coveredSet.has(cellKey)) {
+                      const sheetCellKey = `${zeroRowIdx}:${colIdx}`;
+                      if (canApplyMerges && coveredSet.has(sheetCellKey)) {
                         return null;
                       }
-                      const span = spanMap.get(cellKey);
+                      const span = canApplyMerges ? spanMap.get(sheetCellKey) : undefined;
                       const cellText = row.cells[colIdx] ?? '';
-                      const cellStyle = activeSheet.cellStyles?.[cellKey];
-                      let resolvedTextColor = cellStyle?.textColor;
-                      if (cellStyle?.bgColor && !resolvedTextColor) {
-                        const hex = cellStyle.bgColor.slice(1);
-                        const r = Number.parseInt(hex.slice(0, 2), 16);
-                        const g = Number.parseInt(hex.slice(2, 4), 16);
-                        const b = Number.parseInt(hex.slice(4, 6), 16);
-                        const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-                        resolvedTextColor = luminance > 0.6 ? '#18171f' : '#f8fafc';
+                      const cellStyle = activeSheet.cellStyles?.[sheetCellKey];
+                      const effectiveWrap = wrapCells || Boolean(cellStyle?.wrapText);
+                      const isFocused =
+                        focusedCell !== null &&
+                        focusedCell.rowIdx === displayRowIdx &&
+                        focusedCell.colIdx === colIdx;
+                      const maxCellWidthPx = Math.round((effectiveWrap ? 280 : 320) * zoom);
+                      const inlineStyle = buildCellInlineStyle(
+                        cellStyle,
+                        zoom,
+                        scaledPadX,
+                        scaledPadY
+                      );
+                      if (!activeSheet.colWidthsPx?.[colIdx]) {
+                        inlineStyle.maxWidth = `${maxCellWidthPx}px`;
                       }
+
                       return (
                         <td
                           key={colIdx}
                           dir="auto"
+                          data-cell-coord={`${displayRowIdx}:${colIdx}`}
+                          data-focused={isFocused ? 'true' : undefined}
+                          onClick={() => setFocusedCell({ rowIdx: displayRowIdx, colIdx })}
                           rowSpan={span?.rowSpan}
                           colSpan={span?.colSpan}
-                          style={
-                            cellStyle
-                              ? {
-                                  backgroundColor: cellStyle.bgColor,
-                                  color: resolvedTextColor,
-                                  fontWeight: cellStyle.bold ? 700 : undefined,
-                                  fontStyle: cellStyle.italic ? 'italic' : undefined,
-                                }
-                              : undefined
-                          }
-                          className={`border-b border-r border-[var(--border-subtle)] px-2.5 py-1.5 align-top ${
-                            wrapCells
-                              ? 'max-w-[280px] whitespace-pre-wrap break-words'
-                              : 'max-w-[320px] truncate whitespace-nowrap'
+                          style={inlineStyle}
+                          className={`border-b border-r border-[var(--viewer-sheet-grid)] align-top ${
+                            effectiveWrap
+                              ? 'whitespace-pre-wrap break-words'
+                              : 'truncate whitespace-nowrap'
+                          } ${
+                            isFocused
+                              ? 'relative z-[1] ring-2 ring-inset ring-[var(--accent-purple)]'
+                              : ''
                           }`}
                           title={cellText || undefined}
                         >
@@ -623,7 +694,7 @@ export function SpreadsheetViewerView({
                 onClick={() => handleSelectSheet(idx)}
                 className={`${TOUCH_TARGET_44_CLASS} shrink-0 rounded-md px-3 py-1 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] ${
                   active
-                    ? 'border-b-2 border-[var(--accent-purple)] bg-[var(--accent-purple-soft-bg)] text-[var(--accent-purple-text)] font-semibold'
+                    ? 'border border-transparent bg-[var(--accent-purple-soft-bg)] font-semibold text-[var(--accent-purple-text)]'
                     : 'border border-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]'
                 }`}
               >

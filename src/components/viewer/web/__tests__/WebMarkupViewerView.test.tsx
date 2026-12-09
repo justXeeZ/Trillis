@@ -74,6 +74,18 @@ describe('WebMarkupViewerView', () => {
     fireEvent.click(wrapBtn);
     expect(wrapBtn).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: /Copy/i })).toBeInTheDocument();
+
+    const sourceScroll = screen.getByTestId('web-source-scroll');
+    Object.defineProperty(sourceScroll, 'clientHeight', { configurable: true, value: 400 });
+    Object.defineProperty(sourceScroll, 'scrollHeight', { configurable: true, value: 1200 });
+    Object.defineProperty(sourceScroll, 'clientWidth', { configurable: true, value: 400 });
+    Object.defineProperty(sourceScroll, 'scrollWidth', { configurable: true, value: 900 });
+    const scrollBySpy = vi.fn();
+    sourceScroll.scrollBy = scrollBySpy;
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(scrollBySpy).toHaveBeenNthCalledWith(1, expect.objectContaining({ top: 64 }));
+    expect(scrollBySpy).toHaveBeenNthCalledWith(2, expect.objectContaining({ left: 64 }));
   });
 
   it('renders ViewerErrorCard with Download CTA when textTooLarge is true', () => {

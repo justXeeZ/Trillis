@@ -77,7 +77,7 @@ function makeSource(blob: Blob, fileId = 'epub-1'): StoredViewerSource {
 }
 
 describe('EpubViewerView', () => {
-  it('supports TOC drawer + Escape, chapter navigation, font scaling, reading tints, external link confirmation, and Blob URL revocation', async () => {
+  it('supports TOC drawer + Escape, chapter navigation, font scaling, external link confirmation, and Blob URL revocation', async () => {
     const createdUrls: string[] = [];
     const revokedUrls: string[] = [];
     let counter = 0;
@@ -116,26 +116,18 @@ describe('EpubViewerView', () => {
     await waitFor(() => {
       expect(screen.getByText('Chapter 1 A')).toBeInTheDocument();
     });
-    expect(screen.getByTestId('epub-chapter-indicator')).toHaveTextContent('Chapter 1 of 2');
+    expect(screen.getByTestId('epub-chapter-indicator')).toHaveTextContent('1 / 2');
     expect(createdUrls.length).toBeGreaterThanOrEqual(1);
 
-    // Font size scaler
+    // Font size scaler + clickable reset to 16px
     fireEvent.click(screen.getByRole('button', { name: 'Increase font size' }));
     expect(screen.getByTestId('epub-chapter-prose')).toHaveStyle({ fontSize: '18px' });
-    fireEvent.click(screen.getByRole('button', { name: 'Decrease font size' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reset font size to 16px' }));
     expect(screen.getByTestId('epub-chapter-prose')).toHaveStyle({ fontSize: '16px' });
 
-    // Reading tint toggle
-    fireEvent.click(screen.getByRole('button', { name: 'Cream' }));
-    expect(screen.getByTestId('epub-chapter-prose').parentElement?.parentElement).toHaveAttribute(
-      'data-reading-tint',
-      'cream'
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Dark' }));
-    expect(screen.getByTestId('epub-chapter-prose').parentElement?.parentElement).toHaveAttribute(
-      'data-reading-tint',
-      'dark'
-    );
+    // Reading tint toggle is removed from EPUB
+    expect(screen.queryByRole('group', { name: 'Reading page tint' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cream' })).not.toBeInTheDocument();
 
     // TOC Drawer toggle + Escape handler
     fireEvent.click(screen.getByRole('button', { name: 'Toggle table of contents' }));
@@ -163,10 +155,42 @@ describe('EpubViewerView', () => {
     await waitFor(() => {
       expect(screen.getByText('Chapter 2 A')).toBeInTheDocument();
     });
-    expect(screen.getByTestId('epub-chapter-indicator')).toHaveTextContent('Chapter 2 of 2');
+    expect(screen.getByTestId('epub-chapter-indicator')).toHaveTextContent('2 / 2');
 
-    // Previous chapter footer button
-    fireEvent.click(screen.getByRole('button', { name: 'Previous chapter' }));
+    // Toolbar Previous chapter button
+    const prevButtons = screen.getAllByRole('button', { name: 'Previous chapter' });
+    expect(prevButtons.length).toBe(2);
+    fireEvent.click(prevButtons[0]);
+    await waitFor(() => {
+      expect(screen.getByText('Chapter 1 A')).toBeInTheDocument();
+    });
+
+    // ArrowRight / ArrowLeft step chapters, ArrowUp/ArrowDown scroll chapter container
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    await waitFor(() => {
+      expect(screen.getByText('Chapter 2 A')).toBeInTheDocument();
+    });
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    await waitFor(() => {
+      expect(screen.getByText('Chapter 1 A')).toBeInTheDocument();
+    });
+
+    const scrollContainer = screen.getByTestId('epub-chapter-prose').parentElement?.parentElement as HTMLElement;
+    Object.defineProperty(scrollContainer, 'clientHeight', { configurable: true, value: 400 });
+    Object.defineProperty(scrollContainer, 'scrollHeight', { configurable: true, value: 1000 });
+    const scrollBySpy = vi.fn();
+    scrollContainer.scrollBy = scrollBySpy;
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+    fireEvent.keyDown(window, { key: 'ArrowUp' });
+    expect(scrollBySpy).toHaveBeenNthCalledWith(1, expect.objectContaining({ top: 64 }));
+    expect(scrollBySpy).toHaveBeenNthCalledWith(2, expect.objectContaining({ top: -64 }));
+
+    // Footer Previous chapter button
+    fireEvent.click(screen.getAllByRole('button', { name: 'Next chapter' })[0]);
+    await waitFor(() => {
+      expect(screen.getByText('Chapter 2 A')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Previous chapter' })[1]);
     await waitFor(() => {
       expect(screen.getByText('Chapter 1 A')).toBeInTheDocument();
     });
