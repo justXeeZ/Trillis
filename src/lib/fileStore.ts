@@ -1,3 +1,4 @@
+import { BUNDLED_SAMPLE_FILES } from '@/data/courses/bundledSampleFiles';
 import { blobToUint8Array } from '@/lib/fileRead';
 import type { MaterialFileRepository, StoredFileRecord } from '@/lib/storage/types';
 import {
@@ -264,31 +265,73 @@ export async function putFile(
   }
 }
 
-export async function getFile(id: string): Promise<StoredFileRecord | undefined> {
-  const db = await openDatabase();
+async function fetchBundledSampleFile(id: string): Promise<StoredFileRecord | undefined> {
+  const entry = BUNDLED_SAMPLE_FILES.get(id);
+  if (!entry || typeof fetch !== 'function') return undefined;
+
+  const baseUrl =
+    (typeof import.meta !== 'undefined' &&
+      typeof import.meta.env?.BASE_URL === 'string' &&
+      import.meta.env.BASE_URL) ||
+    '/';
+  const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+  const assetUrl = `${normalizedBase}${entry.assetPath.replace(/^\/+/, '')}`;
+
   try {
-    const tx = db.transaction(FILE_STORE_NAME, 'readonly');
-    const store = tx.objectStore(FILE_STORE_NAME);
-    const result = await runRequest<InternalStoredFileRecord | undefined>(store.get(id));
-    await waitForTransaction(tx);
-    if (!result) return undefined;
-
-    let blob = result.blob;
-    if (!(blob instanceof Blob) && result.data) {
-      blob = new Blob([result.data], { type: result.mimeType });
-    }
-
+    const response = await fetch(assetUrl);
+    if (!response.ok) return undefined;
+    const rawBlob = await response.blob();
+    const blob =
+      !rawBlob.type || rawBlob.type === 'application/octet-stream'
+        ? new Blob([rawBlob], { type: entry.mimeType })
+        : rawBlob;
     return {
-      id: result.id,
-      name: result.name,
-      mimeType: result.mimeType,
-      sizeBytes: result.sizeBytes,
+      id: entry.id,
+      name: entry.name,
+      mimeType: entry.mimeType,
+      sizeBytes: rawBlob.size || entry.sizeBytes,
       blob,
-      createdAt: result.createdAt,
+      createdAt: 0,
     };
-  } finally {
-    db.close();
+  } catch {
+    return undefined;
   }
+}
+
+export async function getFile(id: string): Promise<StoredFileRecord | undefined> {
+  let dbResult: StoredFileRecord | undefined;
+  try {
+    const db = await openDatabase();
+    try {
+      const tx = db.transaction(FILE_STORE_NAME, 'readonly');
+      const store = tx.objectStore(FILE_STORE_NAME);
+      const result = await runRequest<InternalStoredFileRecord | undefined>(store.get(id));
+      await waitForTransaction(tx);
+      if (result) {
+        let blob = result.blob;
+        if (!(blob instanceof Blob) && result.data) {
+          blob = new Blob([result.data], { type: result.mimeType });
+        }
+        dbResult = {
+          id: result.id,
+          name: result.name,
+          mimeType: result.mimeType,
+          sizeBytes: result.sizeBytes,
+          blob,
+          createdAt: result.createdAt,
+        };
+      }
+    } finally {
+      db.close();
+    }
+  } catch (err) {
+    if (!BUNDLED_SAMPLE_FILES.has(id)) {
+      throw err;
+    }
+  }
+
+  if (dbResult) return dbResult;
+  return fetchBundledSampleFile(id);
 }
 
 export async function deleteFile(id: string): Promise<void> {

@@ -77,15 +77,17 @@ Use the following invariant summaries while authoring; [`DATA_MODEL.md`](./DATA_
 - See [`DATA_MODEL.md`](./DATA_MODEL.md) for ID derivation, upload validation, assessments, import/export envelopes, and IndexedDB/storage identifiers.
 
 ## 2. Register the Course
-Register it in `src/data/courses/index.ts` alongside the bundled seed courses (`guide101QuickStart` and `demo201FeatureShowcase`). The current registration is:
+Register it in `src/data/courses/index.ts` alongside the bundled seed courses (`guide101QuickStart`, `demo201FeatureShowcase`, and `cs101NativeViewerShowcase`). The current registration is:
 
 ```ts
+import { cs101NativeViewerShowcase } from '@/data/courses/cs101-native-viewer-showcase';
 import { demo201FeatureShowcase } from '@/data/courses/demo201-feature-showcase';
 import { guide101QuickStart } from '@/data/courses/guide101-quick-start';
 
 export const COURSES: CourseTree[] = [
   guide101QuickStart,
   demo201FeatureShowcase,
+  cs101NativeViewerShowcase,
 ].map(parseCourseTree);
 ```
 

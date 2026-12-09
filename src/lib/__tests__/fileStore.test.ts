@@ -822,4 +822,25 @@ describe('fileStore', () => {
       expect(hasActiveEditorLease()).toBe(false);
     });
   });
+
+  it('falls back to fetching bundled showcase sample files when absent from IndexedDB', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      blob: async () => new Blob(['# Study Guide'], { type: 'text/markdown' }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    try {
+      const record = await getFile('cs101-file-b10cd14e');
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining('sample-courses/native-viewer-showcase/files/cs101-file-b10cd14e-cs101-study-guide.md')
+      );
+      expect(record).toBeDefined();
+      expect(record?.name).toBe('cs101-study-guide.md');
+      expect(record?.mimeType).toBe('text/markdown');
+      expect(await readBlobText(record!.blob)).toBe('# Study Guide');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

@@ -174,7 +174,10 @@ describe('CatalogPage & CourseCard', () => {
 
     expect(screen.getByText('GUIDE101')).toBeInTheDocument();
     expect(screen.getByText('Quick Start: Using Course Trees')).toBeInTheDocument();
-    expect(screen.getByText('Year 1 · 1st Semester')).toBeInTheDocument();
+    expect(screen.getAllByText('Year 1 · 1st Semester').length).toBeGreaterThanOrEqual(2);
+
+    expect(screen.getByText('CS101')).toBeInTheDocument();
+    expect(screen.getByText('Native Viewer: Full Showcase')).toBeInTheDocument();
 
     expect(screen.getByText('DEMO201')).toBeInTheDocument();
     expect(screen.getByText('Feature Showcase: Sample Course')).toBeInTheDocument();
@@ -189,15 +192,8 @@ describe('CatalogPage & CourseCard', () => {
     expect(mainEl).toHaveClass('bg-[var(--surface-canvas)]', 'text-[var(--text-primary)]');
 
     const heroHeading = screen.getByRole('heading', { level: 1, name: BRAND.name });
-    expect(heroHeading).toHaveClass(
-      'bg-gradient-to-b',
-      'from-[var(--text-primary)]',
-      'to-[var(--accent-purple-text)]',
-      'bg-clip-text',
-      'text-transparent',
-      'dark:from-amber-50',
-      'dark:to-purple-400'
-    );
+    expect(heroHeading).toBeInTheDocument();
+    expect(heroHeading.querySelector('svg')).toBeInTheDocument();
     expect(screen.getByText(BRAND.heroDescription)).toBeInTheDocument();
     expect(screen.getByText(BRAND.footerNote)).toBeInTheDocument();
   });

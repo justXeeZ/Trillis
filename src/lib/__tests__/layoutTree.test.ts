@@ -66,10 +66,11 @@ function assertLayoutValid(course: CourseTree) {
 }
 
 describe('layoutCourseTree pure geometry engine', () => {
-  it('lays out every seeded course (GUIDE101 and DEMO201) with zero overlapping nodes', () => {
+  it('lays out every seeded course (GUIDE101, DEMO201, and CS101) with zero overlapping nodes', () => {
     expect(COURSES.map((c) => c.slug)).toEqual([
       'guide101-quick-start',
       'demo201-feature-showcase',
+      'cs101-native-viewer-full-showcase',
     ]);
     for (const course of COURSES) {
       assertLayoutValid(course);

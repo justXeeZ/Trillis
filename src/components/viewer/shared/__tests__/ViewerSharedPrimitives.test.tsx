@@ -11,6 +11,7 @@ import { ViewerErrorCard } from '@/components/viewer/shared/ViewerErrorCard';
 import { ViewerFloatingPill } from '@/components/viewer/shared/ViewerFloatingPill';
 import { ViewerPageNav } from '@/components/viewer/shared/ViewerPageNav';
 import { ViewerRangeSlider } from '@/components/viewer/shared/ViewerRangeSlider';
+import { ViewerSearchBar } from '@/components/viewer/shared/ViewerSearchBar';
 import { ViewerShell } from '@/components/viewer/shared/ViewerShell';
 import { ViewerSidePane } from '@/components/viewer/shared/ViewerSidePane';
 import { ViewerToolbar } from '@/components/viewer/shared/ViewerToolbar';
@@ -166,6 +167,11 @@ describe('Viewer shared primitives', () => {
     );
 
     const toolbar = screen.getByRole('toolbar', { name: 'Viewer controls' });
+    expect(toolbar.className).toContain('flex-wrap');
+    expect(toolbar.className).toContain('justify-between');
+    expect(toolbar.className).toContain('md:justify-start');
+    expect(toolbar.className).not.toContain('flex-col');
+    expect(toolbar.className).not.toContain('justify-center');
     expect(toolbar.className).not.toContain('overflow-x-auto');
     expect(toolbar.innerHTML).not.toMatch(/\border-\d/);
 
@@ -444,5 +450,51 @@ describe('Viewer shared primitives', () => {
       </>
     );
     expect(document.body.style.overflow).toBe('auto');
+  });
+
+  it('ViewerSearchBar keeps its toolbar toggle button and renders a floating top search pill when open', () => {
+    function SearchHarness() {
+      const [open, setOpen] = useState(false);
+      const [query, setQuery] = useState('alpha');
+      return (
+        <div className="relative">
+          <ViewerSearchBar
+            open={open}
+            onOpenChange={setOpen}
+            query={query}
+            onQueryChange={setQuery}
+            matchCount={3}
+            activeMatchIndex={1}
+            onStepMatch={vi.fn()}
+            countTestId="search-count"
+          />
+        </div>
+      );
+    }
+
+    render(<SearchHarness />);
+
+    const toggleBtn = screen.getByRole('button', { name: 'Search in document' });
+    expect(toggleBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByRole('search')).not.toBeInTheDocument();
+
+    fireEvent.click(toggleBtn);
+    expect(toggleBtn).toBeInTheDocument();
+    expect(toggleBtn).toHaveAttribute('aria-pressed', 'true');
+    const searchPill = screen.getByRole('search', { name: 'Search document bar' });
+    expect(searchPill.parentElement?.className).toContain('top-full');
+    expect(screen.getByTestId('search-count')).toHaveTextContent('2/3');
+
+    // Escape closes the pill while preserving query
+    fireEvent.keyDown(screen.getByLabelText('Search document'), { key: 'Escape' });
+    expect(screen.queryByRole('search')).not.toBeInTheDocument();
+
+    // Re-open and close via Close search clears query
+    fireEvent.click(toggleBtn);
+    expect(screen.getByLabelText('Search document')).toHaveValue('alpha');
+    fireEvent.click(screen.getByRole('button', { name: 'Close search' }));
+    expect(screen.queryByRole('search')).not.toBeInTheDocument();
+    fireEvent.click(toggleBtn);
+    expect(screen.getByLabelText('Search document')).toHaveValue('');
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BlobWriter, TextReader, ZipWriter, configure } from '@zip.js/zip.js';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { SpreadsheetViewerView } from '@/components/viewer/spreadsheet/SpreadsheetViewerView';
 import type { StoredViewerSource } from '@/components/viewer/viewerTypes';
 
@@ -196,5 +196,217 @@ describe('SpreadsheetViewerView', () => {
     expect(
       screen.getByText((_, el) => el?.tagName === 'TD' && el.textContent === 'Line 1\r\n"Quoted"')
     ).toBeInTheDocument();
+  });
+
+  it('renders on faithful white sheet canvas tokens, preserves authored XLSX cell styles without forced Row 0 header, and supports zoom reset', async () => {
+    const writer = new BlobWriter('application/zip');
+    const zipWriter = new ZipWriter(writer);
+    await zipWriter.add(
+      'xl/workbook.xml',
+      new TextReader(`<?xml version="1.0"?>
+        <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+                  xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+          <sheets><sheet name="Styled" sheetId="1" r:id="rId1"/></sheets>
+        </workbook>`)
+    );
+    await zipWriter.add(
+      'xl/_rels/workbook.xml.rels',
+      new TextReader(`<?xml version="1.0"?>
+        <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+          <Relationship Id="rId1" Target="/xl/worksheets/sheet1.xml"/>
+        </Relationships>`)
+    );
+    await zipWriter.add(
+      'xl/styles.xml',
+      new TextReader(`<?xml version="1.0"?>
+        <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+          <fonts count="2">
+            <font/>
+            <font><color rgb="FF1E293B"/></font>
+          </fonts>
+          <fills count="3">
+            <fill><patternFill patternType="none"/></fill>
+            <fill><patternFill patternType="gray125"/></fill>
+            <fill><patternFill patternType="solid"><fgColor rgb="FFFEF08A"/></patternFill></fill>
+          </fills>
+          <borders count="2">
+            <border/>
+            <border><bottom style="medium"><color rgb="FF4F46E5"/></bottom></border>
+          </borders>
+          <cellXfs count="2">
+            <xf/>
+            <xf fontId="1" fillId="2" borderId="1"><alignment horizontal="right" wrapText="1"/></xf>
+          </cellXfs>
+        </styleSheet>`)
+    );
+    await zipWriter.add(
+      'xl/worksheets/sheet1.xml',
+      new TextReader(`<?xml version="1.0"?>
+        <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+          <sheetData>
+            <row r="1">
+              <c r="A1" t="inlineStr"><is><t>Plain</t></is></c>
+              <c r="B1" s="1" t="inlineStr"><is><t>Accented</t></is></c>
+            </row>
+          </sheetData>
+        </worksheet>`)
+    );
+    await zipWriter.close();
+    const blob = await writer.getData();
+
+    render(
+      <SpreadsheetViewerView
+        source={{
+          kind: 'stored',
+          fileId: 'file-xlsx-styled',
+          blob,
+          blobUrl: 'blob:xlsx-styled',
+          fileName: 'styled.xlsx',
+          mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          sizeBytes: blob.size,
+          category: 'spreadsheet',
+        }}
+        title="Styled"
+        registerEscapeHandler={() => () => undefined}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Accented')).toBeInTheDocument();
+    });
+
+    const canvas = screen.getByTestId('spreadsheet-sheet-canvas');
+    expect(canvas.className).toContain('bg-[var(--viewer-sheet-bg)]');
+    expect(canvas.className).toContain('text-[var(--viewer-sheet-ink)]');
+
+    // No forced Row 0 header background on XLSX
+    const rows = screen.getAllByRole('row');
+    expect(rows[1].className).not.toContain('font-semibold');
+
+    const accentedCell = screen.getByText('Accented');
+    expect(accentedCell).toHaveStyle({
+      backgroundColor: '#fef08a',
+      color: '#1e293b',
+      textAlign: 'right',
+    });
+    expect(accentedCell.style.borderBottom).toContain('2px solid');
+    expect(accentedCell.className).toContain('whitespace-pre-wrap');
+
+    // Zoom controls (50% - 200% in 25% steps) + clickable % reset
+    expect(screen.getByRole('button', { name: 'Reset zoom to 100%' })).toHaveTextContent('100%');
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+    expect(screen.getByRole('button', { name: 'Reset zoom to 100%' })).toHaveTextContent('125%');
+    fireEvent.click(screen.getByRole('button', { name: 'Reset zoom to 100%' }));
+    expect(screen.getByRole('button', { name: 'Reset zoom to 100%' })).toHaveTextContent('100%');
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
+    expect(screen.getByRole('button', { name: 'Reset zoom to 100%' })).toHaveTextContent('75%');
+  });
+
+  it('supports 4-way arrow-key cell navigation (including merged cells), click focus, and Escape clear', async () => {
+    const writer = new BlobWriter('application/zip');
+    const zipWriter = new ZipWriter(writer);
+    await zipWriter.add(
+      'xl/workbook.xml',
+      new TextReader(`<?xml version="1.0"?>
+        <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+                  xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+          <sheets><sheet name="Nav" sheetId="1" r:id="rId1"/></sheets>
+        </workbook>`)
+    );
+    await zipWriter.add(
+      'xl/_rels/workbook.xml.rels',
+      new TextReader(`<?xml version="1.0"?>
+        <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+          <Relationship Id="rId1" Target="/xl/worksheets/sheet1.xml"/>
+        </Relationships>`)
+    );
+    await zipWriter.add(
+      'xl/worksheets/sheet1.xml',
+      new TextReader(`<?xml version="1.0"?>
+        <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+          <sheetData>
+            <row r="1">
+              <c r="A1" t="inlineStr"><is><t>MergedA1</t></is></c>
+              <c r="C1" t="inlineStr"><is><t>C1</t></is></c>
+            </row>
+            <row r="2">
+              <c r="A2" t="inlineStr"><is><t>A2</t></is></c>
+              <c r="B2" t="inlineStr"><is><t>B2</t></is></c>
+              <c r="C2" t="inlineStr"><is><t>C2</t></is></c>
+            </row>
+          </sheetData>
+          <mergeCells count="1"><mergeCell ref="A1:B1"/></mergeCells>
+        </worksheet>`)
+    );
+    await zipWriter.close();
+    const blob = await writer.getData();
+
+    let escapeCallback: (() => boolean) | null = null;
+    const registerEscapeHandler = vi.fn((cb: () => boolean) => {
+      escapeCallback = cb;
+      return () => {
+        escapeCallback = null;
+      };
+    });
+
+    render(
+      <SpreadsheetViewerView
+        source={{
+          kind: 'stored',
+          fileId: 'file-xlsx-nav',
+          blob,
+          blobUrl: 'blob:xlsx-nav',
+          fileName: 'nav.xlsx',
+          mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          sizeBytes: blob.size,
+          category: 'spreadsheet',
+        }}
+        title="Nav"
+        registerEscapeHandler={registerEscapeHandler}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('MergedA1')).toBeInTheDocument();
+    });
+
+    // First arrow press focuses A1 (0:0)
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+    expect(screen.getByText('MergedA1')).toHaveAttribute('data-focused', 'true');
+
+    // ArrowRight from merged A1:B1 jumps cleanly to C1 (0:2)
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(screen.getByText('C1')).toHaveAttribute('data-focused', 'true');
+
+    // ArrowDown -> C2 (1:2), ArrowLeft -> B2 (1:1), ArrowUp -> snaps to MergedA1 anchor (0:0)
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+    expect(screen.getByText('C2')).toHaveAttribute('data-focused', 'true');
+
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(screen.getByText('B2')).toHaveAttribute('data-focused', 'true');
+
+    fireEvent.keyDown(window, { key: 'ArrowUp' });
+    expect(screen.getByText('MergedA1')).toHaveAttribute('data-focused', 'true');
+
+    // End -> C1, Home -> MergedA1
+    fireEvent.keyDown(window, { key: 'End' });
+    expect(screen.getByText('C1')).toHaveAttribute('data-focused', 'true');
+    fireEvent.keyDown(window, { key: 'Home' });
+    expect(screen.getByText('MergedA1')).toHaveAttribute('data-focused', 'true');
+
+    // Escape handler clears focus
+    expect(escapeCallback).not.toBeNull();
+    let handled = false;
+    act(() => {
+      handled = escapeCallback?.() ?? false;
+    });
+    expect(handled).toBe(true);
+    await waitFor(() => {
+      expect(screen.getByText('MergedA1')).not.toHaveAttribute('data-focused');
+    });
+
+    // Clicking a cell focuses it
+    fireEvent.click(screen.getByText('B2'));
+    expect(screen.getByText('B2')).toHaveAttribute('data-focused', 'true');
   });
 });

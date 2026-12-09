@@ -81,14 +81,8 @@ export function ViewerToolbar({
   className = '',
   ariaLabel = 'Viewer controls',
 }: ViewerToolbarProps) {
-  const hasPrimary = Boolean(
-    viewMode ||
-      primaryPaneToggle ||
-      (meta && meta.length > 0) ||
-      pageNav ||
-      zoom ||
-      fontScale ||
-      rotate
+  const hasLeadingCluster = Boolean(
+    viewMode || primaryPaneToggle || (meta && meta.length > 0) || pageNav
   );
   const hasSecondary = Boolean(
     search ||
@@ -102,14 +96,27 @@ export function ViewerToolbar({
   const copyLabel = copy?.label ?? 'Copy';
   const copiedLabel = copy?.copiedLabel ?? 'Copied';
 
+  const rotateButton = rotate ? (
+    <ViewerToolbarButton
+      iconOnly
+      onClick={rotate.onRotate}
+      aria-label={rotate.ariaLabel ?? 'Rotate clockwise'}
+      title={rotate.title ?? 'Rotate 90° (R)'}
+    >
+      <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+    </ViewerToolbarButton>
+  ) : null;
+
+  const splitFitGroup = Boolean(zoom?.onFitWidth && zoom?.onFitPage);
+
   return (
     <div
       role="toolbar"
       aria-label={ariaLabel}
-      className={`flex min-h-11 flex-col gap-1.5 border-b border-[var(--border-subtle)] bg-[var(--surface-2)] px-2.5 py-1.5 text-xs md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-2 md:px-3 ${className}`.trim()}
+      className={`relative z-20 flex min-h-11 flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-b border-[var(--border-subtle)] bg-[var(--surface-2)] px-2.5 py-1.5 text-xs md:justify-start md:gap-2 md:px-3 ${className}`.trim()}
     >
-      {hasPrimary ? (
-        <div className="flex flex-wrap items-center justify-center gap-1.5 md:justify-start">
+      {hasLeadingCluster ? (
+        <div className="flex shrink-0 items-center gap-1.5">
           {viewMode ? (
             <PreviewSourceTabs mode={viewMode.mode} onChange={viewMode.onChange} />
           ) : null}
@@ -132,75 +139,70 @@ export function ViewerToolbar({
               counterTestId={pageNav.counterTestId}
             />
           ) : null}
-
-          {zoom ? (
-            <ViewerZoomControls
-              zoomLabel={zoom.label}
-              onZoomOut={zoom.onZoomOut}
-              onZoomIn={zoom.onZoomIn}
-              onResetZoom={zoom.onResetZoom}
-              isResetActive={zoom.isResetActive}
-              canZoomOut={zoom.canZoomOut}
-              canZoomIn={zoom.canZoomIn}
-              onFitWidth={zoom.onFitWidth}
-              isFitWidth={zoom.isFitWidth}
-              fitWidthLabel={zoom.fitWidthLabel}
-              fitWidthCompactLabel={zoom.fitWidthCompactLabel}
-              onFitPage={zoom.onFitPage}
-              isFitPage={zoom.isFitPage}
-              fitPageLabel={zoom.fitPageLabel}
-              fitPageCompactLabel={zoom.fitPageCompactLabel}
-              readoutTestId={zoom.readoutTestId}
-            />
-          ) : null}
-
-          {fontScale ? (
-            <div className="flex shrink-0 items-center gap-1" role="group" aria-label="Font size">
-              <ViewerToolbarButton
-                onClick={fontScale.onDecrease}
-                disabled={fontScale.sizePx <= fontScale.minPx}
-                aria-label="Decrease font size"
-                title="Decrease font size"
-                className="font-semibold"
-              >
-                A-
-              </ViewerToolbarButton>
-              <ViewerToolbarButton
-                active={fontScale.sizePx === fontScale.defaultPx}
-                onClick={fontScale.onReset}
-                aria-label={`Reset font size to ${fontScale.defaultPx}px`}
-                title={`Reset to ${fontScale.defaultPx}px`}
-                className="min-w-[3.25rem] px-1.5 font-mono tabular-nums"
-              >
-                {fontScale.sizePx}px
-              </ViewerToolbarButton>
-              <ViewerToolbarButton
-                onClick={fontScale.onIncrease}
-                disabled={fontScale.sizePx >= fontScale.maxPx}
-                aria-label="Increase font size"
-                title="Increase font size"
-                className="font-semibold"
-              >
-                A+
-              </ViewerToolbarButton>
-            </div>
-          ) : null}
-
-          {rotate ? (
-            <ViewerToolbarButton
-              iconOnly
-              onClick={rotate.onRotate}
-              aria-label={rotate.ariaLabel ?? 'Rotate clockwise'}
-              title={rotate.title ?? 'Rotate 90° (R)'}
-            >
-              <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
-            </ViewerToolbarButton>
-          ) : null}
         </div>
       ) : null}
 
+      {zoom ? (
+        <ViewerZoomControls
+          zoomLabel={zoom.label}
+          onZoomOut={zoom.onZoomOut}
+          onZoomIn={zoom.onZoomIn}
+          onResetZoom={zoom.onResetZoom}
+          isResetActive={zoom.isResetActive}
+          canZoomOut={zoom.canZoomOut}
+          canZoomIn={zoom.canZoomIn}
+          onFitWidth={zoom.onFitWidth}
+          isFitWidth={zoom.isFitWidth}
+          fitWidthLabel={zoom.fitWidthLabel}
+          fitWidthCompactLabel={zoom.fitWidthCompactLabel}
+          onFitPage={zoom.onFitPage}
+          isFitPage={zoom.isFitPage}
+          fitPageLabel={zoom.fitPageLabel}
+          fitPageCompactLabel={zoom.fitPageCompactLabel}
+          readoutTestId={zoom.readoutTestId}
+          splitFitGroup={splitFitGroup}
+          trailing={rotateButton}
+        />
+      ) : null}
+
+      {fontScale ? (
+        <div className="flex shrink-0 items-center gap-1" role="group" aria-label="Font size">
+          <ViewerToolbarButton
+            onClick={fontScale.onDecrease}
+            disabled={fontScale.sizePx <= fontScale.minPx}
+            aria-label="Decrease font size"
+            title="Decrease font size"
+            className="font-semibold"
+          >
+            A-
+          </ViewerToolbarButton>
+          <ViewerToolbarButton
+            active={fontScale.sizePx === fontScale.defaultPx}
+            onClick={fontScale.onReset}
+            aria-label={`Reset font size to ${fontScale.defaultPx}px`}
+            title={`Reset to ${fontScale.defaultPx}px`}
+            className="min-w-[3.25rem] px-1.5 font-mono tabular-nums"
+          >
+            {fontScale.sizePx}px
+          </ViewerToolbarButton>
+          <ViewerToolbarButton
+            onClick={fontScale.onIncrease}
+            disabled={fontScale.sizePx >= fontScale.maxPx}
+            aria-label="Increase font size"
+            title="Increase font size"
+            className="font-semibold"
+          >
+            A+
+          </ViewerToolbarButton>
+        </div>
+      ) : null}
+
+      {!zoom && rotateButton ? (
+        <div className="flex shrink-0 items-center">{rotateButton}</div>
+      ) : null}
+
       {hasSecondary ? (
-        <div className="flex flex-wrap items-center justify-center gap-1.5 md:ml-auto md:justify-end">
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
           {search ? (
             <ViewerSearchBar
               open={search.open}

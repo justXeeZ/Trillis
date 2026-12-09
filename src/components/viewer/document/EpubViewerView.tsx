@@ -12,7 +12,7 @@ import { ViewerErrorCard } from '@/components/viewer/shared/ViewerErrorCard';
 import { ViewerLoadingState } from '@/components/viewer/shared/ViewerLoadingState';
 import { ViewerSidePane } from '@/components/viewer/shared/ViewerSidePane';
 import { ViewerToolbar } from '@/components/viewer/shared/ViewerToolbar';
-import type { ReadingTint, ViewerRenderProps } from '@/components/viewer/viewerTypes';
+import type { ViewerRenderProps } from '@/components/viewer/viewerTypes';
 import { BRAND } from '@/config/brand';
 import { normalizeSafeHttpUrl } from '@/lib/materialValidation';
 import {
@@ -90,7 +90,6 @@ export function EpubViewerView({
   const [pendingFragment, setPendingFragment] = useState<string | null>(null);
   const [tocOpen, setTocOpen] = useState<boolean>(false);
   const [fontSizePx, setFontSizePx] = useState<number>(DEFAULT_FONT_SIZE);
-  const [tint, setTint] = useState<ReadingTint>('original');
   const [searchOpen, setSearchOpen] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [activeMatchIdx, setActiveMatchIdx] = useState<number>(0);
@@ -331,13 +330,6 @@ export function EpubViewerView({
   const activeChapter =
     book && book.chapters[activeChapterIndex] ? book.chapters[activeChapterIndex] : null;
 
-  const tintWrapperClass =
-    tint === 'dark'
-      ? 'dark bg-[var(--surface-1)] text-[var(--text-primary)]'
-      : tint === 'cream'
-        ? 'bg-[var(--viewer-cream-bg)] text-[var(--viewer-cream-ink)]'
-        : 'bg-[var(--surface-1)] text-[var(--text-primary)]';
-
   return (
     <div className="relative flex min-h-0 flex-1 flex-col bg-[var(--surface-1)]">
       <ViewerToolbar
@@ -393,10 +385,6 @@ export function EpubViewerView({
           ariaLabel: 'Search in EPUB',
           registerEscapeHandler,
         }}
-        tint={{
-          value: tint,
-          onChange: setTint,
-        }}
       />
 
       {magicWarning && (
@@ -436,8 +424,7 @@ export function EpubViewerView({
 
           <div
             ref={scrollRef}
-            data-reading-tint={tint}
-            className={`min-h-0 flex-1 overflow-y-auto overscroll-contain ${tintWrapperClass}`}
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[var(--surface-1)] text-[var(--text-primary)]"
           >
             <div className="mx-auto flex min-h-full max-w-3xl flex-col px-5 py-6 sm:px-8 sm:py-8">
               {activeChapter ? (

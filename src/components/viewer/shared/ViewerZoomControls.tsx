@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ZoomIn, ZoomOut } from 'lucide-react';
 import { ViewerToolbarButton } from './ViewerToolbarButton';
 
@@ -19,6 +20,8 @@ export interface ViewerZoomControlsProps {
   fitPageCompactLabel?: string;
   variant?: 'toolbar' | 'pill';
   readoutTestId?: string;
+  splitFitGroup?: boolean;
+  trailing?: ReactNode;
 }
 
 export function ViewerZoomControls({
@@ -39,9 +42,11 @@ export function ViewerZoomControls({
   fitPageCompactLabel,
   variant = 'toolbar',
   readoutTestId,
+  splitFitGroup = false,
+  trailing,
 }: ViewerZoomControlsProps) {
-  return (
-    <div className="flex shrink-0 flex-nowrap items-center gap-1">
+  const fitButtons = (
+    <>
       {onFitWidth ? (
         <ViewerToolbarButton
           variant={variant}
@@ -81,7 +86,11 @@ export function ViewerZoomControls({
           )}
         </ViewerToolbarButton>
       ) : null}
+    </>
+  );
 
+  const stepperButtons = (
+    <>
       <ViewerToolbarButton
         variant={variant}
         iconOnly
@@ -124,6 +133,26 @@ export function ViewerZoomControls({
       >
         <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
       </ViewerToolbarButton>
+    </>
+  );
+
+  if (splitFitGroup && (onFitWidth || onFitPage)) {
+    return (
+      <>
+        <div className="flex shrink-0 flex-nowrap items-center gap-1">{fitButtons}</div>
+        <div className="flex shrink-0 flex-nowrap items-center gap-1">
+          {stepperButtons}
+          {trailing}
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <div className="flex shrink-0 flex-nowrap items-center gap-1">
+      {fitButtons}
+      {stepperButtons}
+      {trailing}
     </div>
   );
 }

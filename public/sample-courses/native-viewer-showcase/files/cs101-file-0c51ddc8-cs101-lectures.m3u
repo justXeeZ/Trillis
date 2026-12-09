@@ -1,0 +1,7 @@
+#EXTM3U
+#EXTINF:3120,CS101 Lecture 01 - Asymptotic Notation
+https://media.cs101.example.edu/fall2026/lecture01.mp3
+#EXTINF:2980,CS101 Lecture 02 - Recurrences & Master Theorem
+https://media.cs101.example.edu/fall2026/lecture02.mp3
+#EXTINF:3245,CS101 Lecture 03 - Dynamic Arrays & Amortized Cost
+https://media.cs101.example.edu/fall2026/lecture03.mp3

@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { memo, type CSSProperties } from 'react';
 import type {
   PptxElement,
   PptxFill,
@@ -377,7 +377,7 @@ function renderElement(el: PptxElement) {
   );
 }
 
-export function SlideCanvas({
+export const SlideCanvas = memo(function SlideCanvas({
   slide,
   virtualWidth,
   virtualHeight,
@@ -422,4 +422,4 @@ export function SlideCanvas({
       </div>
     </div>
   );
-}
+});

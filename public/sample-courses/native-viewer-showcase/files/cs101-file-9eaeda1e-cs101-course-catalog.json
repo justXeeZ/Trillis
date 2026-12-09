@@ -1,0 +1,76 @@
+{
+  "course_code": "CS101",
+  "title": "Intro to Algorithms & Data Structures",
+  "term": "Fall 2026",
+  "credits": 4.0,
+  "instructor": {
+    "name": "Prof. Elena Vance",
+    "email": "evance@cs.example.edu",
+    "office": "Turing Hall 312",
+    "office_hours": [
+      "Mon 14:00-16:00",
+      "Thu 10:30-12:00"
+    ]
+  },
+  "grading_weights": {
+    "labs": 0.35,
+    "problem_sets": 0.2,
+    "midterm": 0.2,
+    "final_exam": 0.25
+  },
+  "modules": [
+    {
+      "id": "M1",
+      "name": "Asymptotic Analysis",
+      "weeks": [
+        1,
+        2
+      ],
+      "topics": [
+        "Big-O",
+        "Master Theorem",
+        "Amortized Cost"
+      ]
+    },
+    {
+      "id": "M2",
+      "name": "Sorting & Selection",
+      "weeks": [
+        3,
+        4
+      ],
+      "topics": [
+        "Merge Sort",
+        "Quicksort",
+        "Radix Sort"
+      ]
+    },
+    {
+      "id": "M3",
+      "name": "Trees & Priority Queues",
+      "weeks": [
+        5,
+        7
+      ],
+      "topics": [
+        "BST",
+        "AVL",
+        "Binary Min-Heap"
+      ]
+    },
+    {
+      "id": "M4",
+      "name": "Graphs & Dynamic Programming",
+      "weeks": [
+        8,
+        12
+      ],
+      "topics": [
+        "BFS/DFS",
+        "Dijkstra",
+        "MST",
+        "Knapsack"
+      ]
+    }
+  ]
+}

@@ -392,6 +392,7 @@ describe('SlideDeckViewerView', () => {
       const outerStage = screen.getByTestId('pptx-stage');
       expect(observedElements).toContain(slideViewport);
       expect(observedElements).not.toContain(outerStage);
+      expect(slideViewport.className).toContain('overflow-hidden');
 
       // Default zoom readout displays actual percentage (not "Fit")
       const zoomReadout = screen.getByTestId('pptx-zoom-readout');
@@ -405,9 +406,11 @@ describe('SlideDeckViewerView', () => {
       });
       // availW = 480, deck.virtualWidth = 1280 -> fitScale = 480 / 1280 = 0.375 -> 38%
       expect(screen.getByTestId('pptx-zoom-readout')).toHaveTextContent('38%');
+      expect(slideViewport.className).toContain('overflow-hidden');
 
-      // Zoom in then click % readout to reset to 100%
+      // Zoom in switches to manual mode with overflow-auto, then click % readout to reset to 100%
       fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+      expect(slideViewport.className).toContain('overflow-auto');
       expect(screen.getByTestId('pptx-zoom-readout')).toHaveTextContent('63%');
       fireEvent.click(screen.getByRole('button', { name: 'Reset zoom to 100%' }));
       expect(screen.getByTestId('pptx-zoom-readout')).toHaveTextContent('100%');

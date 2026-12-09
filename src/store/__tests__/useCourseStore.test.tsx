@@ -69,10 +69,11 @@ describe('useCourseStore CRUD, migration, and repository boundaries', () => {
 
   it('adds, edits with idMap/previousSlug, persists, and deletes courses', () => {
     const { result } = renderHook(() => useCourses(), { wrapper });
-    expect(result.current.courses).toHaveLength(2);
+    expect(result.current.courses).toHaveLength(3);
     expect(result.current.courses.map((c) => c.slug)).toEqual([
       'guide101-quick-start',
       'demo201-feature-showcase',
+      'cs101-native-viewer-full-showcase',
     ]);
 
     // Add course
@@ -91,8 +92,8 @@ describe('useCourseStore CRUD, migration, and repository boundaries', () => {
       }
     });
 
-    expect(result.current.courses).toHaveLength(3);
-    expect(loadCoursesCatalog(window.localStorage)).toHaveLength(3);
+    expect(result.current.courses).toHaveLength(4);
+    expect(loadCoursesCatalog(window.localStorage)).toHaveLength(4);
 
     // Edit course: rename lesson and course code/slug, verify idMap & previousSlug
     const created = result.current.getCourseBySlug(addedSlug)!;
@@ -138,7 +139,7 @@ describe('useCourseStore CRUD, migration, and repository boundaries', () => {
     act(() => {
       result.current.deleteCourse(updatedSlug);
     });
-    expect(result.current.courses).toHaveLength(2);
+    expect(result.current.courses).toHaveLength(3);
     expect(result.current.getCourseBySlug(updatedSlug)).toBeUndefined();
   });
 
@@ -146,6 +147,7 @@ describe('useCourseStore CRUD, migration, and repository boundaries', () => {
     const { result } = renderHook(() => useCourses(), { wrapper });
     expect(result.current.isPremadeCourse('guide101-quick-start')).toBe(true);
     expect(result.current.isPremadeCourse('demo201-feature-showcase')).toBe(true);
+    expect(result.current.isPremadeCourse('cs101-native-viewer-full-showcase')).toBe(true);
     expect(result.current.isPremadeCourse('math201-linear-algebra')).toBe(false);
 
     act(() => {
@@ -173,6 +175,7 @@ describe('useCourseStore CRUD, migration, and repository boundaries', () => {
     expect(loaded.map((c) => c.slug)).toEqual([
       'guide101-quick-start',
       'demo201-feature-showcase',
+      'cs101-native-viewer-full-showcase',
     ]);
     expect(window.localStorage.getItem(COURSES_STORAGE_KEY)).toBeNull();
   });
@@ -188,7 +191,7 @@ describe('useCourseStore CRUD, migration, and repository boundaries', () => {
     });
 
     window.localStorage.setItem(COURSES_STORAGE_KEY, '{corrupt');
-    expect(loadCoursesCatalog(window.localStorage)).toHaveLength(2);
+    expect(loadCoursesCatalog(window.localStorage)).toHaveLength(3);
   });
 
   it('rejects dangling, cross-course, and self-referencing prerequisites in addCourse', () => {
@@ -226,7 +229,7 @@ describe('useCourseStore CRUD, migration, and repository boundaries', () => {
       }
     });
 
-    expect(result.current.courses).toHaveLength(2);
+    expect(result.current.courses).toHaveLength(3);
   });
 
   it('skips initial-mount localStorage writes (even under StrictMode), persists on mutations, and syncs cross-tab StorageEvent without echoing', () => {

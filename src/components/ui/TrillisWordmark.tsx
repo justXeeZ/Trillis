@@ -2,10 +2,12 @@ import { useId } from "react";
 
 interface TrillisWordmarkProps {
   className?: string;
+  decorative?: boolean;
 }
 
 export function TrillisWordmark({
   className = "h-12 w-auto",
+  decorative = false,
 }: TrillisWordmarkProps) {
   const uid = useId().replace(/:/g, "");
 
@@ -15,8 +17,9 @@ export function TrillisWordmark({
       viewBox="6 8 224 86"
       fill="none"
       className={className}
-      role="img"
-      aria-label="Trillis"
+      {...(decorative
+        ? { "aria-hidden": true }
+        : { role: "img", "aria-label": "Trillis" })}
     >
       <defs>
         <linearGradient

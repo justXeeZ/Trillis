@@ -1,0 +1,17 @@
+course: CS101
+term: Fall-2026
+autograder:
+  timeout_seconds: 10
+  memory_limit_mb: 256
+  sandbox_network: false
+labs:
+  - id: lab04-sorting
+    max_score: 100
+    tests:
+      - name: correctness_random_1k
+        weight: 40
+      - name: stability_duplicates
+        weight: 30
+      - name: complexity_nlogn_budget
+        weight: 30
+        max_runtime_ms: 50

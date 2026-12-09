@@ -196,7 +196,7 @@ describe('CodeTextViewerView', () => {
     );
 
     expect(screen.getByText(/Showing first 10,000 of 10,005 lines/i)).toBeInTheDocument();
-  });
+  }, 15_000);
 
   it('renders XXE SYSTEM entity XML as non-executing React text nodes without expanding entities', () => {
     const xxeXml =

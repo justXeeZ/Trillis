@@ -53,9 +53,16 @@ export function SlideDeckViewerView({
   const [zoomScale, setZoomScale] = useState<number>(1);
   const [pillVisible, setPillVisible] = useState<boolean>(true);
   const [slideViewportEl, setSlideViewportEl] = useState<HTMLDivElement | null>(null);
-  const [viewportSize, setViewportSize] = useState<{ width: number; height: number }>({
+  const [viewportSize, setViewportSize] = useState<{
+    width: number;
+    height: number;
+    padX: number;
+    padY: number;
+  }>({
     width: DEFAULT_STAGE_WIDTH,
     height: DEFAULT_STAGE_HEIGHT,
+    padX: 32,
+    padY: 40,
   });
 
   const fullscreenRootRef = useRef<HTMLDivElement | null>(null);
@@ -143,8 +150,25 @@ export function SlideDeckViewerView({
       const w = slideViewportEl.clientWidth;
       const h = slideViewportEl.clientHeight;
       if (w > 0 && h > 0) {
+        let computedPadX = 0;
+        let computedPadY = 0;
+        if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+          const style = window.getComputedStyle(slideViewportEl);
+          const pl = Number.parseFloat(style.paddingLeft);
+          const pr = Number.parseFloat(style.paddingRight);
+          const pt = Number.parseFloat(style.paddingTop);
+          const pb = Number.parseFloat(style.paddingBottom);
+          if (Number.isFinite(pl) && Number.isFinite(pr)) computedPadX = pl + pr;
+          if (Number.isFinite(pt) && Number.isFinite(pb)) computedPadY = pt + pb;
+        }
+        const fallbackPadX = isStageFullscreen ? 48 : 32;
+        const fallbackPadY = isStageFullscreen ? 96 : 40;
+        const padX = Math.max(fallbackPadX, computedPadX > 0 ? Math.ceil(computedPadX) + 4 : 0);
+        const padY = Math.max(fallbackPadY, computedPadY > 0 ? Math.ceil(computedPadY) + 4 : 0);
         setViewportSize((prev) =>
-          prev.width === w && prev.height === h ? prev : { width: w, height: h }
+          prev.width === w && prev.height === h && prev.padX === padX && prev.padY === padY
+            ? prev
+            : { width: w, height: h, padX, padY }
         );
       }
     };
@@ -154,7 +178,7 @@ export function SlideDeckViewerView({
     const observer = new ResizeObserver(measure);
     observer.observe(slideViewportEl);
     return () => observer.disconnect();
-  }, [slideViewportEl]);
+  }, [slideViewportEl, isStageFullscreen]);
 
   useEffect(() => {
     if (!thumbnailsOpen) return undefined;
@@ -243,8 +267,8 @@ export function SlideDeckViewerView({
   }
 
   const activeSlide = deck.slides[slideIndex] ?? deck.slides[0];
-  const padX = isStageFullscreen ? 48 : 32;
-  const padY = isStageFullscreen ? 96 : 40;
+  const padX = isStageFullscreen ? Math.max(48, viewportSize.padX) : viewportSize.padX;
+  const padY = isStageFullscreen ? Math.max(96, viewportSize.padY) : viewportSize.padY;
   const availW = Math.max(240, viewportSize.width - padX);
   const availH = Math.max(160, viewportSize.height - padY);
   const fitWidthPx = Math.floor(Math.min(availW, availH * deck.aspectRatio));
@@ -356,7 +380,9 @@ export function SlideDeckViewerView({
           <div
             ref={setSlideViewportNode}
             data-testid="pptx-slide-viewport"
-            className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto overscroll-contain p-3 sm:p-5"
+            className={`relative flex min-h-0 flex-1 items-center justify-center overscroll-contain p-3 sm:p-5 ${
+              zoomMode === 'fit' ? 'overflow-hidden' : 'overflow-auto'
+            }`}
             onClick={(e) => {
               if (isInteractiveControlTarget(e.target)) return;
               const selection = window.getSelection?.()?.toString() ?? '';
@@ -366,7 +392,12 @@ export function SlideDeckViewerView({
               }
             }}
           >
-            <div data-testid="pptx-active-slide" className="m-auto shrink-0 rounded-lg ring-1 ring-[var(--border-subtle)]">
+            <div
+              data-testid="pptx-active-slide"
+              className={`${
+                zoomMode === 'fit' ? 'shrink-0' : 'm-auto shrink-0'
+              } rounded-lg ring-1 ring-[var(--border-subtle)]`}
+            >
               <SlideCanvas
                 slide={activeSlide}
                 virtualWidth={deck.virtualWidth}

@@ -77,7 +77,7 @@ function makeSource(blob: Blob, fileId = 'epub-1'): StoredViewerSource {
 }
 
 describe('EpubViewerView', () => {
-  it('supports TOC drawer + Escape, chapter navigation, font scaling, reading tints, external link confirmation, and Blob URL revocation', async () => {
+  it('supports TOC drawer + Escape, chapter navigation, font scaling, external link confirmation, and Blob URL revocation', async () => {
     const createdUrls: string[] = [];
     const revokedUrls: string[] = [];
     let counter = 0;
@@ -125,17 +125,9 @@ describe('EpubViewerView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reset font size to 16px' }));
     expect(screen.getByTestId('epub-chapter-prose')).toHaveStyle({ fontSize: '16px' });
 
-    // Reading tint toggle
-    fireEvent.click(screen.getByRole('button', { name: 'Cream' }));
-    expect(screen.getByTestId('epub-chapter-prose').parentElement?.parentElement).toHaveAttribute(
-      'data-reading-tint',
-      'cream'
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Dark' }));
-    expect(screen.getByTestId('epub-chapter-prose').parentElement?.parentElement).toHaveAttribute(
-      'data-reading-tint',
-      'dark'
-    );
+    // Reading tint toggle is removed from EPUB
+    expect(screen.queryByRole('group', { name: 'Reading page tint' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cream' })).not.toBeInTheDocument();
 
     // TOC Drawer toggle + Escape handler
     fireEvent.click(screen.getByRole('button', { name: 'Toggle table of contents' }));
