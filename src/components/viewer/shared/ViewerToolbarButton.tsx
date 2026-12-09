@@ -7,6 +7,7 @@ export interface ViewerToolbarButtonProps
   variant?: 'toolbar' | 'pill';
   iconOnly?: boolean;
   className?: string;
+  'data-testid'?: string;
   children: ReactNode;
 }
 
@@ -20,7 +21,10 @@ export function ViewerToolbarButton({
   ...rest
 }: ViewerToolbarButtonProps) {
   const shapeClass = 'rounded-md';
-  const sizeClass = iconOnly ? 'h-7 w-7 shrink-0 justify-center' : 'shrink-0 gap-1 px-2 py-1';
+  const hasCustomPx = /\bpx-/.test(className);
+  const sizeClass = iconOnly
+    ? 'h-7 w-7 shrink-0 justify-center'
+    : `h-7 shrink-0 justify-center gap-1 ${hasCustomPx ? '' : 'px-2'}`.trim();
 
   const stateClass = active
     ? 'border border-[var(--accent-purple-border)] bg-[var(--accent-purple-soft-bg)] text-[var(--accent-purple-text)]'

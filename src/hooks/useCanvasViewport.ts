@@ -312,6 +312,26 @@ export function useCanvasViewport(options: UseCanvasViewportOptions) {
     [clampPanFor]
   );
 
+  const panBy = useCallback(
+    (dx: number, dy: number) => {
+      if (dx === 0 && dy === 0) return;
+      const vp = measureViewport();
+      const current = liveRef.current;
+      const clampedPan = clampPanFor(
+        { x: current.pan.x + dx, y: current.pan.y + dy },
+        current.zoom,
+        vp
+      );
+      if (clampedPan.x === current.pan.x && clampedPan.y === current.pan.y) {
+        return;
+      }
+      optsRef.current.onUserInteract?.();
+      liveRef.current = { zoom: current.zoom, pan: clampedPan };
+      setPanState(clampedPan);
+    },
+    [clampPanFor, measureViewport]
+  );
+
   const supportsPointerEvents =
     typeof window !== 'undefined' && 'PointerEvent' in window;
 
@@ -385,7 +405,7 @@ export function useCanvasViewport(options: UseCanvasViewportOptions) {
 
       return false;
     },
-    [supportsPointerEvents, viewportRef]
+    [viewportRef]
   );
 
   const movePointer = useCallback(
@@ -867,6 +887,7 @@ export function useCanvasViewport(options: UseCanvasViewportOptions) {
     setViewportTransform,
     zoomTo,
     reclampCurrentPan,
+    panBy,
     handlers: {
       onPointerDown,
       onPointerMove,

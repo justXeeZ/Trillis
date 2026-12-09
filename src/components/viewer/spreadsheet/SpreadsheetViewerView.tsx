@@ -3,19 +3,14 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
-  Check,
-  Copy,
   Layers,
   Search,
-  WrapText,
   X,
 } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
 import { TOUCH_TARGET_44_CLASS } from '@/components/ui/buttonStyles';
 import { ViewerErrorCard } from '@/components/viewer/shared/ViewerErrorCard';
 import { ViewerLoadingState } from '@/components/viewer/shared/ViewerLoadingState';
 import { ViewerToolbar } from '@/components/viewer/shared/ViewerToolbar';
-import { ViewerToolbarButton } from '@/components/viewer/shared/ViewerToolbarButton';
 import type { ViewerRenderProps } from '@/components/viewer/viewerTypes';
 import {
   parseDelimitedText,
@@ -371,80 +366,76 @@ export function SpreadsheetViewerView({
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--surface-1)]">
       <ViewerToolbar
-        left={
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <div className="relative flex items-center">
-              <Search
-                className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[var(--text-muted)]"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setScrollTop(0);
-                }}
-                placeholder="Filter rows..."
-                aria-label="Filter spreadsheet rows"
-                className="h-7 w-40 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-1)] pl-7 pr-6 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-focus)] focus:outline-none sm:w-52"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  aria-label="Clear filter"
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-1.5 rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                >
-                  <X className="h-3 w-3" aria-hidden="true" />
-                </button>
-              )}
-            </div>
-
-            <span className="rounded border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2 py-0.5 font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
-              {normalizedQuery
-                ? `${processedRows.length.toLocaleString()} / ${activeSheet.rows.length.toLocaleString()} rows`
-                : `${activeSheet.totalRows.toLocaleString()} × ${activeSheet.totalCols.toLocaleString()}`}
-            </span>
-
-            {activeSheet.truncated && (
-              <span
-                role="status"
-                className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--status-warning-text)]"
-              >
-                Capped at 10,000 × 100
+        meta={[
+          {
+            key: 'filter',
+            content: (
+              <div className="relative flex items-center">
+                <Search
+                  className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[var(--text-muted)]"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setScrollTop(0);
+                  }}
+                  placeholder="Filter rows..."
+                  aria-label="Filter spreadsheet rows"
+                  className="h-7 w-36 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-1)] pl-7 pr-6 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-focus)] focus:outline-none sm:w-52"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    aria-label="Clear filter"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-1.5 rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  >
+                    <X className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            ),
+          },
+          {
+            key: 'dimensions',
+            content: (
+              <span className="rounded border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2 py-0.5 font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
+                {normalizedQuery
+                  ? `${processedRows.length.toLocaleString()} / ${activeSheet.rows.length.toLocaleString()} rows`
+                  : `${activeSheet.totalRows.toLocaleString()} × ${activeSheet.totalCols.toLocaleString()}`}
               </span>
-            )}
-          </div>
-        }
-        right={
-          <>
-            <ViewerToolbarButton
-              active={wrapCells}
-              aria-pressed={wrapCells}
-              onClick={() => setWrapCells((prev) => !prev)}
-            >
-              <WrapText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Wrap</span>
-            </ViewerToolbarButton>
-            <Button
-              variant="secondary"
-              size="xs"
-              touchTarget44
-              onClick={() => void copy(csvExportText)}
-              className="gap-1 px-2.5"
-            >
-              {copied ? (
-                <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              ) : (
-                <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              )}
-              <span role="status" aria-live="polite">
-                {copied ? 'Copied' : 'Copy CSV'}
-              </span>
-            </Button>
-          </>
-        }
+            ),
+          },
+          ...(activeSheet.truncated
+            ? [
+                {
+                  key: 'truncated',
+                  content: (
+                    <span
+                      role="status"
+                      className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--status-warning-text)]"
+                    >
+                      Capped at 10,000 × 100
+                    </span>
+                  ),
+                },
+              ]
+            : []),
+        ]}
+        wrap={{
+          active: wrapCells,
+          onToggle: () => setWrapCells((prev) => !prev),
+        }}
+        copy={{
+          copied,
+          onCopy: () => {
+            void copy(csvExportText);
+          },
+          label: 'Copy CSV',
+        }}
       />
 
       <div
@@ -623,7 +614,7 @@ export function SpreadsheetViewerView({
                 onClick={() => handleSelectSheet(idx)}
                 className={`${TOUCH_TARGET_44_CLASS} shrink-0 rounded-md px-3 py-1 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] ${
                   active
-                    ? 'border-b-2 border-[var(--accent-purple)] bg-[var(--accent-purple-soft-bg)] text-[var(--accent-purple-text)] font-semibold'
+                    ? 'border border-transparent bg-[var(--accent-purple-soft-bg)] text-[var(--accent-purple-text)] font-semibold'
                     : 'border border-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]'
                 }`}
               >

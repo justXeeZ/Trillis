@@ -35,12 +35,32 @@ describe('MarkdownViewerView', () => {
     );
     expect(screen.getByRole('heading', { name: 'Heading One' })).toBeInTheDocument();
 
+    const previewScroll = screen.getByTestId('markdown-preview-scroll');
+    Object.defineProperty(previewScroll, 'clientHeight', { configurable: true, value: 400 });
+    Object.defineProperty(previewScroll, 'scrollHeight', { configurable: true, value: 1200 });
+    const previewScrollSpy = vi.fn();
+    previewScroll.scrollBy = previewScrollSpy;
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+    fireEvent.keyDown(window, { key: 'ArrowUp' });
+    expect(previewScrollSpy).toHaveBeenNthCalledWith(1, expect.objectContaining({ top: 64 }));
+    expect(previewScrollSpy).toHaveBeenNthCalledWith(2, expect.objectContaining({ top: -64 }));
+
     fireEvent.click(screen.getByRole('tab', { name: 'Source' }));
     expect(screen.getByRole('tab', { name: 'Source' })).toHaveAttribute(
       'aria-selected',
       'true'
     );
     expect(screen.getByText(/# Heading One/)).toBeInTheDocument();
+
+    const sourceScroll = screen.getByTestId('markdown-source-scroll');
+    Object.defineProperty(sourceScroll, 'clientWidth', { configurable: true, value: 400 });
+    Object.defineProperty(sourceScroll, 'scrollWidth', { configurable: true, value: 900 });
+    const sourceScrollSpy = vi.fn();
+    sourceScroll.scrollBy = sourceScrollSpy;
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(sourceScrollSpy).toHaveBeenNthCalledWith(1, expect.objectContaining({ left: 64 }));
+    expect(sourceScrollSpy).toHaveBeenNthCalledWith(2, expect.objectContaining({ left: -64 }));
   });
 
   it('smooth-scrolls #hash anchors inside preview and opens ConfirmDialog for external http(s) links', () => {

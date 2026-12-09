@@ -20,7 +20,7 @@ function prefersReducedMotion(): boolean {
   return (
     typeof window !== 'undefined' &&
     typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    Boolean(window.matchMedia('(prefers-reduced-motion: reduce)')?.matches)
   );
 }
 
@@ -39,22 +39,26 @@ export function ModalSideDrawer({
   const [visible, setVisible] = useState(false);
   const panelRef = useRef<HTMLElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const wasOpenRef = useRef(open);
 
   useEffect(() => {
     if (open) {
-      previousFocusRef.current =
-        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      if (!wasOpenRef.current || !previousFocusRef.current) {
+        previousFocusRef.current =
+          document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      }
+      wasOpenRef.current = true;
       setMounted(true);
-      let raf2 = 0;
-      const raf1 = window.requestAnimationFrame(() => {
-        panelRef.current?.focus();
-        raf2 = window.requestAnimationFrame(() => setVisible(true));
-      });
-      return () => {
-        window.cancelAnimationFrame(raf1);
-        window.cancelAnimationFrame(raf2);
-      };
+      if (prefersReducedMotion()) {
+        setVisible(true);
+      }
+      return undefined;
     }
+
+    if (!wasOpenRef.current) {
+      return undefined;
+    }
+    wasOpenRef.current = false;
     setVisible(false);
     if (previousFocusRef.current && previousFocusRef.current.isConnected) {
       previousFocusRef.current.focus();
@@ -67,6 +71,24 @@ export function ModalSideDrawer({
     const timer = window.setTimeout(() => setMounted(false), TRANSITION_MS);
     return () => window.clearTimeout(timer);
   }, [open]);
+
+  useEffect(() => {
+    if (!open || !mounted) return undefined;
+    if (prefersReducedMotion()) {
+      panelRef.current?.focus();
+      setVisible(true);
+      return undefined;
+    }
+    let raf2 = 0;
+    const raf1 = window.requestAnimationFrame(() => {
+      panelRef.current?.focus();
+      raf2 = window.requestAnimationFrame(() => setVisible(true));
+    });
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+    };
+  }, [open, mounted]);
 
   if (!mounted) return null;
 
@@ -81,12 +103,14 @@ export function ModalSideDrawer({
 
   return (
     <div
+      aria-hidden={!open || undefined}
+      inert={!open}
       className={`${open ? 'pointer-events-auto' : 'pointer-events-none'} absolute inset-0 z-30 ${breakpointClassName}`.trim()}
     >
       <div
         onClick={onClose}
         aria-hidden="true"
-        className={`absolute inset-0 bg-[var(--backdrop-drawer)] transition-opacity duration-200 ease-out ${
+        className={`absolute inset-0 bg-[var(--backdrop-drawer)] transition-opacity duration-200 ease-out motion-reduce:transition-none ${
           visible ? 'opacity-100' : 'opacity-0'
         }`}
       />
@@ -96,7 +120,7 @@ export function ModalSideDrawer({
         tabIndex={-1}
         role="region"
         aria-label={title}
-        className={`absolute top-0 bottom-0 flex w-[min(280px,84%)] flex-col bg-[var(--surface-2)] text-[var(--text-primary)] shadow-2xl transition-transform duration-200 ease-out focus:outline-0 ${
+        className={`absolute top-0 bottom-0 flex w-[min(280px,84%)] flex-col bg-[var(--surface-2)] text-[var(--text-primary)] shadow-2xl transition-transform duration-200 ease-out motion-reduce:transition-none focus:outline-0 ${
           isLeft
             ? 'left-0 border-r border-[var(--border-subtle)]'
             : 'right-0 border-l border-[var(--border-subtle)]'

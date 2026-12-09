@@ -77,6 +77,22 @@ describe('CodeTextViewerView', () => {
     fireEvent.click(wrapBtn);
     expect(wrapBtn).toHaveAttribute('aria-pressed', 'true');
     expect(wrapBtn.className).toContain('--accent-purple-soft-bg');
+
+    const scrollContainer = screen.getByTestId('code-scroll-container');
+    Object.defineProperty(scrollContainer, 'clientHeight', { configurable: true, value: 400 });
+    Object.defineProperty(scrollContainer, 'scrollHeight', { configurable: true, value: 1200 });
+    Object.defineProperty(scrollContainer, 'clientWidth', { configurable: true, value: 400 });
+    Object.defineProperty(scrollContainer, 'scrollWidth', { configurable: true, value: 900 });
+    const scrollBySpy = vi.fn();
+    scrollContainer.scrollBy = scrollBySpy;
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+    fireEvent.keyDown(window, { key: 'ArrowUp' });
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(scrollBySpy).toHaveBeenNthCalledWith(1, expect.objectContaining({ top: 64 }));
+    expect(scrollBySpy).toHaveBeenNthCalledWith(2, expect.objectContaining({ top: -64 }));
+    expect(scrollBySpy).toHaveBeenNthCalledWith(3, expect.objectContaining({ left: 64 }));
+    expect(scrollBySpy).toHaveBeenNthCalledWith(4, expect.objectContaining({ left: -64 }));
   });
 
   it('renders .xml strictly non-executing without iframe or script execution', () => {

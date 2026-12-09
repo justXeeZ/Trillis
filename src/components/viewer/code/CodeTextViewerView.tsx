@@ -8,21 +8,17 @@ import {
 } from 'react';
 import {
   Braces,
-  Check,
   Code2,
-  Copy,
   Database,
   Download,
   FileText,
   Settings,
   Terminal,
-  WrapText,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { useViewerKeyboardScroll } from '@/components/viewer/shared/useViewerKeyboardScroll';
 import { ViewerErrorCard } from '@/components/viewer/shared/ViewerErrorCard';
-import { ViewerSearchBar } from '@/components/viewer/shared/ViewerSearchBar';
 import { ViewerToolbar } from '@/components/viewer/shared/ViewerToolbar';
-import { ViewerToolbarButton } from '@/components/viewer/shared/ViewerToolbarButton';
 import type { ViewerRenderProps } from '@/components/viewer/viewerTypes';
 import { useCopyToClipboard } from '@/hooks/useCopyToClipboard';
 import { extractExtension } from '@/lib/materialValidation';
@@ -204,6 +200,7 @@ export function CodeTextViewerView({
   const [searchQuery, setSearchQuery] = useState('');
   const [activeMatchIdx, setActiveMatchIdx] = useState(0);
 
+  const scrollRef = useRef<HTMLDivElement | null>(null);
   const lineRefs = useRef<Map<number, HTMLDivElement>>(new Map());
   const { copied, copy } = useCopyToClipboard(2000);
 
@@ -219,6 +216,12 @@ export function CodeTextViewerView({
   const textTooLarge = source.kind === 'stored' && Boolean(source.textTooLarge);
   const ext = extractExtension(fileName) || '.txt';
   const isPlainText = ext === '.txt';
+
+  useViewerKeyboardScroll({
+    enabled: source.kind === 'stored' && !textTooLarge,
+    scrollElement: scrollRef,
+    allowHorizontalScroll: true,
+  });
 
   const allLines = useMemo(
     () => (textTooLarge ? [] : rawText.replace(/\r\n/g, '\n').split('\n')),
@@ -281,63 +284,46 @@ export function CodeTextViewerView({
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
       <ViewerToolbar
-        left={
-          <div className="flex items-center gap-2 font-mono text-[var(--text-secondary)]">
-            <span className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-1.5 py-0.5 text-[11px] font-semibold uppercase text-[var(--text-primary)]">
-              <LanguageCategoryIcon ext={ext} />
-              <span>{ext}</span>
-            </span>
-            <span className="tabular-nums">{allLines.length.toLocaleString()} lines</span>
-          </div>
-        }
-        right={
-          <>
-            <ViewerSearchBar
-              open={searchOpen}
-              onOpenChange={setSearchOpen}
-              query={searchQuery}
-              onQueryChange={(next) => {
-                setSearchQuery(next);
-                setActiveMatchIdx(0);
-              }}
-              matchCount={matchCount}
-              activeMatchIndex={safeActiveMatchIdx}
-              onStepMatch={handleStepMatch}
-              placeholder="Find in file..."
-              ariaLabel="Search in file"
-              countTestId="code-search-count"
-              registerEscapeHandler={registerEscapeHandler}
-            />
-
-            <ViewerToolbarButton
-              active={wordWrap}
-              aria-pressed={wordWrap}
-              onClick={() => setWordWrap((prev) => !prev)}
-            >
-              <WrapText className="h-3.5 w-3.5" aria-hidden="true" />
-              Wrap
-            </ViewerToolbarButton>
-
-            <Button
-              variant="secondary"
-              size="xs"
-              touchTarget44
-              onClick={() => {
-                void copy(rawText);
-              }}
-              className="gap-1 px-2.5"
-            >
-              {copied ? (
-                <Check className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-              <span role="status" aria-live="polite">
-                {copied ? 'Copied' : 'Copy'}
-              </span>
-            </Button>
-          </>
-        }
+        meta={[
+          {
+            key: 'lang-meta',
+            content: (
+              <div className="flex items-center gap-2 font-mono text-[var(--text-secondary)]">
+                <span className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-1.5 py-0.5 text-[11px] font-semibold uppercase text-[var(--text-primary)]">
+                  <LanguageCategoryIcon ext={ext} />
+                  <span>{ext}</span>
+                </span>
+                <span className="tabular-nums">{allLines.length.toLocaleString()} lines</span>
+              </div>
+            ),
+          },
+        ]}
+        search={{
+          open: searchOpen,
+          onOpenChange: setSearchOpen,
+          query: searchQuery,
+          onQueryChange: (next) => {
+            setSearchQuery(next);
+            setActiveMatchIdx(0);
+          },
+          matchCount,
+          activeMatchIndex: safeActiveMatchIdx,
+          onStepMatch: handleStepMatch,
+          placeholder: 'Find in file...',
+          ariaLabel: 'Search in file',
+          countTestId: 'code-search-count',
+          registerEscapeHandler,
+        }}
+        wrap={{
+          active: wordWrap,
+          onToggle: () => setWordWrap((prev) => !prev),
+        }}
+        copy={{
+          copied,
+          onCopy: () => {
+            void copy(rawText);
+          },
+        }}
       />
 
       {isLineTruncated && (
@@ -360,7 +346,11 @@ export function CodeTextViewerView({
         </div>
       )}
 
-      <div className="min-h-0 flex-1 overflow-auto overscroll-contain bg-[var(--surface-inset)] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
+      <div
+        ref={scrollRef}
+        data-testid="code-scroll-container"
+        className="min-h-0 flex-1 overflow-auto overscroll-contain bg-[var(--surface-inset)] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)]"
+      >
         {visibleLines.map((line, idx) => (
           <div
             key={idx}

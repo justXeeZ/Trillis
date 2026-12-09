@@ -1,19 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
-  ChevronLeft,
-  ChevronRight,
   LayoutGrid,
-  Maximize,
   Minimize,
   StickyNote,
 } from 'lucide-react';
 import { useStageFullscreen } from '@/components/viewer/shared/useStageFullscreen';
+import { useViewerKeyboardScroll } from '@/components/viewer/shared/useViewerKeyboardScroll';
 import { ViewerErrorCard } from '@/components/viewer/shared/ViewerErrorCard';
 import { ViewerFloatingPill } from '@/components/viewer/shared/ViewerFloatingPill';
 import { ViewerLoadingState } from '@/components/viewer/shared/ViewerLoadingState';
+import { ViewerPageNav } from '@/components/viewer/shared/ViewerPageNav';
 import { ViewerSidePane } from '@/components/viewer/shared/ViewerSidePane';
-import { ViewerToolbar } from '@/components/viewer/shared/ViewerToolbar';
+import {
+  ViewerToolbar,
+  ViewerToolbarDivider,
+} from '@/components/viewer/shared/ViewerToolbar';
 import { ViewerToolbarButton } from '@/components/viewer/shared/ViewerToolbarButton';
 import { ViewerZoomControls } from '@/components/viewer/shared/ViewerZoomControls';
 import type { ViewerRenderProps } from '@/components/viewer/viewerTypes';
@@ -29,10 +31,6 @@ const DEFAULT_STAGE_HEIGHT = 480;
 const MIN_SLIDE_ZOOM = 0.5;
 const MAX_SLIDE_ZOOM = 2.5;
 const SLIDE_ZOOM_STEP = 0.25;
-
-function clampSlideZoom(value: number): number {
-  return Math.min(MAX_SLIDE_ZOOM, Math.max(MIN_SLIDE_ZOOM, Math.round(value * 100) / 100));
-}
 
 function isInteractiveControlTarget(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
@@ -54,22 +52,23 @@ export function SlideDeckViewerView({
   const [zoomMode, setZoomMode] = useState<'fit' | 'manual'>('fit');
   const [zoomScale, setZoomScale] = useState<number>(1);
   const [pillVisible, setPillVisible] = useState<boolean>(true);
-  const [stageEl, setStageEl] = useState<HTMLDivElement | null>(null);
-  const [stageSize, setStageSize] = useState<{ width: number; height: number }>({
+  const [slideViewportEl, setSlideViewportEl] = useState<HTMLDivElement | null>(null);
+  const [viewportSize, setViewportSize] = useState<{ width: number; height: number }>({
     width: DEFAULT_STAGE_WIDTH,
     height: DEFAULT_STAGE_HEIGHT,
   });
 
-  const stageRef = useRef<HTMLDivElement | null>(null);
+  const fullscreenRootRef = useRef<HTMLDivElement | null>(null);
+  const slideViewportRef = useRef<HTMLDivElement | null>(null);
   const trackedBlobUrlsRef = useRef<Set<string>>(new Set());
 
-  const setStageNode = useCallback((node: HTMLDivElement | null) => {
-    stageRef.current = node;
-    setStageEl(node);
+  const setSlideViewportNode = useCallback((node: HTMLDivElement | null) => {
+    slideViewportRef.current = node;
+    setSlideViewportEl(node);
   }, []);
 
   const { isStageFullscreen, toggleStageFullscreen } = useStageFullscreen(
-    stageRef,
+    fullscreenRootRef,
     registerEscapeHandler
   );
 
@@ -139,32 +138,26 @@ export function SlideDeckViewerView({
   }, [storedBlob]);
 
   useEffect(() => {
-    if (!stageEl) return;
+    if (!slideViewportEl) return;
     const measure = () => {
-      const w = stageEl.clientWidth;
-      const h = stageEl.clientHeight;
+      const w = slideViewportEl.clientWidth;
+      const h = slideViewportEl.clientHeight;
       if (w > 0 && h > 0) {
-        setStageSize({ width: w, height: h });
+        setViewportSize((prev) =>
+          prev.width === w && prev.height === h ? prev : { width: w, height: h }
+        );
       }
     };
     measure();
 
-    if (typeof ResizeObserver === 'undefined') return;
+    if (typeof ResizeObserver === 'undefined') return undefined;
     const observer = new ResizeObserver(measure);
-    observer.observe(stageEl);
+    observer.observe(slideViewportEl);
     return () => observer.disconnect();
-  }, [stageEl]);
+  }, [slideViewportEl]);
 
   useEffect(() => {
-    if (!notesOpen) return;
-    return registerEscapeHandler(() => {
-      setNotesOpen(false);
-      return true;
-    });
-  }, [notesOpen, registerEscapeHandler]);
-
-  useEffect(() => {
-    if (!thumbnailsOpen) return;
+    if (!thumbnailsOpen) return undefined;
     return registerEscapeHandler(() => {
       setThumbnailsOpen(false);
       return true;
@@ -181,6 +174,18 @@ export function SlideDeckViewerView({
     setSlideIndex((idx) => (totalSlides > 0 ? Math.min(totalSlides - 1, idx + 1) : 0));
   }, [totalSlides]);
 
+  const handleCloseNotes = useCallback(() => {
+    setNotesOpen(false);
+  }, []);
+
+  useViewerKeyboardScroll({
+    enabled: status === 'ready' && totalSlides > 0,
+    scrollElement: slideViewportEl,
+    onPrevPage: goToPrev,
+    onNextPage: goToNext,
+    enablePageKeys: true,
+  });
+
   useEffect(() => {
     if (status !== 'ready' || totalSlides === 0) return;
 
@@ -188,13 +193,7 @@ export function SlideDeckViewerView({
       if (isTypingTarget(e.target)) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
-      if (e.key === 'ArrowRight' || e.key === 'PageDown') {
-        e.preventDefault();
-        goToNext();
-      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
-        e.preventDefault();
-        goToPrev();
-      } else if (e.key === ' ') {
+      if (e.key === ' ') {
         if (isInteractiveControlTarget(e.target)) return;
         e.preventDefault();
         if (e.shiftKey) {
@@ -245,21 +244,35 @@ export function SlideDeckViewerView({
 
   const activeSlide = deck.slides[slideIndex] ?? deck.slides[0];
   const padX = isStageFullscreen ? 48 : 32;
-  const padY = isStageFullscreen ? 96 : 36;
-  const availW = Math.max(240, stageSize.width - padX);
-  const availH = Math.max(160, stageSize.height - padY);
+  const padY = isStageFullscreen ? 96 : 40;
+  const availW = Math.max(240, viewportSize.width - padX);
+  const availH = Math.max(160, viewportSize.height - padY);
   const fitWidthPx = Math.floor(Math.min(availW, availH * deck.aspectRatio));
-  const effectiveZoom = zoomMode === 'fit' ? 1 : zoomScale;
-  const targetWidthPx = Math.round(fitWidthPx * effectiveZoom);
+  const fitScale = deck.virtualWidth > 0 ? fitWidthPx / deck.virtualWidth : 1;
+  const effectiveMinZoom = Math.min(MIN_SLIDE_ZOOM, fitScale);
+  const effectiveMaxZoom = Math.max(MAX_SLIDE_ZOOM, fitScale);
+  const activeScale = zoomMode === 'fit' ? fitScale : zoomScale;
+  const targetWidthPx =
+    zoomMode === 'fit'
+      ? fitWidthPx
+      : Math.max(120, Math.round(deck.virtualWidth * activeScale));
+
+  const clampManualZoom = (value: number) =>
+    Math.min(effectiveMaxZoom, Math.max(effectiveMinZoom, Math.round(value * 100) / 100));
 
   const handleZoomOut = () => {
     setZoomMode('manual');
-    setZoomScale((prev) => clampSlideZoom((zoomMode === 'fit' ? 1 : prev) - SLIDE_ZOOM_STEP));
+    setZoomScale(clampManualZoom(activeScale - SLIDE_ZOOM_STEP));
   };
 
   const handleZoomIn = () => {
     setZoomMode('manual');
-    setZoomScale((prev) => clampSlideZoom((zoomMode === 'fit' ? 1 : prev) + SLIDE_ZOOM_STEP));
+    setZoomScale(clampManualZoom(activeScale + SLIDE_ZOOM_STEP));
+  };
+
+  const handleResetZoom = () => {
+    setZoomMode('manual');
+    setZoomScale(1);
   };
 
   const handleFit = () => {
@@ -267,9 +280,14 @@ export function SlideDeckViewerView({
     setZoomScale(1);
   };
 
+  const zoomLabel = `${Math.round(activeScale * 100)}%`;
+  const isResetActive = zoomMode === 'manual' && Math.abs(activeScale - 1) < 0.005;
+  const canZoomOut = activeScale > effectiveMinZoom + 0.001;
+  const canZoomIn = activeScale < effectiveMaxZoom - 0.001;
+
   return (
     <div
-      ref={setStageNode}
+      ref={fullscreenRootRef}
       data-testid="pptx-stage"
       data-fullscreen={isStageFullscreen}
       className={`relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--surface-inset)] ${
@@ -278,83 +296,48 @@ export function SlideDeckViewerView({
     >
       {!isStageFullscreen && (
         <ViewerToolbar
-          left={
-            <div className="flex items-center gap-1">
-              <ViewerToolbarButton
-                iconOnly
-                onClick={goToPrev}
-                disabled={slideIndex <= 0}
-                aria-label="Previous slide"
-              >
-                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-              </ViewerToolbarButton>
-              <span
-                data-testid="pptx-slide-counter"
-                className="min-w-[3.5rem] px-1 text-center font-mono text-xs font-medium tabular-nums text-[var(--text-primary)]"
-              >
-                {slideIndex + 1} / {totalSlides}
-              </span>
-              <ViewerToolbarButton
-                iconOnly
-                onClick={goToNext}
-                disabled={slideIndex >= totalSlides - 1}
-                aria-label="Next slide"
-              >
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              </ViewerToolbarButton>
-            </div>
-          }
-          center={
-            <ViewerZoomControls
-              zoomLabel={zoomMode === 'fit' ? 'Fit' : `${Math.round(effectiveZoom * 100)}%`}
-              onFitWidth={handleFit}
-              isFitWidth={zoomMode === 'fit'}
-              fitWidthLabel="Fit"
-              onZoomOut={handleZoomOut}
-              onZoomIn={handleZoomIn}
-              canZoomOut={effectiveZoom > MIN_SLIDE_ZOOM}
-              canZoomIn={effectiveZoom < MAX_SLIDE_ZOOM}
-              readoutTestId="pptx-zoom-readout"
-            />
-          }
-          right={
-            <div className="flex flex-wrap items-center gap-1.5">
-              <ViewerToolbarButton
-                active={notesOpen}
-                onClick={() => setNotesOpen((prev) => !prev)}
-                aria-pressed={notesOpen}
-                aria-label="Toggle speaker notes (N)"
-              >
-                <StickyNote className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="hidden sm:inline">Notes</span>
-              </ViewerToolbarButton>
-
-              <ViewerToolbarButton
-                active={thumbnailsOpen}
-                onClick={() => setThumbnailsOpen((prev) => !prev)}
-                aria-pressed={thumbnailsOpen}
-                aria-label="Toggle slide thumbnails (G)"
-              >
-                <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="hidden sm:inline">Thumbnails</span>
-              </ViewerToolbarButton>
-
-              <ViewerToolbarButton
-                iconOnly
-                active={isStageFullscreen}
-                onClick={toggleStageFullscreen}
-                aria-pressed={isStageFullscreen}
-                aria-label={isStageFullscreen ? 'Exit fullscreen (F)' : 'Enter fullscreen (F)'}
-                title={isStageFullscreen ? 'Exit fullscreen (F)' : 'Fullscreen (F)'}
-              >
-                {isStageFullscreen ? (
-                  <Minimize className="h-3.5 w-3.5" aria-hidden="true" />
-                ) : (
-                  <Maximize className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-              </ViewerToolbarButton>
-            </div>
-          }
+          pageNav={{
+            current: slideIndex + 1,
+            total: totalSlides,
+            onChange: (slideNum) => setSlideIndex(slideNum - 1),
+            ariaLabelPrefix: 'Slide',
+            counterTestId: 'pptx-slide-counter',
+          }}
+          zoom={{
+            label: zoomLabel,
+            onFitWidth: handleFit,
+            isFitWidth: zoomMode === 'fit',
+            fitWidthLabel: 'Fit',
+            onZoomOut: handleZoomOut,
+            onZoomIn: handleZoomIn,
+            onResetZoom: handleResetZoom,
+            isResetActive,
+            canZoomOut,
+            canZoomIn,
+            readoutTestId: 'pptx-zoom-readout',
+          }}
+          secondaryPaneToggles={[
+            {
+              active: notesOpen,
+              onToggle: () => setNotesOpen((prev) => !prev),
+              label: 'Notes',
+              ariaLabel: 'Toggle speaker notes (N)',
+              title: 'Speaker Notes (N)',
+              icon: 'notes',
+            },
+            {
+              active: thumbnailsOpen,
+              onToggle: () => setThumbnailsOpen((prev) => !prev),
+              label: 'Thumbnails',
+              ariaLabel: 'Toggle slide thumbnails (G)',
+              title: 'Slide Thumbnails (G)',
+              icon: 'thumbnails',
+            },
+          ]}
+          fullscreen={{
+            active: isStageFullscreen,
+            onToggle: toggleStageFullscreen,
+          }}
         />
       )}
 
@@ -369,25 +352,29 @@ export function SlideDeckViewerView({
       )}
 
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
-        <div
-          className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto overscroll-contain p-3 sm:p-5"
-          onClick={(e) => {
-            if (isInteractiveControlTarget(e.target)) return;
-            const selection = window.getSelection?.()?.toString() ?? '';
-            if (selection.length > 0) return;
-            if (isStageFullscreen) {
-              setPillVisible((prev) => !prev);
-            }
-          }}
-        >
-          <div data-testid="pptx-active-slide" className="m-auto shrink-0 rounded-lg ring-1 ring-[var(--border-subtle)]">
-            <SlideCanvas
-              slide={activeSlide}
-              virtualWidth={deck.virtualWidth}
-              virtualHeight={deck.virtualHeight}
-              targetWidthPx={targetWidthPx}
-              interactive
-            />
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <div
+            ref={setSlideViewportNode}
+            data-testid="pptx-slide-viewport"
+            className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto overscroll-contain p-3 sm:p-5"
+            onClick={(e) => {
+              if (isInteractiveControlTarget(e.target)) return;
+              const selection = window.getSelection?.()?.toString() ?? '';
+              if (selection.length > 0) return;
+              if (isStageFullscreen) {
+                setPillVisible((prev) => !prev);
+              }
+            }}
+          >
+            <div data-testid="pptx-active-slide" className="m-auto shrink-0 rounded-lg ring-1 ring-[var(--border-subtle)]">
+              <SlideCanvas
+                slide={activeSlide}
+                virtualWidth={deck.virtualWidth}
+                virtualHeight={deck.virtualHeight}
+                targetWidthPx={targetWidthPx}
+                interactive
+              />
+            </div>
           </div>
 
           {isStageFullscreen && (
@@ -396,31 +383,57 @@ export function SlideDeckViewerView({
               onClick={(e) => e.stopPropagation()}
             >
               <ViewerFloatingPill visible={pillVisible} ariaLabel="Slide deck controls">
+                <ViewerPageNav
+                  variant="pill"
+                  current={slideIndex + 1}
+                  total={totalSlides}
+                  onChange={(slideNum) => setSlideIndex(slideNum - 1)}
+                  ariaLabelPrefix="Slide"
+                  counterTestId="pptx-pill-slide-counter"
+                />
+
+                <ViewerToolbarDivider />
+
+                <ViewerZoomControls
+                  variant="pill"
+                  zoomLabel={zoomLabel}
+                  onFitWidth={handleFit}
+                  isFitWidth={zoomMode === 'fit'}
+                  fitWidthLabel="Fit"
+                  onZoomOut={handleZoomOut}
+                  onZoomIn={handleZoomIn}
+                  onResetZoom={handleResetZoom}
+                  isResetActive={isResetActive}
+                  canZoomOut={canZoomOut}
+                  canZoomIn={canZoomIn}
+                  readoutTestId="pptx-pill-zoom-readout"
+                />
+
+                <ViewerToolbarDivider />
+
                 <ViewerToolbarButton
                   variant="pill"
                   iconOnly
-                  onClick={goToPrev}
-                  disabled={slideIndex <= 0}
-                  aria-label="Previous slide"
+                  active={notesOpen}
+                  aria-pressed={notesOpen}
+                  aria-label="Toggle speaker notes (N)"
+                  title="Speaker Notes (N)"
+                  onClick={() => setNotesOpen((prev) => !prev)}
                 >
-                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                  <StickyNote className="h-3.5 w-3.5" aria-hidden="true" />
                 </ViewerToolbarButton>
-
-                <span className="min-w-[3.5rem] px-1 text-center font-mono text-xs font-medium tabular-nums text-[var(--text-primary)]">
-                  {slideIndex + 1} / {totalSlides}
-                </span>
 
                 <ViewerToolbarButton
                   variant="pill"
                   iconOnly
-                  onClick={goToNext}
-                  disabled={slideIndex >= totalSlides - 1}
-                  aria-label="Next slide"
+                  active={thumbnailsOpen}
+                  aria-pressed={thumbnailsOpen}
+                  aria-label="Toggle slide thumbnails (G)"
+                  title="Slide Thumbnails (G)"
+                  onClick={() => setThumbnailsOpen((prev) => !prev)}
                 >
-                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
                 </ViewerToolbarButton>
-
-                <span className="mx-0.5 h-4 w-px bg-[var(--border-subtle)]" aria-hidden="true" />
 
                 <ViewerToolbarButton
                   variant="pill"
@@ -429,6 +442,7 @@ export function SlideDeckViewerView({
                   onClick={toggleStageFullscreen}
                   aria-pressed={isStageFullscreen}
                   aria-label="Exit fullscreen (F)"
+                  title="Exit fullscreen (F)"
                 >
                   <Minimize className="h-3.5 w-3.5" aria-hidden="true" />
                 </ViewerToolbarButton>
@@ -444,7 +458,7 @@ export function SlideDeckViewerView({
           subtitle={`Slide ${slideIndex + 1} of ${totalSlides}`}
           icon={<StickyNote className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />}
           closeLabel="Close speaker notes"
-          onClose={() => setNotesOpen(false)}
+          onClose={handleCloseNotes}
           registerEscapeHandler={registerEscapeHandler}
           desktopWidthClassName="w-72"
         >
@@ -464,42 +478,46 @@ export function SlideDeckViewerView({
         </ViewerSidePane>
       </div>
 
-      {thumbnailsOpen && (
-        <div
-          role="region"
-          aria-label="Slide thumbnails"
-          className="flex shrink-0 items-center gap-2.5 overflow-x-auto overscroll-contain border-t border-[var(--border-subtle)] bg-[var(--surface-2)] px-3 py-2.5"
-        >
-          {deck.slides.map((s, idx) => {
-            const isActive = idx === slideIndex;
-            return (
-              <button
-                key={s.index}
-                type="button"
-                onClick={() => setSlideIndex(idx)}
-                aria-label={`Go to slide ${idx + 1}: ${s.title}`}
-                aria-current={isActive ? 'true' : undefined}
-                className={`group relative shrink-0 overflow-hidden rounded-md border-2 p-0.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] ${
-                  isActive
-                    ? 'border-[var(--accent-purple)] bg-[var(--accent-purple-soft-bg)]'
-                    : 'border-[var(--border-subtle)] bg-[var(--surface-1)] hover:border-[var(--border-strong)]'
-                }`}
-              >
-                <SlideCanvas
-                  slide={s}
-                  virtualWidth={deck.virtualWidth}
-                  virtualHeight={deck.virtualHeight}
-                  targetWidthPx={128}
-                  interactive={false}
-                />
-                <span className="mt-1 block text-center font-mono text-[10px] font-medium tabular-nums text-[var(--text-secondary)]">
-                  {idx + 1}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      )}
+      <div
+        role="region"
+        aria-label="Slide thumbnails"
+        aria-hidden={!thumbnailsOpen || undefined}
+        inert={!thumbnailsOpen}
+        className={`flex shrink-0 items-center gap-2.5 overflow-x-auto overflow-y-hidden overscroll-contain bg-[var(--surface-2)] px-3 transition-[max-height,opacity,padding] duration-200 ease-out motion-reduce:transition-none ${
+          thumbnailsOpen
+            ? 'max-h-40 border-t border-[var(--border-subtle)] py-2.5 opacity-100'
+            : 'max-h-0 border-t-0 py-0 opacity-0'
+        }`}
+      >
+        {deck.slides.map((s, idx) => {
+          const isActive = idx === slideIndex;
+          return (
+            <button
+              key={s.index}
+              type="button"
+              onClick={() => setSlideIndex(idx)}
+              aria-label={`Go to slide ${idx + 1}: ${s.title}`}
+              aria-current={isActive ? 'true' : undefined}
+              className={`group relative shrink-0 overflow-hidden rounded-md border-2 p-0.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] ${
+                isActive
+                  ? 'border-[var(--accent-purple)] bg-[var(--accent-purple-soft-bg)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--surface-1)] hover:border-[var(--border-strong)]'
+              }`}
+            >
+              <SlideCanvas
+                slide={s}
+                virtualWidth={deck.virtualWidth}
+                virtualHeight={deck.virtualHeight}
+                targetWidthPx={128}
+                interactive={false}
+              />
+              <span className="mt-1 block text-center font-mono text-[10px] font-medium tabular-nums text-[var(--text-secondary)]">
+                {idx + 1}
+              </span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

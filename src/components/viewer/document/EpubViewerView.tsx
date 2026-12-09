@@ -4,17 +4,14 @@ import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
-  List,
 } from 'lucide-react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { TOUCH_TARGET_44_CLASS } from '@/components/ui/buttonStyles';
-import { ReadingTintToggle } from '@/components/viewer/shared/ReadingTintToggle';
+import { useViewerKeyboardScroll } from '@/components/viewer/shared/useViewerKeyboardScroll';
 import { ViewerErrorCard } from '@/components/viewer/shared/ViewerErrorCard';
 import { ViewerLoadingState } from '@/components/viewer/shared/ViewerLoadingState';
-import { ViewerSearchBar } from '@/components/viewer/shared/ViewerSearchBar';
 import { ViewerSidePane } from '@/components/viewer/shared/ViewerSidePane';
 import { ViewerToolbar } from '@/components/viewer/shared/ViewerToolbar';
-import { ViewerToolbarButton } from '@/components/viewer/shared/ViewerToolbarButton';
 import type { ReadingTint, ViewerRenderProps } from '@/components/viewer/viewerTypes';
 import { BRAND } from '@/config/brand';
 import { normalizeSafeHttpUrl } from '@/lib/materialValidation';
@@ -167,14 +164,6 @@ export function EpubViewerView({
   }, [storedBlob]);
 
   useEffect(() => {
-    if (!tocOpen) return;
-    return registerEscapeHandler(() => {
-      setTocOpen(false);
-      return true;
-    });
-  }, [tocOpen, registerEscapeHandler]);
-
-  useEffect(() => {
     const scrollContainer = scrollRef.current;
     if (!scrollContainer) return;
     if (pendingFragment) {
@@ -200,6 +189,25 @@ export function EpubViewerView({
     },
     [book]
   );
+
+  const handleCloseToc = useCallback(() => {
+    setTocOpen(false);
+  }, []);
+
+  const handlePrevChapter = useCallback(() => {
+    navigateToChapter(activeChapterIndex - 1);
+  }, [navigateToChapter, activeChapterIndex]);
+
+  const handleNextChapter = useCallback(() => {
+    navigateToChapter(activeChapterIndex + 1);
+  }, [navigateToChapter, activeChapterIndex]);
+
+  useViewerKeyboardScroll({
+    enabled: status === 'ready' && !pendingExternalUrl,
+    scrollElement: scrollRef,
+    onPrevPage: handlePrevChapter,
+    onNextPage: handleNextChapter,
+  });
 
   const handleMobileTocSelect = useCallback(
     (index: number, fragment?: string) => {
@@ -333,82 +341,62 @@ export function EpubViewerView({
   return (
     <div className="relative flex min-h-0 flex-1 flex-col bg-[var(--surface-1)]">
       <ViewerToolbar
-        left={
-          <div className="flex min-w-0 items-center gap-2">
-            <ViewerToolbarButton
-              active={tocOpen}
-              onClick={() => setTocOpen((prev) => !prev)}
-              aria-expanded={tocOpen}
-              aria-label="Toggle table of contents"
-            >
-              <List className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">Contents</span>
-            </ViewerToolbarButton>
-
-            {totalChapters > 0 && (
-              <span
-                data-testid="epub-chapter-indicator"
-                className="truncate font-medium text-[var(--text-secondary)] tabular-nums"
-              >
-                Chapter {activeChapterIndex + 1} of {totalChapters}
-              </span>
-            )}
-          </div>
+        primaryPaneToggle={{
+          active: tocOpen,
+          onToggle: () => setTocOpen((prev) => !prev),
+          label: 'Contents',
+          ariaLabel: 'Toggle table of contents',
+          ariaExpanded: tocOpen,
+          icon: 'outline',
+        }}
+        pageNav={
+          totalChapters > 0
+            ? {
+                current: activeChapterIndex + 1,
+                total: totalChapters,
+                onChange: (chapterNum) => navigateToChapter(chapterNum - 1),
+                ariaLabelPrefix: 'Chapter',
+                counterTestId: 'epub-chapter-indicator',
+              }
+            : undefined
         }
-        center={
-          <div className="flex items-center gap-1" role="group" aria-label="Font size">
-            <button
-              type="button"
-              onClick={() => setFontSizePx((s) => Math.max(MIN_FONT_SIZE, s - FONT_STEP))}
-              disabled={fontSizePx <= MIN_FONT_SIZE}
-              aria-label="Decrease font size"
-              className={`${TOUCH_TARGET_44_CLASS} inline-flex h-7 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--surface-1)] px-2 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-45 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)]`}
-            >
-              A-
-            </button>
-            <span className="min-w-[2.75rem] text-center font-mono text-xs tabular-nums text-[var(--text-muted)]">
-              {fontSizePx}px
-            </span>
-            <button
-              type="button"
-              onClick={() => setFontSizePx((s) => Math.min(MAX_FONT_SIZE, s + FONT_STEP))}
-              disabled={fontSizePx >= MAX_FONT_SIZE}
-              aria-label="Increase font size"
-              className={`${TOUCH_TARGET_44_CLASS} inline-flex h-7 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--surface-1)] px-2 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-45 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)]`}
-            >
-              A+
-            </button>
-          </div>
-        }
-        right={
-          <div className="flex flex-wrap items-center gap-1.5">
-            <ViewerSearchBar
-              open={searchOpen}
-              onOpenChange={setSearchOpen}
-              query={searchQuery}
-              onQueryChange={(next) => {
-                setSearchQuery(next);
-                setActiveMatchIdx(0);
-                const needle = next.trim().toLowerCase();
-                if (needle && book) {
-                  const firstIdx = book.chapters.findIndex((c) =>
-                    c.html.replace(/<[^>]+>/g, ' ').toLowerCase().includes(needle)
-                  );
-                  if (firstIdx >= 0) {
-                    setActiveChapterIndex(firstIdx);
-                  }
-                }
-              }}
-              matchCount={chapterSearchMatches.length}
-              activeMatchIndex={safeActiveMatchIdx}
-              onStepMatch={handleStepMatch}
-              placeholder="Search chapters..."
-              ariaLabel="Search in EPUB"
-              registerEscapeHandler={registerEscapeHandler}
-            />
-            <ReadingTintToggle tint={tint} onChange={setTint} />
-          </div>
-        }
+        fontScale={{
+          sizePx: fontSizePx,
+          minPx: MIN_FONT_SIZE,
+          maxPx: MAX_FONT_SIZE,
+          defaultPx: DEFAULT_FONT_SIZE,
+          onDecrease: () => setFontSizePx((s) => Math.max(MIN_FONT_SIZE, s - FONT_STEP)),
+          onIncrease: () => setFontSizePx((s) => Math.min(MAX_FONT_SIZE, s + FONT_STEP)),
+          onReset: () => setFontSizePx(DEFAULT_FONT_SIZE),
+        }}
+        search={{
+          open: searchOpen,
+          onOpenChange: setSearchOpen,
+          query: searchQuery,
+          onQueryChange: (next) => {
+            setSearchQuery(next);
+            setActiveMatchIdx(0);
+            const needle = next.trim().toLowerCase();
+            if (needle && book) {
+              const firstIdx = book.chapters.findIndex((c) =>
+                c.html.replace(/<[^>]+>/g, ' ').toLowerCase().includes(needle)
+              );
+              if (firstIdx >= 0) {
+                setActiveChapterIndex(firstIdx);
+              }
+            }
+          },
+          matchCount: chapterSearchMatches.length,
+          activeMatchIndex: safeActiveMatchIdx,
+          onStepMatch: handleStepMatch,
+          placeholder: 'Search chapters...',
+          ariaLabel: 'Search in EPUB',
+          registerEscapeHandler,
+        }}
+        tint={{
+          value: tint,
+          onChange: setTint,
+        }}
       />
 
       {magicWarning && (
@@ -433,7 +421,7 @@ export function EpubViewerView({
               subtitle={book.metadata.title}
               icon={<BookOpen className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />}
               closeLabel="Close table of contents"
-              onClose={() => setTocOpen(false)}
+              onClose={handleCloseToc}
               registerEscapeHandler={registerEscapeHandler}
             >
               <nav aria-label="Table of contents">

@@ -60,9 +60,13 @@ describe('ImageViewerView', () => {
     expect(screen.getByRole('button', { name: 'Fit' })).toHaveAttribute('aria-pressed', 'false');
     expect(img.style.transform).toContain('scale(1.25)');
 
-    // 100% -> 100%
-    fireEvent.click(screen.getByRole('button', { name: '100%' }));
+    // Standalone 100% button is removed; clicking the % readout resets to 100%
+    expect(screen.queryByRole('button', { name: '100%' })).not.toBeInTheDocument();
+    const resetReadoutBtn = screen.getByRole('button', { name: 'Reset zoom to 100%' });
+    expect(resetReadoutBtn).toHaveTextContent('125%');
+    fireEvent.click(resetReadoutBtn);
     expect(screen.getByTestId('image-zoom-readout')).toHaveTextContent('100%');
+    expect(resetReadoutBtn.className).toContain('--accent-purple-soft-bg');
 
     // Zoom out -> 75%, then back to 125% to drag-to-pan while zoomed
     fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
@@ -78,6 +82,18 @@ describe('ImageViewerView', () => {
     fireEvent.mouseMove(stage, { clientX: 140, clientY: 120 });
     fireEvent.mouseUp(stage, { clientX: 140, clientY: 120 });
     expect(img.style.transform).toContain('translate3d(40px, 20px, 0)');
+
+    // 4-way arrow keys pan zoomed image by +/- 64px (clamped to pan bounds)
+    fireEvent.click(screen.getByRole('button', { name: 'Reset zoom to 100%' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+    fireEvent.keyDown(window, { key: 'ArrowUp' });
+    expect(img.style.transform).toContain('translate3d(0px, 64px, 0)');
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+    expect(img.style.transform).toContain('translate3d(0px, 0px, 0)');
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(img.style.transform).toContain('translate3d(64px, 0px, 0)');
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(img.style.transform).toContain('translate3d(0px, 0px, 0)');
 
     // Rotate 90° monotonically via button and R key (including 270 -> 360 without reversing)
     fireEvent.click(screen.getByRole('button', { name: 'Rotate 90 degrees' }));
@@ -126,8 +142,8 @@ describe('ImageViewerView', () => {
     expect(img.style.width).toBe('2000px');
     expect(img.style.height).toBe('1000px');
 
-    // 100% button renders true 1:1 natural pixels (scale(1)), distinct from Fit (40%)
-    fireEvent.click(screen.getByRole('button', { name: '100%' }));
+    // Clicking the % readout renders true 1:1 natural pixels (scale(1)), distinct from Fit (40%)
+    fireEvent.click(screen.getByRole('button', { name: 'Reset zoom to 100%' }));
     expect(screen.getByTestId('image-zoom-readout')).toHaveTextContent('100%');
     expect(screen.getByRole('button', { name: 'Fit' })).toHaveAttribute('aria-pressed', 'false');
     expect(img.style.transform).toContain('scale(1)');

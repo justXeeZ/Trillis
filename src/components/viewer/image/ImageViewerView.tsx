@@ -1,13 +1,9 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  Check,
-  Copy,
   Maximize,
   Minimize,
   RotateCw,
-  WrapText,
 } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
 import {
   computeImageFitScale,
   formatZoomReadout,
@@ -20,14 +16,15 @@ import {
   type Point,
   type Size,
 } from '@/components/viewer/image/imageTransform';
-import {
-  PreviewSourceTabs,
-  type PreviewSourceMode,
-} from '@/components/viewer/shared/PreviewSourceTabs';
+import { type PreviewSourceMode } from '@/components/viewer/shared/PreviewSourceTabs';
+import { useViewerKeyboardScroll } from '@/components/viewer/shared/useViewerKeyboardScroll';
 import { ViewerErrorCard } from '@/components/viewer/shared/ViewerErrorCard';
 import { ViewerFloatingPill } from '@/components/viewer/shared/ViewerFloatingPill';
 import { ViewerLoadingState } from '@/components/viewer/shared/ViewerLoadingState';
-import { ViewerToolbar } from '@/components/viewer/shared/ViewerToolbar';
+import {
+  ViewerToolbar,
+  ViewerToolbarDivider,
+} from '@/components/viewer/shared/ViewerToolbar';
 import { ViewerToolbarButton } from '@/components/viewer/shared/ViewerToolbarButton';
 import { ViewerZoomControls } from '@/components/viewer/shared/ViewerZoomControls';
 import { useStageFullscreen } from '@/components/viewer/shared/useStageFullscreen';
@@ -54,6 +51,7 @@ export function ImageViewerView({
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
+  const svgSourceScrollRef = useRef<HTMLDivElement | null>(null);
 
   const [svgTab, setSvgTab] = useState<PreviewSourceMode>('preview');
   const [svgWordWrap, setSvgWordWrap] = useState(false);
@@ -103,6 +101,7 @@ export function ImageViewerView({
     setViewportTransform,
     zoomTo,
     reclampCurrentPan,
+    panBy,
     handlers,
   } = useCanvasViewport({
     viewportRef: stageRef,
@@ -249,8 +248,21 @@ export function ImageViewerView({
     };
   }, [zoomMode, fitScale, effectiveBounds.max, zoomTo, handleFit]);
 
+  const isImageStageActive = !(isSvg && svgTab === 'source') && !imgError;
+
+  useViewerKeyboardScroll({
+    enabled: isImageStageActive,
+    onPanStep: panBy,
+  });
+
+  useViewerKeyboardScroll({
+    enabled: isSvg && svgTab === 'source' && svgSourceText !== null,
+    scrollElement: svgSourceScrollRef,
+    allowHorizontalScroll: true,
+  });
+
   useEffect(() => {
-    if (isSvg && svgTab !== 'preview') return;
+    if (!isImageStageActive) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -277,8 +289,7 @@ export function ImageViewerView({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
-    isSvg,
-    svgTab,
+    isImageStageActive,
     handleRotate,
     toggleStageFullscreen,
     handleZoomIn,
@@ -312,38 +323,27 @@ export function ImageViewerView({
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
       {isSvg && (
         <ViewerToolbar
-          left={<PreviewSourceTabs mode={svgTab} onChange={setSvgTab} />}
-          right={
-            svgTab === 'source' && svgSourceText !== null ? (
-              <>
-                <ViewerToolbarButton
-                  active={svgWordWrap}
-                  aria-pressed={svgWordWrap}
-                  onClick={() => setSvgWordWrap((prev) => !prev)}
-                >
-                  <WrapText className="h-3.5 w-3.5" aria-hidden="true" />
-                  Wrap
-                </ViewerToolbarButton>
-                <Button
-                  variant="secondary"
-                  size="xs"
-                  touchTarget44
-                  onClick={() => {
+          viewMode={{
+            mode: svgTab,
+            onChange: setSvgTab,
+          }}
+          wrap={
+            svgTab === 'source' && svgSourceText !== null
+              ? {
+                  active: svgWordWrap,
+                  onToggle: () => setSvgWordWrap((prev) => !prev),
+                }
+              : undefined
+          }
+          copy={
+            svgTab === 'source' && svgSourceText !== null
+              ? {
+                  copied,
+                  onCopy: () => {
                     void copy(svgSourceText);
-                  }}
-                  className="gap-1 px-2.5"
-                >
-                  {copied ? (
-                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                  )}
-                  <span role="status" aria-live="polite">
-                    {copied ? 'Copied' : 'Copy'}
-                  </span>
-                </Button>
-              </>
-            ) : null
+                  },
+                }
+              : undefined
           }
         />
       )}
@@ -373,7 +373,10 @@ export function ImageViewerView({
                 </span>
               </div>
             )}
-            <div className="min-h-0 flex-1 overflow-auto overscroll-contain bg-[var(--surface-inset)] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
+            <div
+              ref={svgSourceScrollRef}
+              className="min-h-0 flex-1 overflow-auto overscroll-contain bg-[var(--surface-inset)] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)]"
+            >
               {visibleSvgLines.map((line, idx) => (
                 <div key={idx} className="flex gap-3">
                   <span className="w-10 shrink-0 select-none text-right tabular-nums text-[var(--text-muted)]">
@@ -468,6 +471,8 @@ export function ImageViewerView({
                 zoomLabel={formatZoomReadout(zoom)}
                 onZoomOut={handleZoomOut}
                 onZoomIn={handleZoomIn}
+                onResetZoom={handleZoom100}
+                isResetActive={zoomMode === 'scale' && Math.abs(zoom - 1) < 0.005}
                 canZoomOut={zoom > effectiveBounds.min + 0.001}
                 canZoomIn={zoom < effectiveBounds.max - 0.001}
                 onFitWidth={handleFit}
@@ -476,19 +481,7 @@ export function ImageViewerView({
                 readoutTestId="image-zoom-readout"
               />
 
-              <ViewerToolbarButton
-                variant="pill"
-                active={zoomMode === 'scale' && Math.abs(zoom - 1) < 0.005}
-                onClick={handleZoom100}
-                className="font-mono"
-              >
-                100%
-              </ViewerToolbarButton>
-
-              <span
-                aria-hidden="true"
-                className="mx-0.5 h-4 w-px bg-[var(--border-subtle)]"
-              />
+              <ViewerToolbarDivider />
 
               <ViewerToolbarButton
                 variant="pill"

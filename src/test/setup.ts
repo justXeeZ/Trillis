@@ -110,6 +110,34 @@ if (typeof Blob !== 'undefined' && typeof Blob.prototype.arrayBuffer !== 'functi
   };
 }
 
+// Node's global Response.prototype.blob() returns a Node Blob rather than jsdom's Blob.
+// When @zip.js/zip.js wraps it via `new Blob([blob], { type })`, jsdom stringifies foreign Blobs
+// to "[object Blob]". Convert foreign Response blobs into the active jsdom Blob realm when needed.
+if (
+  typeof Response !== 'undefined' &&
+  typeof Response.prototype.blob === 'function'
+) {
+  const responseProto = Response.prototype as Response & {
+    __trillisJsdomBlobPatched?: boolean;
+  };
+  if (!responseProto.__trillisJsdomBlobPatched) {
+    const nativeResponseBlob = Response.prototype.blob;
+    Response.prototype.blob = async function blob(this: Response): Promise<Blob> {
+      const result = await nativeResponseBlob.call(this);
+      const blobLike: {
+        arrayBuffer: () => Promise<ArrayBuffer>;
+        type: string;
+      } = result;
+      if (typeof Blob !== 'undefined' && !(result instanceof Blob)) {
+        const buffer = await blobLike.arrayBuffer();
+        return new Blob([buffer], { type: blobLike.type });
+      }
+      return result;
+    };
+    responseProto.__trillisJsdomBlobPatched = true;
+  }
+}
+
 // jsdom omits URL.createObjectURL/revokeObjectURL; define stubs when missing so vi.spyOn works
 if (typeof URL !== 'undefined' && typeof URL.createObjectURL !== 'function') {
   Object.defineProperty(URL, 'createObjectURL', {

@@ -132,7 +132,14 @@ describe('SpreadsheetViewerView', () => {
       expect(screen.getByText('Layla')).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Schedule' }));
+    const gradesTab = screen.getByRole('tab', { name: 'Grades' });
+    expect(gradesTab.className).toContain('bg-[var(--accent-purple-soft-bg)]');
+    expect(gradesTab.className).not.toContain('border-b-2');
+
+    const scheduleTab = screen.getByRole('tab', { name: 'Schedule' });
+    fireEvent.click(scheduleTab);
+    expect(scheduleTab.className).toContain('bg-[var(--accent-purple-soft-bg)]');
+    expect(scheduleTab.className).not.toContain('border-b-2');
     expect(screen.getByText('Master Theorem')).toBeInTheDocument();
     expect(screen.queryByText('Layla')).not.toBeInTheDocument();
   });

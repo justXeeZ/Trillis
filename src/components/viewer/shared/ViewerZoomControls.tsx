@@ -5,14 +5,18 @@ export interface ViewerZoomControlsProps {
   zoomLabel: string;
   onZoomOut: () => void;
   onZoomIn: () => void;
+  onResetZoom?: () => void;
+  isResetActive?: boolean;
   canZoomOut?: boolean;
   canZoomIn?: boolean;
   onFitWidth?: () => void;
   isFitWidth?: boolean;
   fitWidthLabel?: string;
+  fitWidthCompactLabel?: string;
   onFitPage?: () => void;
   isFitPage?: boolean;
   fitPageLabel?: string;
+  fitPageCompactLabel?: string;
   variant?: 'toolbar' | 'pill';
   readoutTestId?: string;
 }
@@ -21,14 +25,18 @@ export function ViewerZoomControls({
   zoomLabel,
   onZoomOut,
   onZoomIn,
+  onResetZoom,
+  isResetActive = false,
   canZoomOut = true,
   canZoomIn = true,
   onFitWidth,
   isFitWidth = false,
   fitWidthLabel = 'Fit Width',
+  fitWidthCompactLabel,
   onFitPage,
   isFitPage = false,
   fitPageLabel = 'Fit Page',
+  fitPageCompactLabel,
   variant = 'toolbar',
   readoutTestId,
 }: ViewerZoomControlsProps) {
@@ -39,9 +47,18 @@ export function ViewerZoomControls({
           variant={variant}
           active={isFitWidth}
           aria-pressed={isFitWidth}
+          aria-label={fitWidthLabel}
+          title={fitWidthLabel}
           onClick={onFitWidth}
         >
-          {fitWidthLabel}
+          {fitWidthCompactLabel ? (
+            <>
+              <span className="sm:hidden">{fitWidthCompactLabel}</span>
+              <span className="hidden sm:inline">{fitWidthLabel}</span>
+            </>
+          ) : (
+            fitWidthLabel
+          )}
         </ViewerToolbarButton>
       ) : null}
 
@@ -50,10 +67,18 @@ export function ViewerZoomControls({
           variant={variant}
           active={isFitPage}
           aria-pressed={isFitPage}
+          aria-label={fitPageLabel}
+          title={fitPageLabel}
           onClick={onFitPage}
-          className="hidden sm:inline-flex"
         >
-          {fitPageLabel}
+          {fitPageCompactLabel ? (
+            <>
+              <span className="sm:hidden">{fitPageCompactLabel}</span>
+              <span className="hidden sm:inline">{fitPageLabel}</span>
+            </>
+          ) : (
+            fitPageLabel
+          )}
         </ViewerToolbarButton>
       ) : null}
 
@@ -68,12 +93,26 @@ export function ViewerZoomControls({
         <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />
       </ViewerToolbarButton>
 
-      <span
-        data-testid={readoutTestId}
-        className="min-w-[2.5rem] text-center font-mono text-xs tabular-nums text-[var(--text-primary)]"
-      >
-        {zoomLabel}
-      </span>
+      {onResetZoom ? (
+        <ViewerToolbarButton
+          variant={variant}
+          active={isResetActive}
+          onClick={onResetZoom}
+          aria-label="Reset zoom to 100%"
+          title="Reset to 100%"
+          data-testid={readoutTestId}
+          className="min-w-[3.25rem] px-1.5 font-mono tabular-nums"
+        >
+          {zoomLabel}
+        </ViewerToolbarButton>
+      ) : (
+        <span
+          data-testid={readoutTestId}
+          className="min-w-[2.75rem] text-center font-mono text-xs tabular-nums text-[var(--text-primary)]"
+        >
+          {zoomLabel}
+        </span>
+      )}
 
       <ViewerToolbarButton
         variant={variant}

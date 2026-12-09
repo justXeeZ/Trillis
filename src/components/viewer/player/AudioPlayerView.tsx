@@ -1,5 +1,5 @@
 import { useState, type ReactNode, type RefObject } from 'react';
-import { Music, Pause, Play } from 'lucide-react';
+import { Pause, Play } from 'lucide-react';
 import { UnsupportedFileCard } from '@/components/viewer/UnsupportedFileCard';
 import { AudioVisualizer } from '@/components/viewer/player/AudioVisualizer';
 import { MediaControlBar } from '@/components/viewer/player/MediaControlBar';
@@ -84,10 +84,6 @@ export function AudioPlayerView({
             'radial-gradient(circle at 50% 42%, var(--accent-purple-soft-bg), transparent 65%)',
         }}
       >
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--accent-purple-soft-bg)] text-[var(--accent-purple-text)]">
-          <Music className="h-6 w-6" aria-hidden="true" />
-        </div>
-
         <div className="min-w-0 max-w-full text-center">
           <p className="break-words text-sm font-semibold text-[var(--text-primary)]">{label}</p>
           <p className="mt-0.5 text-xs text-[var(--text-muted)]">Audio Material</p>

@@ -1,15 +1,20 @@
-import { useRef } from 'react';
-import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { useRef, useState } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { ModalShell } from '@/components/ModalShell';
+import { ModalSideDrawer } from '@/components/ui/ModalSideDrawer';
 import { PreviewSourceTabs } from '@/components/viewer/shared/PreviewSourceTabs';
 import { ReadingTintToggle } from '@/components/viewer/shared/ReadingTintToggle';
+import { useStageFullscreen } from '@/components/viewer/shared/useStageFullscreen';
+import { useViewerKeyboardScroll } from '@/components/viewer/shared/useViewerKeyboardScroll';
 import { ViewerErrorCard } from '@/components/viewer/shared/ViewerErrorCard';
 import { ViewerFloatingPill } from '@/components/viewer/shared/ViewerFloatingPill';
+import { ViewerPageNav } from '@/components/viewer/shared/ViewerPageNav';
 import { ViewerRangeSlider } from '@/components/viewer/shared/ViewerRangeSlider';
 import { ViewerShell } from '@/components/viewer/shared/ViewerShell';
+import { ViewerSidePane } from '@/components/viewer/shared/ViewerSidePane';
 import { ViewerToolbar } from '@/components/viewer/shared/ViewerToolbar';
-import { useStageFullscreen } from '@/components/viewer/shared/useStageFullscreen';
+import { ViewerZoomControls } from '@/components/viewer/shared/ViewerZoomControls';
 import type { RegisterEscapeHandler } from '@/components/viewer/viewerTypes';
 
 function StageFullscreenHarness({
@@ -31,7 +36,41 @@ function StageFullscreenHarness({
   );
 }
 
+function KeyboardScrollHarness({
+  onPrevPage,
+  onNextPage,
+  onPanStep,
+  allowHorizontalScroll = true,
+}: {
+  onPrevPage?: () => void;
+  onNextPage?: () => void;
+  onPanStep?: (dx: number, dy: number) => void;
+  allowHorizontalScroll?: boolean;
+}) {
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  useViewerKeyboardScroll({
+    enabled: true,
+    scrollElement: scrollRef,
+    onPrevPage,
+    onNextPage,
+    enablePageKeys: true,
+    allowHorizontalScroll,
+    onPanStep,
+  });
+  return (
+    <div>
+      <input aria-label="Typing target" />
+      <div ref={scrollRef} data-testid="scroll-target" />
+    </div>
+  );
+}
+
 describe('Viewer shared primitives', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
   it('ViewerShell runs LIFO Escape handlers before un-expanding or closing', () => {
     const onClose = vi.fn();
     render(
@@ -62,14 +101,60 @@ describe('Viewer shared primitives', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('renders ViewerToolbar, ViewerFloatingPill, ViewerRangeSlider, PreviewSourceTabs, ReadingTintToggle, and ViewerErrorCard', () => {
+  it('renders capability-driven ViewerToolbar in natural DOM Tab order without overflow-x-auto or CSS order-*', () => {
+    const onPageChange = vi.fn();
+    const onResetZoom = vi.fn();
+    const onCopy = vi.fn();
     const onTabChange = vi.fn();
     const onTintChange = vi.fn();
     const onDownload = vi.fn();
 
     render(
       <div>
-        <ViewerToolbar left={<span>Left</span>} right={<span>Right</span>} />
+        <ViewerToolbar
+          primaryPaneToggle={{
+            active: false,
+            onToggle: vi.fn(),
+            label: 'Outline',
+            ariaLabel: 'Toggle outline',
+            icon: 'outline',
+          }}
+          pageNav={{
+            current: 2,
+            total: 5,
+            onChange: onPageChange,
+            editable: true,
+            ariaLabelPrefix: 'Page',
+          }}
+          zoom={{
+            label: '125%',
+            onZoomOut: vi.fn(),
+            onZoomIn: vi.fn(),
+            onResetZoom,
+            canZoomOut: true,
+            canZoomIn: true,
+            onFitWidth: vi.fn(),
+            isFitWidth: false,
+            fitWidthLabel: 'Fit Width',
+            fitWidthCompactLabel: 'Fit W',
+            onFitPage: vi.fn(),
+            isFitPage: false,
+            fitPageLabel: 'Fit Page',
+            fitPageCompactLabel: 'Fit P',
+          }}
+          search={{
+            open: false,
+            onOpenChange: vi.fn(),
+            query: '',
+            onQueryChange: vi.fn(),
+            matchCount: 0,
+            activeMatchIndex: 0,
+            onStepMatch: vi.fn(),
+          }}
+          wrap={{ active: false, onToggle: vi.fn() }}
+          copy={{ copied: false, onCopy }}
+          tint={{ value: 'original', onChange: onTintChange }}
+        />
         <ViewerFloatingPill ariaLabel="Image controls" visible>
           <span>Zoom 100%</span>
         </ViewerFloatingPill>
@@ -80,18 +165,245 @@ describe('Viewer shared primitives', () => {
       </div>
     );
 
-    expect(screen.getByText('Left')).toBeInTheDocument();
+    const toolbar = screen.getByRole('toolbar', { name: 'Viewer controls' });
+    expect(toolbar.className).not.toContain('overflow-x-auto');
+    expect(toolbar.innerHTML).not.toMatch(/\border-\d/);
+
+    const buttons = Array.from(toolbar.querySelectorAll('button'));
+    const outlineIdx = buttons.findIndex((b) => b.getAttribute('aria-label') === 'Toggle outline');
+    const resetIdx = buttons.findIndex((b) => b.getAttribute('aria-label') === 'Reset zoom to 100%');
+    const copyIdx = buttons.findIndex((b) => b.getAttribute('aria-label') === 'Copy');
+    expect(outlineIdx).toBeGreaterThanOrEqual(0);
+    expect(resetIdx).toBeGreaterThan(outlineIdx);
+    expect(copyIdx).toBeGreaterThan(resetIdx);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset zoom to 100%' }));
+    expect(onResetZoom).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
+    expect(onCopy).toHaveBeenCalledTimes(1);
+
     expect(screen.getByRole('toolbar', { name: 'Image controls' })).toBeInTheDocument();
     expect(screen.getByRole('slider', { name: 'Seek' })).toHaveValue('25');
 
     fireEvent.click(screen.getByRole('tab', { name: 'Source' }));
     expect(onTabChange).toHaveBeenCalledWith('source');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cream' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Cream' })[0]);
     expect(onTintChange).toHaveBeenCalledWith('cream');
 
     fireEvent.click(screen.getByRole('button', { name: 'Download' }));
     expect(onDownload).toHaveBeenCalledTimes(1);
+  });
+
+  it('ViewerZoomControls renders clickable % reset, compact Fit labels, and mobile-visible Fit Page', () => {
+    const onReset = vi.fn();
+    render(
+      <ViewerZoomControls
+        zoomLabel="150%"
+        onZoomOut={vi.fn()}
+        onZoomIn={vi.fn()}
+        onResetZoom={onReset}
+        isResetActive={false}
+        onFitWidth={vi.fn()}
+        fitWidthLabel="Fit Width"
+        fitWidthCompactLabel="Fit W"
+        onFitPage={vi.fn()}
+        fitPageLabel="Fit Page"
+        fitPageCompactLabel="Fit P"
+        readoutTestId="zoom-readout"
+      />
+    );
+
+    const fitPageBtn = screen.getByRole('button', { name: 'Fit Page' });
+    expect(fitPageBtn.className).not.toContain('hidden sm:inline-flex');
+    expect(fitPageBtn).toHaveTextContent('Fit PFit Page');
+
+    const resetBtn = screen.getByTestId('zoom-readout');
+    expect(resetBtn.tagName).toBe('BUTTON');
+    expect(resetBtn).toHaveAttribute('aria-label', 'Reset zoom to 100%');
+    fireEvent.click(resetBtn);
+    expect(onReset).toHaveBeenCalledTimes(1);
+  });
+
+  it('ViewerPageNav handles editable clamping, Escape revert, and non-editable counters', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <ViewerPageNav
+        current={2}
+        total={10}
+        onChange={onChange}
+        editable
+        ariaLabelPrefix="Page"
+        counterTestId="page-counter"
+      />
+    );
+
+    const input = screen.getByLabelText('Current page') as HTMLInputElement;
+    expect(input.value).toBe('2');
+
+    // Typing Escape reverts without calling onChange
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: '9' } });
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(input.value).toBe('2');
+    expect(onChange).not.toHaveBeenCalled();
+
+    // Out-of-bounds submit clamps to [1, total]
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: '99' } });
+    fireEvent.submit(input.closest('form') as HTMLFormElement);
+    expect(onChange).toHaveBeenCalledWith(10);
+
+    // Non-editable counter mode
+    rerender(
+      <ViewerPageNav
+        current={3}
+        total={7}
+        onChange={onChange}
+        ariaLabelPrefix="Slide"
+        counterTestId="slide-counter"
+      />
+    );
+    expect(screen.getByTestId('slide-counter')).toHaveTextContent('3 / 7');
+    fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
+    expect(onChange).toHaveBeenCalledWith(4);
+  });
+
+  it('ViewerSidePane stays mounted with inert + aria-hidden when closed and ModalSideDrawer respects reduced motion', () => {
+    vi.useFakeTimers();
+    try {
+      const matchMediaMock = vi.fn().mockImplementation((query: string) => ({
+        matches: query === '(prefers-reduced-motion: reduce)',
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }));
+      vi.stubGlobal('matchMedia', matchMediaMock);
+
+      function SidePaneHarness() {
+        const [open, setOpen] = useState(false);
+        return (
+          <div>
+            <button type="button" onClick={() => setOpen((p) => !p)}>
+              Toggle Pane
+            </button>
+            <ViewerSidePane
+              open={open}
+              side="left"
+              title="Outline"
+              closeLabel="Close outline"
+              onClose={() => setOpen(false)}
+              desktopTestId="desktop-pane"
+            >
+              <button type="button">Heading 1</button>
+            </ViewerSidePane>
+          </div>
+        );
+      }
+
+      render(<SidePaneHarness />);
+      const desktopPane = screen.getByTestId('desktop-pane');
+      expect(desktopPane).toHaveAttribute('aria-hidden', 'true');
+      expect(desktopPane).toHaveAttribute('inert');
+      expect(screen.queryByRole('complementary', { name: 'Outline' })).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Toggle Pane' }));
+      expect(desktopPane).not.toHaveAttribute('aria-hidden');
+      expect(desktopPane).not.toHaveAttribute('inert');
+      expect(screen.getByRole('complementary', { name: 'Outline' })).toBeInTheDocument();
+      expect(screen.getByRole('region', { name: 'Outline' })).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Toggle Pane' }));
+      expect(desktopPane).toHaveAttribute('aria-hidden', 'true');
+      expect(desktopPane).toHaveAttribute('inert');
+      // Reduced motion unmounts ModalSideDrawer immediately
+      expect(screen.queryByRole('region', { name: 'Outline' })).not.toBeInTheDocument();
+
+      // Non-reduced motion keeps ModalSideDrawer mounted for 200ms slide-out animation
+      matchMediaMock.mockImplementation(() => ({
+        matches: false,
+        media: '',
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }));
+      const { rerender } = render(
+        <ModalSideDrawer open side="right" title="Questions" onClose={vi.fn()}>
+          <div>Item</div>
+        </ModalSideDrawer>
+      );
+      expect(screen.getByRole('region', { name: 'Questions' })).toBeInTheDocument();
+      rerender(
+        <ModalSideDrawer open={false} side="right" title="Questions" onClose={vi.fn()}>
+          <div>Item</div>
+        </ModalSideDrawer>
+      );
+      expect(screen.queryByRole('region', { name: 'Questions' })).not.toBeInTheDocument();
+      act(() => {
+        vi.advanceTimersByTime(220);
+      });
+      expect(screen.queryByText('Item')).not.toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
+  it('useViewerKeyboardScroll handles vertical/horizontal scroll, page callbacks, pan steps, typing guard, and modifier guard', () => {
+    const onPrevPage = vi.fn();
+    const onNextPage = vi.fn();
+    const onPanStep = vi.fn();
+
+    const { rerender } = render(
+      <KeyboardScrollHarness onPrevPage={onPrevPage} onNextPage={onNextPage} />
+    );
+    const scrollTarget = screen.getByTestId('scroll-target');
+    Object.defineProperty(scrollTarget, 'clientHeight', { configurable: true, value: 400 });
+    Object.defineProperty(scrollTarget, 'scrollHeight', { configurable: true, value: 1000 });
+    Object.defineProperty(scrollTarget, 'clientWidth', { configurable: true, value: 400 });
+    Object.defineProperty(scrollTarget, 'scrollWidth', { configurable: true, value: 900 });
+    const scrollBySpy = vi.fn();
+    scrollTarget.scrollBy = scrollBySpy;
+
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+    expect(scrollBySpy).toHaveBeenCalledWith(expect.objectContaining({ top: 64, left: 0 }));
+
+    fireEvent.keyDown(window, { key: 'ArrowUp' });
+    expect(scrollBySpy).toHaveBeenCalledWith(expect.objectContaining({ top: -64, left: 0 }));
+
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(onNextPage).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(onPrevPage).toHaveBeenCalledTimes(1);
+
+    // Ignored inside typing targets and with modifier keys
+    const input = screen.getByLabelText('Typing target');
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.keyDown(window, { key: 'ArrowDown', ctrlKey: true });
+    expect(scrollBySpy).toHaveBeenCalledTimes(2);
+
+    // Horizontal scroll fallback when page callbacks absent
+    rerender(<KeyboardScrollHarness />);
+    const scrollTarget2 = screen.getByTestId('scroll-target');
+    Object.defineProperty(scrollTarget2, 'clientWidth', { configurable: true, value: 400 });
+    Object.defineProperty(scrollTarget2, 'scrollWidth', { configurable: true, value: 900 });
+    const horizSpy = vi.fn();
+    scrollTarget2.scrollBy = horizSpy;
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(horizSpy).toHaveBeenNthCalledWith(1, expect.objectContaining({ left: 64, top: 0 }));
+    expect(horizSpy).toHaveBeenNthCalledWith(2, expect.objectContaining({ left: -64, top: 0 }));
+
+    // Pan mode for ImageViewerView
+    rerender(<KeyboardScrollHarness onPanStep={onPanStep} />);
+    fireEvent.keyDown(window, { key: 'ArrowUp' });
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(onPanStep).toHaveBeenNthCalledWith(1, 0, 64);
+    expect(onPanStep).toHaveBeenNthCalledWith(2, 0, -64);
+    expect(onPanStep).toHaveBeenNthCalledWith(3, 64, 0);
+    expect(onPanStep).toHaveBeenNthCalledWith(4, -64, 0);
   });
 
   it('locks and restores document.body overflow across nested ModalShell instances', () => {

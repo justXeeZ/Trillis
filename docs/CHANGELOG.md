@@ -9,6 +9,21 @@ Version headings use `[MAJOR.MINOR.PATCH]` (with an optional `.a-z` suffix) clas
 - **`PATCH`**: Localized bug fixes, small UI polish, or targeted hardening without new features or breaking changes.
 - **`.a-z` suffix**: Follow-up documentation, audit, or metadata entries under the same release without changing app behavior.
 
+## [2.9.0]
+
+### Added
+- **Capability-Driven Unified `ViewerToolbar` & `ViewerPageNav` (`viewerToolbarTypes.ts`, `ViewerToolbar.tsx`, `ViewerPageNav.tsx`, `ViewerToolbarButton.tsx`, `ViewerZoomControls.tsx`)**: Introduced a declarative toolbar capability schema across all docked native viewers and SVG source mode, wrapping cleanly into balanced rows `< md` in natural DOM `Tab` order (removing horizontal scrollbar strips and CSS `order-*`) with compacted `< sm` labels, uniform `h-7` controls, a shared `< [1] / N >` / `< 1 / N >` page stepper, mobile-visible `Fit Page`, and clickable `%` readout reset buttons.
+- **Native Viewer Keyboard Scroll & Pan Hook (`useViewerKeyboardScroll.ts`, `useCanvasViewport.ts`)**: Added shared `ArrowUp`/`ArrowDown` smooth scrolling, `ArrowLeft`/`ArrowRight` page/chapter/slide stepping (or horizontal scrolling where applicable), `PageUp`/`PageDown` navigation, and 4-way arrow panning via `panBy(dx, dy)` on zoomed raster images—all guarding inputs, modifier shortcuts, and menu/dialog states.
+
+### Changed
+- **Smooth Animated Drawers & Side Panes (`ViewerSidePane.tsx`, `ModalSideDrawer.tsx`, `PdfViewerView.tsx`, `DocxViewerView.tsx`, `SlideDeckViewerView.tsx`)**: Kept desktop viewer side panes and PPTX thumbnails strips mounted with smooth 200ms width/opacity/height/transform transitions (`aria-hidden` and `inert` when closed, respecting `prefers-reduced-motion`), fixed `ModalSideDrawer`'s open-frame paint timing while preserving its 200ms slide-out transition, and wired ResizeObserver Fit recalculation (including a 120ms debounce on PDF) so opening/closing Outline or Notes panes cleanly adapts document and slide zoom.
+- **DOCX, PPTX, EPUB, Image/SVG, Notebook, Code/Markdown/Web, Spreadsheet & Audio Consistency (`DocxViewerView`, `SlideDeckViewerView`, `EpubViewerView`, `ImageViewerView`, `NotebookViewerView`, `MarkdownViewerView`, `CodeTextViewerView`, `WebMarkupViewerView`, `SpreadsheetViewerView`, `AudioPlayerView`)**:
+  - Unified **DOCX** zoom to PDF's `25%–300%` range and `25%` step, added `ViewerPageNav` and `Fit Page`, and fixed horizontal overflow in `Fit Width` by subtracting computed container padding with `Math.floor` clamping.
+  - Upgraded **PPTX** to use the unified docked `ViewerToolbar`, inner-viewport `ResizeObserver` Fit sizing, and a non-scrolling fullscreen `ViewerFloatingPill` containing Slide Nav, Zoom, Notes, Thumbnails, and Exit Fullscreen.
+  - Replaced **Image** viewer's standalone `100%` pill button with a clickable `%` reset in `ViewerFloatingPill`, migrated SVG source controls to `ViewerToolbar`, and wired 4-way arrow panning.
+  - Updated **EPUB** to `PanelLeft` + `"Contents"` with chapter `ViewerPageNav` and clickable `16px` font reset; removed the redundant `Wrap` button from **Jupyter Notebook**; removed the standalone `Music` badge from cardless **Audio** studio deck; and migrated **Spreadsheet** toolbar + active sheet tab pill to `--accent-purple-soft-bg` without bottom borders.
+- **Vitest JSDOM Archive Test Compatibility (`src/test/setup.ts`)**: Added an idempotent cross-realm `Response.prototype.blob` normalization helper for Node 22 + `jsdom@26` so `@zip.js/zip.js` typed `BlobWriter` archives remain valid jsdom `Blob` instances across all test suites.
+
 ## [2.8.0]
 
 ### Added
