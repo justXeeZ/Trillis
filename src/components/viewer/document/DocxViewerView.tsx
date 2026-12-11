@@ -8,6 +8,7 @@ import { ViewerSidePane } from '@/components/viewer/shared/ViewerSidePane';
 import { ViewerToolbar } from '@/components/viewer/shared/ViewerToolbar';
 import type { ReadingTint, ViewerRenderProps } from '@/components/viewer/viewerTypes';
 import { BRAND } from '@/config/brand';
+import { useTouchPinchZoom } from '@/hooks/useTouchPinchZoom';
 import { normalizeSafeHttpUrl } from '@/lib/materialValidation';
 import { sanitizeDocxContainer, validateDocxArchive } from './docxSanitize';
 
@@ -55,6 +56,7 @@ export function DocxViewerView({
   const [renderedEl, setRenderedEl] = useState<HTMLDivElement | null>(null);
   const [hostEl, setHostEl] = useState<HTMLDivElement | null>(null);
   const [viewportEl, setViewportEl] = useState<HTMLDivElement | null>(null);
+  const [scaledWrapperEl, setScaledWrapperEl] = useState<HTMLDivElement | null>(null);
   const [viewportBox, setViewportBox] = useState<{ width: number; height: number }>({
     width: 0,
     height: 0,
@@ -334,6 +336,7 @@ export function DocxViewerView({
   const scrollToHeading = useCallback(
     (id: string) => {
       setActiveHeadingId(id);
+      setOutlineOpen(false);
       if (!hostEl) return;
       const escaped = escapeCssSelectorValue(id);
       const match = hostEl.querySelector(`[id="${escaped}"]`);
@@ -409,6 +412,21 @@ export function DocxViewerView({
     onPrevPage: numPages > 0 ? handlePrevPage : undefined,
     onNextPage: numPages > 0 ? handleNextPage : undefined,
     enablePageKeys: numPages > 0,
+  });
+
+  const handlePinchCommit = useCallback((nextZoom: number) => {
+    setZoomMode('custom');
+    setManualZoom(clampZoom(nextZoom));
+  }, []);
+
+  useTouchPinchZoom({
+    container: viewportEl,
+    previewTarget: scaledWrapperEl,
+    zoom: effectiveZoom,
+    minZoom: MIN_ZOOM,
+    maxZoom: MAX_ZOOM,
+    enabled: status === 'ready' && !pendingExternalUrl,
+    onCommitZoom: handlePinchCommit,
   });
 
   const handleDocumentClick = useCallback(
@@ -506,11 +524,9 @@ export function DocxViewerView({
           onFitWidth: () => setZoomMode('fit-width'),
           isFitWidth: zoomMode === 'fit-width',
           fitWidthLabel: 'Fit Width',
-          fitWidthCompactLabel: 'Fit W',
           onFitPage: () => setZoomMode('fit-page'),
           isFitPage: zoomMode === 'fit-page',
           fitPageLabel: 'Fit Page',
-          fitPageCompactLabel: 'Fit P',
           onZoomOut: handleZoomOut,
           onZoomIn: handleZoomIn,
           onResetZoom: handleResetZoom,
@@ -591,9 +607,12 @@ export function DocxViewerView({
           <div
             ref={setViewportEl}
             data-testid="docx-scroll-container"
-            className="min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain p-3 sm:p-5"
+            className={`min-h-0 min-w-0 flex-1 overflow-auto overscroll-none touch-pan-x touch-pan-y p-3 sm:p-5 ${
+              searchOpen ? 'pt-14 sm:pt-14 scroll-pt-14' : ''
+            }`.trim()}
           >
             <div
+              ref={setScaledWrapperEl}
               className="mx-auto"
               style={{
                 width: scaledWidth > 0 ? `${scaledWidth}px` : undefined,

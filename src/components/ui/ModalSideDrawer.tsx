@@ -7,11 +7,14 @@ export interface ModalSideDrawerProps {
   side: 'left' | 'right';
   title: string;
   subtitle?: ReactNode;
+  icon?: ReactNode;
   closeLabel?: string;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
   breakpointClassName?: string;
+  panelWidthClassName?: string;
+  panelTestId?: string;
 }
 
 const TRANSITION_MS = 200;
@@ -29,11 +32,14 @@ export function ModalSideDrawer({
   side,
   title,
   subtitle,
+  icon,
   closeLabel = 'Close questions drawer',
   onClose,
   children,
   footer,
   breakpointClassName = 'lg:hidden',
+  panelWidthClassName = 'w-[min(280px,84%)]',
+  panelTestId,
 }: ModalSideDrawerProps) {
   const [mounted, setMounted] = useState(open);
   const [visible, setVisible] = useState(false);
@@ -75,13 +81,13 @@ export function ModalSideDrawer({
   useEffect(() => {
     if (!open || !mounted) return undefined;
     if (prefersReducedMotion()) {
-      panelRef.current?.focus();
+      panelRef.current?.focus({ preventScroll: true });
       setVisible(true);
       return undefined;
     }
     let raf2 = 0;
     const raf1 = window.requestAnimationFrame(() => {
-      panelRef.current?.focus();
+      panelRef.current?.focus({ preventScroll: true });
       raf2 = window.requestAnimationFrame(() => setVisible(true));
     });
     return () => {
@@ -105,7 +111,7 @@ export function ModalSideDrawer({
     <div
       aria-hidden={!open || undefined}
       inert={!open}
-      className={`${open ? 'pointer-events-auto' : 'pointer-events-none'} absolute inset-0 z-30 ${breakpointClassName}`.trim()}
+      className={`${open ? 'pointer-events-auto' : 'pointer-events-none'} absolute inset-0 z-30 overflow-hidden ${breakpointClassName}`.trim()}
     >
       <div
         onClick={onClose}
@@ -117,10 +123,11 @@ export function ModalSideDrawer({
 
       <aside
         ref={panelRef}
+        data-testid={panelTestId}
         tabIndex={-1}
         role="region"
         aria-label={title}
-        className={`absolute top-0 bottom-0 flex w-[min(280px,84%)] flex-col bg-[var(--surface-2)] text-[var(--text-primary)] shadow-2xl transition-transform duration-200 ease-out motion-reduce:transition-none focus:outline-0 ${
+        className={`absolute top-0 bottom-0 flex ${panelWidthClassName} flex-col bg-[var(--surface-2)] text-[var(--text-primary)] shadow-2xl will-change-transform transition-transform duration-200 ease-out motion-reduce:transition-none focus:outline-0 ${
           isLeft
             ? 'left-0 border-r border-[var(--border-subtle)]'
             : 'right-0 border-l border-[var(--border-subtle)]'
@@ -132,9 +139,12 @@ export function ModalSideDrawer({
           }`}
         >
           <div className={`min-w-0 ${isLeft ? 'text-left' : 'text-right'}`}>
-            <h3 className="truncate text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              {title}
-            </h3>
+            <div className={`flex items-center gap-1.5 ${isLeft ? 'justify-start' : 'justify-end'}`}>
+              {icon}
+              <h3 className="truncate text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                {title}
+              </h3>
+            </div>
             {subtitle && (
               <div className="mt-0.5 truncate text-[11px] text-[var(--text-secondary)]">
                 {subtitle}

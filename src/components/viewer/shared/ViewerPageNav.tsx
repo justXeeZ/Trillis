@@ -45,7 +45,7 @@ export function ViewerPageNav({
   };
 
   return (
-    <div className="flex shrink-0 items-center gap-1">
+    <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
       <ViewerToolbarButton
         variant={variant}
         iconOnly
@@ -53,12 +53,13 @@ export function ViewerPageNav({
         disabled={current <= 1}
         aria-label={`Previous ${lowerPrefix}`}
         title={`Previous ${lowerPrefix}`}
+        className="w-6 sm:w-7"
       >
         <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
       </ViewerToolbarButton>
 
       {editable ? (
-        <form onSubmit={handleSubmit} data-testid={counterTestId} className="flex items-center gap-1">
+        <form onSubmit={handleSubmit} data-testid={counterTestId} className="flex items-center gap-0.5 sm:gap-1">
           <input
             ref={inputRef}
             type="text"
@@ -84,18 +85,21 @@ export function ViewerPageNav({
                 inputRef.current?.blur();
               }
             }}
-            className="h-7 w-11 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-1)] px-1.5 text-center font-mono text-xs tabular-nums text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none"
+            className="h-7 w-8 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-1)] px-1 text-center font-mono text-xs tabular-nums text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none sm:w-11 sm:px-1.5"
           />
-          <span className="shrink-0 font-mono text-xs tabular-nums text-[var(--text-muted)]">
-            / {total}
+          <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--text-muted)] sm:text-xs">
+            /<span className="hidden sm:inline"> </span>
+            {total}
           </span>
         </form>
       ) : (
         <span
           data-testid={counterTestId}
-          className="min-w-[3rem] px-1 text-center font-mono text-xs font-medium tabular-nums text-[var(--text-primary)]"
+          className="min-w-0 px-0.5 text-center font-mono text-[11px] font-medium tabular-nums text-[var(--text-primary)] sm:min-w-[3rem] sm:px-1 sm:text-xs"
         >
-          {current} / {total}
+          {current}
+          <span className="hidden sm:inline"> </span>/<span className="hidden sm:inline"> </span>
+          {total}
         </span>
       )}
 
@@ -106,6 +110,7 @@ export function ViewerPageNav({
         disabled={total <= 0 || current >= total}
         aria-label={`Next ${lowerPrefix}`}
         title={`Next ${lowerPrefix}`}
+        className="w-6 sm:w-7"
       >
         <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
       </ViewerToolbarButton>

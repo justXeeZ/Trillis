@@ -25,7 +25,7 @@ export type ViewerToolbarProps = ViewerToolbarCapabilities;
 
 export function ViewerToolbarDivider() {
   return (
-    <span aria-hidden="true" className="mx-0.5 h-4 w-px shrink-0 bg-[var(--border-subtle)]" />
+    <span aria-hidden="true" className="mx-0 h-4 w-px shrink-0 bg-[var(--border-subtle)] sm:mx-0.5" />
   );
 }
 
@@ -214,6 +214,10 @@ export function ViewerToolbar({
               onStepMatch={search.onStepMatch}
               placeholder={search.placeholder}
               ariaLabel={search.ariaLabel}
+              buttonLabel={search.buttonLabel}
+              buttonAriaLabel={search.buttonAriaLabel}
+              countLabel={search.countLabel}
+              hideStepControls={search.hideStepControls}
               countTestId={search.countTestId}
               registerEscapeHandler={search.registerEscapeHandler}
             />

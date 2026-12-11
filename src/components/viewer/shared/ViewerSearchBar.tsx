@@ -13,6 +13,10 @@ export interface ViewerSearchBarProps {
   onStepMatch: (delta: number) => void;
   placeholder?: string;
   ariaLabel?: string;
+  buttonLabel?: string;
+  buttonAriaLabel?: string;
+  countLabel?: string;
+  hideStepControls?: boolean;
   countTestId?: string;
   registerEscapeHandler?: RegisterEscapeHandler;
 }
@@ -27,6 +31,10 @@ export function ViewerSearchBar({
   onStepMatch,
   placeholder = 'Search document...',
   ariaLabel = 'Search document',
+  buttonLabel = 'Search',
+  buttonAriaLabel = 'Search in document',
+  countLabel,
+  hideStepControls = false,
   countTestId,
   registerEscapeHandler,
 }: ViewerSearchBarProps) {
@@ -54,24 +62,24 @@ export function ViewerSearchBar({
   return (
     <>
       <ViewerToolbarButton
-        active={open}
+        active={open || query.trim().length > 0}
         aria-pressed={open}
         aria-expanded={open}
         onClick={handleToggle}
-        aria-label="Search in document"
-        title="Search"
+        aria-label={buttonAriaLabel}
+        title={buttonLabel}
         className="px-1.5 sm:px-2"
       >
         <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span className="hidden sm:inline">Search</span>
+        <span className="hidden sm:inline">{buttonLabel}</span>
       </ViewerToolbarButton>
 
       {open ? (
-        <div className="pointer-events-none absolute inset-x-0 top-full z-30 flex justify-center px-2.5 pt-2 sm:justify-end sm:px-3">
+        <div className="pointer-events-none absolute inset-x-0 top-full z-30 flex justify-end px-2.5 pt-2 sm:px-3">
           <div
             role="search"
             aria-label={`${ariaLabel} bar`}
-            className="pointer-events-auto flex w-full max-w-sm items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-1)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] shadow-md focus-within:border-[var(--border-focus)] sm:w-80"
+            className="pointer-events-auto flex w-64 max-w-[calc(100%-1.5rem)] items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-1)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] shadow-md focus-within:border-[var(--border-focus)] sm:w-80"
           >
             <Search
               className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]"
@@ -83,7 +91,7 @@ export function ViewerSearchBar({
               value={query}
               onChange={(e) => onQueryChange(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && matchCount > 0) {
+                if (!hideStepControls && e.key === 'Enter' && matchCount > 0) {
                   e.preventDefault();
                   onStepMatch(e.shiftKey ? -1 : 1);
                 } else if (e.key === 'Escape') {
@@ -101,27 +109,31 @@ export function ViewerSearchBar({
                 aria-live="polite"
                 className="shrink-0 px-1 font-mono text-[11px] tabular-nums text-[var(--text-muted)]"
               >
-                {matchCount > 0 ? `${activeMatchIndex + 1}/${matchCount}` : '0/0'}
+                {countLabel ?? (matchCount > 0 ? `${activeMatchIndex + 1}/${matchCount}` : '0/0')}
               </span>
             ) : null}
-            <button
-              type="button"
-              onClick={() => onStepMatch(-1)}
-              disabled={matchCount === 0}
-              aria-label="Previous match"
-              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] disabled:opacity-35"
-            >
-              <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onStepMatch(1)}
-              disabled={matchCount === 0}
-              aria-label="Next match"
-              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] disabled:opacity-35"
-            >
-              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
+            {!hideStepControls ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onStepMatch(-1)}
+                  disabled={matchCount === 0}
+                  aria-label="Previous match"
+                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] disabled:opacity-35"
+                >
+                  <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onStepMatch(1)}
+                  disabled={matchCount === 0}
+                  aria-label="Next match"
+                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] disabled:opacity-35"
+                >
+                  <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </>
+            ) : null}
             <button
               type="button"
               onClick={() => {

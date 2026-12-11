@@ -131,7 +131,7 @@ describe('EpubViewerView', () => {
 
     // TOC Drawer toggle + Escape handler
     fireEvent.click(screen.getByRole('button', { name: 'Toggle table of contents' }));
-    expect(screen.getByRole('complementary', { name: 'Table of Contents' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Table of Contents' })).toBeInTheDocument();
     expect(escapeStack.length).toBeGreaterThan(0);
     let consumed = false;
     act(() => {
@@ -139,7 +139,7 @@ describe('EpubViewerView', () => {
     });
     expect(consumed).toBe(true);
     await waitFor(() => {
-      expect(screen.queryByRole('complementary', { name: 'Table of Contents' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Table of Contents' })).not.toBeInTheDocument();
     });
 
     // External link confirmation

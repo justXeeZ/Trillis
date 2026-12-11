@@ -256,7 +256,7 @@ export function CodeTextViewerView({
   useEffect(() => {
     if (activeLineIdx === undefined) return;
     const lineEl = lineRefs.current.get(activeLineIdx);
-    lineEl?.scrollIntoView?.({ block: 'nearest' });
+    lineEl?.scrollIntoView?.({ block: 'center' });
   }, [activeLineIdx, safeActiveMatchIdx]);
 
   const handleStepMatch = useCallback(
@@ -349,7 +349,9 @@ export function CodeTextViewerView({
       <div
         ref={scrollRef}
         data-testid="code-scroll-container"
-        className="min-h-0 flex-1 overflow-auto overscroll-contain bg-[var(--surface-inset)] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)]"
+        className={`min-h-0 flex-1 overflow-auto overscroll-none touch-pan-x touch-pan-y bg-[var(--surface-inset)] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)] ${
+          searchOpen ? 'pt-14 scroll-pt-14' : ''
+        }`.trim()}
       >
         {visibleLines.map((line, idx) => (
           <div

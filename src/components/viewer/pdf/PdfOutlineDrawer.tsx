@@ -90,13 +90,6 @@ function OutlineTreeList({
   );
 }
 
-function isMobileViewport(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return true;
-  }
-  return !window.matchMedia('(min-width: 768px)').matches;
-}
-
 export function PdfOutlineDrawer({
   open,
   outline,
@@ -128,9 +121,7 @@ export function PdfOutlineDrawer({
         void resolvePdfDestinationToPage(pdfDoc, item.dest).then((targetPage) => {
           if (targetPage !== null) {
             onSelectPage(targetPage);
-            if (isMobileViewport()) {
-              onClose();
-            }
+            onClose();
           }
         });
         return;
@@ -139,6 +130,7 @@ export function PdfOutlineDrawer({
         const safeUrl = normalizeSafeHttpUrl(item.url);
         if (safeUrl) {
           onExternalLinkClick(safeUrl);
+          onClose();
         }
       }
     },

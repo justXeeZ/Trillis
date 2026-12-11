@@ -165,7 +165,7 @@ describe('SlideDeckViewerView', () => {
 
     // Speaker Notes (N) + Escape closes Notes
     fireEvent.keyDown(window, { key: 'n' });
-    expect(screen.getByRole('complementary', { name: 'Speaker Notes' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Speaker Notes' })).toBeInTheDocument();
     expect(screen.getAllByText('Speaker note for Deck A').length).toBeGreaterThanOrEqual(1);
 
     let consumedNotes = false;
@@ -174,7 +174,7 @@ describe('SlideDeckViewerView', () => {
     });
     expect(consumedNotes).toBe(true);
     await waitFor(() => {
-      expect(screen.queryByRole('complementary', { name: 'Speaker Notes' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Speaker Notes' })).not.toBeInTheDocument();
     });
 
     // Thumbnail strip (G) + click thumbnail + Escape closes strip

@@ -1,11 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
   Layers,
-  Search,
-  X,
 } from 'lucide-react';
 import { TOUCH_TARGET_44_CLASS } from '@/components/ui/buttonStyles';
 import { ViewerErrorCard } from '@/components/viewer/shared/ViewerErrorCard';
@@ -34,6 +32,7 @@ import {
   parseWorkbookBlob,
 } from '@/components/viewer/spreadsheet/workbookParser';
 import { useCopyToClipboard } from '@/hooks/useCopyToClipboard';
+import { useTouchPinchZoom } from '@/hooks/useTouchPinchZoom';
 import { isTypingTarget } from '@/lib/domEvents';
 import { readBlobAsText } from '@/lib/fileRead';
 import { MAX_TEXT_PREVIEW_BYTES } from '@/lib/viewerFileClassifier';
@@ -54,6 +53,7 @@ export function SpreadsheetViewerView({
   const [workbook, setWorkbook] = useState<ParsedWorkbook | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [activeSheetIdx, setActiveSheetIdx] = useState(0);
+  const [filterOpen, setFilterOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [wrapCells, setWrapCells] = useState(false);
   const [sortState, setSortState] = useState<SortState | null>(null);
@@ -63,8 +63,28 @@ export function SpreadsheetViewerView({
   const [viewportHeight, setViewportHeight] = useState(600);
 
   const tableContainerRef = useRef<HTMLDivElement | null>(null);
+  const [tableContainerEl, setTableContainerEl] = useState<HTMLDivElement | null>(null);
   const shouldScrollFocusRef = useRef(false);
   const { copied, copy } = useCopyToClipboard();
+
+  const setTableContainerNode = useCallback((node: HTMLDivElement | null) => {
+    tableContainerRef.current = node;
+    setTableContainerEl(node);
+  }, []);
+
+  const handlePinchCommit = useCallback((nextZoom: number) => {
+    setZoom(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(nextZoom * 100) / 100)));
+  }, []);
+
+  useTouchPinchZoom({
+    container: tableContainerEl,
+    liveZoom: true,
+    zoom,
+    minZoom: MIN_ZOOM,
+    maxZoom: MAX_ZOOM,
+    enabled: Boolean(workbook),
+    onCommitZoom: handlePinchCommit,
+  });
 
   const storedSource = source.kind === 'stored' ? source : null;
 
@@ -72,6 +92,7 @@ export function SpreadsheetViewerView({
     setWorkbook(null);
     setLoadError(null);
     setActiveSheetIdx(0);
+    setFilterOpen(false);
     setSearchQuery('');
     setSortState(null);
     setZoom(1);
@@ -392,42 +413,6 @@ export function SpreadsheetViewerView({
       <ViewerToolbar
         meta={[
           {
-            key: 'filter',
-            content: (
-              <div className="relative flex items-center">
-                <Search
-                  className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[var(--text-muted)]"
-                  aria-hidden="true"
-                />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value);
-                    setFocusedCell(null);
-                    setScrollTop(0);
-                  }}
-                  placeholder="Filter rows..."
-                  aria-label="Filter spreadsheet rows"
-                  className="h-7 w-32 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-1)] pl-7 pr-6 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-focus)] focus:outline-none sm:w-48"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    aria-label="Clear filter"
-                    onClick={() => {
-                      setSearchQuery('');
-                      setFocusedCell(null);
-                    }}
-                    className="absolute right-1.5 rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                  >
-                    <X className="h-3 w-3" aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-            ),
-          },
-          {
             key: 'dimensions',
             content: (
               <span className="rounded border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2 py-0.5 font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
@@ -464,6 +449,26 @@ export function SpreadsheetViewerView({
           canZoomOut: zoom > MIN_ZOOM,
           canZoomIn: zoom < MAX_ZOOM,
         }}
+        search={{
+          open: filterOpen,
+          onOpenChange: setFilterOpen,
+          query: searchQuery,
+          onQueryChange: (next) => {
+            setSearchQuery(next);
+            setFocusedCell(null);
+            setScrollTop(0);
+          },
+          matchCount: processedRows.length,
+          activeMatchIndex: 0,
+          onStepMatch: () => {},
+          hideStepControls: true,
+          countLabel: `${processedRows.length.toLocaleString()}/${activeSheet.rows.length.toLocaleString()}`,
+          placeholder: 'Filter rows...',
+          ariaLabel: 'Filter spreadsheet rows',
+          buttonLabel: 'Filter',
+          buttonAriaLabel: 'Filter rows',
+          registerEscapeHandler,
+        }}
         wrap={{
           active: wrapCells,
           onToggle: () => setWrapCells((prev) => !prev),
@@ -478,14 +483,16 @@ export function SpreadsheetViewerView({
       />
 
       <div
-        ref={tableContainerRef}
+        ref={setTableContainerNode}
         data-testid="spreadsheet-sheet-canvas"
         onScroll={(e) => {
           if (shouldWindow) {
             setScrollTop(e.currentTarget.scrollTop);
           }
         }}
-        className="min-h-0 flex-1 overflow-auto overscroll-contain bg-[var(--viewer-sheet-bg)] text-[var(--viewer-sheet-ink)]"
+        className={`min-h-0 flex-1 overflow-auto overscroll-none touch-pan-x touch-pan-y bg-[var(--viewer-sheet-bg)] text-[var(--viewer-sheet-ink)] ${
+          filterOpen ? 'scroll-pt-14' : ''
+        }`.trim()}
       >
         {processedRows.length === 0 || colCount === 0 ? (
           <div className="flex h-full min-h-[240px] items-center justify-center p-6 text-xs text-[var(--viewer-sheet-header-ink)]">

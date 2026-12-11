@@ -167,7 +167,7 @@ function highlightTextLayerMatches(
   }
 
   if (activeMark && typeof activeMark.scrollIntoView === 'function') {
-    activeMark.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    activeMark.scrollIntoView({ block: 'center', inline: 'nearest' });
   }
 }
 

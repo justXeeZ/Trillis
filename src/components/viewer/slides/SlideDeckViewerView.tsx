@@ -19,6 +19,7 @@ import {
 import { ViewerToolbarButton } from '@/components/viewer/shared/ViewerToolbarButton';
 import { ViewerZoomControls } from '@/components/viewer/shared/ViewerZoomControls';
 import type { ViewerRenderProps } from '@/components/viewer/viewerTypes';
+import { useTouchPinchZoom } from '@/hooks/useTouchPinchZoom';
 import { isTypingTarget } from '@/lib/domEvents';
 import { parsePptxArchive } from './pptxParser';
 import type { PptxDeck } from './pptxTypes';
@@ -53,6 +54,7 @@ export function SlideDeckViewerView({
   const [zoomScale, setZoomScale] = useState<number>(1);
   const [pillVisible, setPillVisible] = useState<boolean>(true);
   const [slideViewportEl, setSlideViewportEl] = useState<HTMLDivElement | null>(null);
+  const [activeSlideEl, setActiveSlideEl] = useState<HTMLDivElement | null>(null);
   const [viewportSize, setViewportSize] = useState<{
     width: number;
     height: number;
@@ -210,6 +212,41 @@ export function SlideDeckViewerView({
     enablePageKeys: true,
   });
 
+  const padX = isStageFullscreen ? Math.max(48, viewportSize.padX) : viewportSize.padX;
+  const padY = isStageFullscreen ? Math.max(96, viewportSize.padY) : viewportSize.padY;
+  const availW = Math.max(240, viewportSize.width - padX);
+  const availH = Math.max(160, viewportSize.height - padY);
+  const fitWidthPx = deck ? Math.floor(Math.min(availW, availH * deck.aspectRatio)) : availW;
+  const fitScale = deck && deck.virtualWidth > 0 ? fitWidthPx / deck.virtualWidth : 1;
+  const effectiveMinZoom = Math.min(MIN_SLIDE_ZOOM, fitScale);
+  const effectiveMaxZoom = Math.max(MAX_SLIDE_ZOOM, fitScale);
+  const activeScale = zoomMode === 'fit' ? fitScale : zoomScale;
+
+  const handlePinchCommit = useCallback(
+    (nextScale: number) => {
+      const clamped = Math.min(
+        effectiveMaxZoom,
+        Math.max(effectiveMinZoom, Math.round(nextScale * 100) / 100)
+      );
+      setZoomMode('manual');
+      setZoomScale(clamped);
+    },
+    [effectiveMinZoom, effectiveMaxZoom]
+  );
+
+  useTouchPinchZoom({
+    container: slideViewportEl,
+    previewTarget: activeSlideEl,
+    zoom: activeScale,
+    minZoom: effectiveMinZoom,
+    maxZoom: effectiveMaxZoom,
+    enabled: status === 'ready' && totalSlides > 0,
+    onCommitZoom: handlePinchCommit,
+    swipeEnabled: zoomMode === 'fit' && totalSlides > 1,
+    onSwipeLeft: goToNext,
+    onSwipeRight: goToPrev,
+  });
+
   useEffect(() => {
     if (status !== 'ready' || totalSlides === 0) return;
 
@@ -267,15 +304,6 @@ export function SlideDeckViewerView({
   }
 
   const activeSlide = deck.slides[slideIndex] ?? deck.slides[0];
-  const padX = isStageFullscreen ? Math.max(48, viewportSize.padX) : viewportSize.padX;
-  const padY = isStageFullscreen ? Math.max(96, viewportSize.padY) : viewportSize.padY;
-  const availW = Math.max(240, viewportSize.width - padX);
-  const availH = Math.max(160, viewportSize.height - padY);
-  const fitWidthPx = Math.floor(Math.min(availW, availH * deck.aspectRatio));
-  const fitScale = deck.virtualWidth > 0 ? fitWidthPx / deck.virtualWidth : 1;
-  const effectiveMinZoom = Math.min(MIN_SLIDE_ZOOM, fitScale);
-  const effectiveMaxZoom = Math.max(MAX_SLIDE_ZOOM, fitScale);
-  const activeScale = zoomMode === 'fit' ? fitScale : zoomScale;
   const targetWidthPx =
     zoomMode === 'fit'
       ? fitWidthPx
@@ -380,8 +408,8 @@ export function SlideDeckViewerView({
           <div
             ref={setSlideViewportNode}
             data-testid="pptx-slide-viewport"
-            className={`relative flex min-h-0 flex-1 items-center justify-center overscroll-contain p-3 sm:p-5 ${
-              zoomMode === 'fit' ? 'overflow-hidden' : 'overflow-auto'
+            className={`relative flex min-h-0 flex-1 items-center justify-center overscroll-none p-3 sm:p-5 ${
+              zoomMode === 'fit' ? 'overflow-hidden touch-none' : 'overflow-auto touch-pan-x touch-pan-y'
             }`}
             onClick={(e) => {
               if (isInteractiveControlTarget(e.target)) return;
@@ -393,6 +421,7 @@ export function SlideDeckViewerView({
             }}
           >
             <div
+              ref={setActiveSlideEl}
               data-testid="pptx-active-slide"
               className={`${
                 zoomMode === 'fit' ? 'shrink-0' : 'm-auto shrink-0'
@@ -410,7 +439,7 @@ export function SlideDeckViewerView({
 
           {isStageFullscreen && (
             <div
-              className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center px-3"
+              className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center px-2 sm:px-3"
               onClick={(e) => e.stopPropagation()}
             >
               <ViewerFloatingPill visible={pillVisible} ariaLabel="Slide deck controls">

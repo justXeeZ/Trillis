@@ -12,6 +12,7 @@ import { ViewerLoadingState } from '@/components/viewer/shared/ViewerLoadingStat
 import { ViewerToolbar } from '@/components/viewer/shared/ViewerToolbar';
 import type { ReadingTint, ViewerRenderProps } from '@/components/viewer/viewerTypes';
 import { BRAND } from '@/config/brand';
+import { useTouchPinchZoom } from '@/hooks/useTouchPinchZoom';
 import { isTypingTarget } from '@/lib/domEvents';
 import { PdfOutlineDrawer } from './PdfOutlineDrawer';
 import { PdfPageCanvas } from './PdfPageCanvas';
@@ -74,6 +75,7 @@ export function PdfViewerView({
   const [pendingExternalUrl, setPendingExternalUrl] = useState<string | null>(null);
 
   const [scrollContainerEl, setScrollContainerEl] = useState<HTMLDivElement | null>(null);
+  const [pagesWrapperEl, setPagesWrapperEl] = useState<HTMLDivElement | null>(null);
   const [viewportBox, setViewportBox] = useState<{ width: number; height: number }>({
     width: 800,
     height: 600,
@@ -149,7 +151,7 @@ export function PdfViewerView({
     };
   }, [pdfDoc]);
 
-  // Observe viewport container size for responsive Fit Width / Fit Page (debounced during pane slides)
+  // Observe viewport container size for responsive Fit Width / Fit Page (debounced on resize)
   useEffect(() => {
     if (!scrollContainerEl) return;
 
@@ -355,6 +357,21 @@ export function PdfViewerView({
     enablePageKeys: true,
   });
 
+  const handlePinchCommit = useCallback((nextScale: number) => {
+    setZoomMode('custom');
+    setCustomScale(clampScale(nextScale));
+  }, []);
+
+  useTouchPinchZoom({
+    container: scrollContainerEl,
+    previewTarget: pagesWrapperEl,
+    zoom: activeScale,
+    minZoom: MIN_SCALE,
+    maxZoom: MAX_SCALE,
+    enabled: status === 'ready' && !pendingExternalUrl,
+    onCommitZoom: handlePinchCommit,
+  });
+
   // Keyboard shortcuts
   useEffect(() => {
     if (status !== 'ready' || pendingExternalUrl) return;
@@ -498,11 +515,9 @@ export function PdfViewerView({
           onFitWidth: () => setZoomMode('fit-width'),
           isFitWidth: zoomMode === 'fit-width',
           fitWidthLabel: 'Fit Width',
-          fitWidthCompactLabel: 'Fit W',
           onFitPage: () => setZoomMode('fit-page'),
           isFitPage: zoomMode === 'fit-page',
           fitPageLabel: 'Fit Page',
-          fitPageCompactLabel: 'Fit P',
           onZoomOut: () => handleZoomBy(-ZOOM_STEP),
           onZoomIn: () => handleZoomBy(ZOOM_STEP),
           onResetZoom: handleResetZoom,
@@ -559,9 +574,11 @@ export function PdfViewerView({
         <div
           ref={setScrollContainerEl}
           data-testid="pdf-scroll-container"
-          className="min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain p-4"
+          className={`min-h-0 min-w-0 flex-1 overflow-auto overscroll-none touch-pan-x touch-pan-y p-4 ${
+            searchOpen ? 'pt-14 scroll-pt-14' : ''
+          }`.trim()}
         >
-          <div className="flex flex-col items-center gap-4">
+          <div ref={setPagesWrapperEl} className="flex flex-col items-center gap-4">
             {pageNumbers.map((pageNumber) => (
               <PdfPageCanvas
                 key={pageNumber}

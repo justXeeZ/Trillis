@@ -85,14 +85,16 @@ describe('SpreadsheetViewerView', () => {
     expect(screen.getByText('Alice')).toBeInTheDocument();
     expect(screen.getByText('Charlie')).toBeInTheDocument();
 
-    // Filter rows
+    // Filter rows via ViewerSearchBar pill
+    fireEvent.click(screen.getByRole('button', { name: 'Filter rows' }));
     fireEvent.change(screen.getByLabelText('Filter spreadsheet rows'), {
       target: { value: 'bob' },
     });
     expect(screen.getByText('Bob')).toBeInTheDocument();
     expect(screen.queryByText('Alice')).not.toBeInTheDocument();
+    expect(screen.getByText('1/3')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Clear filter' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close search' }));
     expect(screen.getByText('Alice')).toBeInTheDocument();
 
     // Toggle Wrap

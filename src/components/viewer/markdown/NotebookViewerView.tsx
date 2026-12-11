@@ -1,9 +1,10 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy, Download } from 'lucide-react';
 import 'katex/dist/katex.min.css';
 import '@/components/RichMathText.css';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Button } from '@/components/ui/Button';
+import { type PreviewSourceMode } from '@/components/viewer/shared/PreviewSourceTabs';
 import { useViewerKeyboardScroll } from '@/components/viewer/shared/useViewerKeyboardScroll';
 import { ViewerErrorCard } from '@/components/viewer/shared/ViewerErrorCard';
 import { ViewerLoadingState } from '@/components/viewer/shared/ViewerLoadingState';
@@ -30,7 +31,10 @@ import {
   tokenizeCodeLines,
   type CodeLanguage,
 } from '@/lib/syntaxHighlight';
-import { MAX_ARCHIVE_COMPRESSED_BYTES } from '@/lib/viewerFileClassifier';
+import {
+  MAX_ARCHIVE_COMPRESSED_BYTES,
+  MAX_TEXT_PREVIEW_LINES,
+} from '@/lib/viewerFileClassifier';
 
 const NOTEBOOK_PROSE_CLASSES = [
   'text-sm leading-relaxed text-[var(--text-primary)] break-words',
@@ -261,11 +265,15 @@ export function NotebookViewerView({
   const [loadedText, setLoadedText] = useState<string | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
   const [pendingExternalUrl, setPendingExternalUrl] = useState<string | null>(null);
+  const [mode, setMode] = useState<PreviewSourceMode>('preview');
+  const [wordWrap, setWordWrap] = useState<boolean>(false);
   const [searchOpen, setSearchOpen] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [activeMatchIdx, setActiveMatchIdx] = useState<number>(0);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const sourceScrollRef = useRef<HTMLDivElement | null>(null);
   const cellRefs = useRef<Map<number, HTMLElement>>(new Map());
+  const sourceLineRefs = useRef<Map<number, HTMLDivElement>>(new Map());
 
   const storedSource = source.kind === 'stored' ? source : null;
 
@@ -273,6 +281,7 @@ export function NotebookViewerView({
     setLoadedText(null);
     setReadError(null);
     setPendingExternalUrl(null);
+    setMode('preview');
 
     if (!storedSource) return;
 
@@ -345,33 +354,75 @@ export function NotebookViewerView({
     return matches;
   }, [parsedResult, searchQuery]);
 
+  const allSourceLines = useMemo(() => {
+    if (loadedText === null) return [];
+    return loadedText.replace(/\r\n/g, '\n').split('\n');
+  }, [loadedText]);
+
+  const isSourceTruncated = allSourceLines.length > MAX_TEXT_PREVIEW_LINES;
+  const visibleSourceLines = useMemo(
+    () => (isSourceTruncated ? allSourceLines.slice(0, MAX_TEXT_PREVIEW_LINES) : allSourceLines),
+    [allSourceLines, isSourceTruncated]
+  );
+
+  const tokenizedSourceLines = useMemo(
+    () => (mode === 'source' ? tokenizeCodeLines(visibleSourceLines, 'json') : []),
+    [mode, visibleSourceLines]
+  );
+
+  const sourceMatchLines = useMemo(() => {
+    const needle = searchQuery.trim().toLowerCase();
+    if (!needle) return [] as number[];
+    const matches: number[] = [];
+    visibleSourceLines.forEach((line, idx) => {
+      if (line.toLowerCase().includes(needle)) {
+        matches.push(idx);
+      }
+    });
+    return matches;
+  }, [visibleSourceLines, searchQuery]);
+
+  const activeMatchCount =
+    mode === 'preview' ? matchingCellIndices.length : sourceMatchLines.length;
   const safeActiveMatchIdx =
-    matchingCellIndices.length > 0
-      ? ((activeMatchIdx % matchingCellIndices.length) + matchingCellIndices.length) %
-        matchingCellIndices.length
+    activeMatchCount > 0
+      ? ((activeMatchIdx % activeMatchCount) + activeMatchCount) % activeMatchCount
       : 0;
   const activeMatchedCellIdx =
-    matchingCellIndices.length > 0 ? matchingCellIndices[safeActiveMatchIdx] : null;
+    mode === 'preview' && matchingCellIndices.length > 0
+      ? matchingCellIndices[safeActiveMatchIdx]
+      : null;
+  const activeMatchedSourceLineIdx =
+    mode === 'source' && sourceMatchLines.length > 0
+      ? sourceMatchLines[safeActiveMatchIdx]
+      : undefined;
 
   useEffect(() => {
-    if (activeMatchedCellIdx === null) return;
-    cellRefs.current.get(activeMatchedCellIdx)?.scrollIntoView?.({
-      behavior: 'smooth',
-      block: 'center',
-    });
-  }, [activeMatchedCellIdx]);
+    if (mode === 'preview') {
+      if (activeMatchedCellIdx === null) return;
+      cellRefs.current.get(activeMatchedCellIdx)?.scrollIntoView?.({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    } else if (activeMatchedSourceLineIdx !== undefined) {
+      sourceLineRefs.current.get(activeMatchedSourceLineIdx)?.scrollIntoView?.({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    }
+  }, [mode, activeMatchedCellIdx, activeMatchedSourceLineIdx]);
 
   const handleStepMatch = (delta: number) => {
-    if (matchingCellIndices.length === 0) return;
+    if (activeMatchCount === 0) return;
     setActiveMatchIdx(
-      (prev) => (prev + delta + matchingCellIndices.length) % matchingCellIndices.length
+      (prev) => (prev + delta + activeMatchCount) % activeMatchCount
     );
   };
 
   useViewerKeyboardScroll({
     enabled: Boolean(parsedResult?.ok) && !pendingExternalUrl,
-    scrollElement: containerRef,
-    allowHorizontalScroll: false,
+    scrollElement: mode === 'preview' ? containerRef : sourceScrollRef,
+    allowHorizontalScroll: mode === 'source',
   });
 
   if (!storedSource) {
@@ -463,16 +514,10 @@ export function NotebookViewerView({
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--surface-1)]">
       <ViewerToolbar
-        meta={[
-          {
-            key: 'cell-count',
-            content: (
-              <span className="shrink-0 font-mono text-xs text-[var(--text-muted)]">
-                {notebook.cells.length} {notebook.cells.length === 1 ? 'cell' : 'cells'}
-              </span>
-            ),
-          },
-        ]}
+        viewMode={{
+          mode,
+          onChange: setMode,
+        }}
         search={{
           open: searchOpen,
           onOpenChange: setSearchOpen,
@@ -481,87 +526,164 @@ export function NotebookViewerView({
             setSearchQuery(next);
             setActiveMatchIdx(0);
           },
-          matchCount: matchingCellIndices.length,
+          matchCount: activeMatchCount,
           activeMatchIndex: safeActiveMatchIdx,
           onStepMatch: handleStepMatch,
-          placeholder: 'Search cells...',
+          placeholder: mode === 'preview' ? 'Search cells...' : 'Search JSON source...',
           ariaLabel: 'Search in notebook',
           registerEscapeHandler,
         }}
+        wrap={
+          mode === 'source'
+            ? {
+                active: wordWrap,
+                onToggle: () => setWordWrap((prev) => !prev),
+              }
+            : undefined
+        }
       />
 
-      <div
-        ref={containerRef}
-        data-testid="notebook-scroll-container"
-        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-4 sm:px-6 sm:py-5"
-      >
-        <div className="mx-auto flex max-w-4xl flex-col gap-4">
-          {notebook.cells.length === 0 ? (
-            <p className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] p-4 text-center text-xs text-[var(--text-muted)]">
-              This notebook contains no cells.
-            </p>
-          ) : (
-            notebook.cells.map((cell, idx) => {
-              const isMatched = activeMatchedCellIdx === idx;
-              const matchRingClass = isMatched
-                ? 'rounded-xl ring-2 ring-[var(--accent-purple)] ring-offset-2 ring-offset-[var(--surface-1)]'
-                : '';
-              if (cell.cell_type === 'markdown') {
-                const html = renderedMarkdownCells.get(idx) ?? '';
-                return (
-                  <article
-                    key={cell.id ?? idx}
-                    ref={(el) => {
-                      if (el) cellRefs.current.set(idx, el);
-                      else cellRefs.current.delete(idx);
-                    }}
-                    dir="auto"
-                    onClick={handleLinkClick}
-                    className={`${NOTEBOOK_PROSE_CLASSES} px-1 py-1 ${matchRingClass}`.trim()}
-                    dangerouslySetInnerHTML={{ __html: html }}
-                  />
-                );
-              }
+      {mode === 'preview' ? (
+        <div
+          ref={containerRef}
+          data-testid="notebook-scroll-container"
+          className={`min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-none touch-pan-y px-3 py-4 sm:px-6 sm:py-5 ${
+            searchOpen ? 'pt-14 sm:pt-14 scroll-pt-14' : ''
+          }`.trim()}
+        >
+          <div className="mx-auto flex max-w-4xl flex-col gap-4">
+            {notebook.cells.length === 0 ? (
+              <p className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] p-4 text-center text-xs text-[var(--text-muted)]">
+                This notebook contains no cells.
+              </p>
+            ) : (
+              notebook.cells.map((cell, idx) => {
+                const isMatched = activeMatchedCellIdx === idx;
+                const matchRingClass = isMatched
+                  ? 'rounded-xl ring-2 ring-[var(--accent-purple)] ring-offset-2 ring-offset-[var(--surface-1)]'
+                  : '';
+                if (cell.cell_type === 'markdown') {
+                  const html = renderedMarkdownCells.get(idx) ?? '';
+                  return (
+                    <article
+                      key={cell.id ?? idx}
+                      ref={(el) => {
+                        if (el) cellRefs.current.set(idx, el);
+                        else cellRefs.current.delete(idx);
+                      }}
+                      dir="auto"
+                      onClick={handleLinkClick}
+                      className={`${NOTEBOOK_PROSE_CLASSES} px-1 py-1 ${matchRingClass}`.trim()}
+                      dangerouslySetInnerHTML={{ __html: html }}
+                    />
+                  );
+                }
 
-              if (cell.cell_type === 'raw') {
+                if (cell.cell_type === 'raw') {
+                  return (
+                    <pre
+                      key={cell.id ?? idx}
+                      ref={(el) => {
+                        if (el) cellRefs.current.set(idx, el);
+                        else cellRefs.current.delete(idx);
+                      }}
+                      dir="auto"
+                      className={`overflow-x-auto whitespace-pre rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-3 font-mono text-xs text-[var(--text-secondary)] ${matchRingClass}`.trim()}
+                    >
+                      {joinNotebookLines(cell.source)}
+                    </pre>
+                  );
+                }
+
                 return (
-                  <pre
+                  <div
                     key={cell.id ?? idx}
                     ref={(el) => {
                       if (el) cellRefs.current.set(idx, el);
                       else cellRefs.current.delete(idx);
                     }}
-                    dir="auto"
-                    className={`overflow-x-auto whitespace-pre rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-3 font-mono text-xs text-[var(--text-secondary)] ${matchRingClass}`.trim()}
+                    className={matchRingClass}
                   >
-                    {joinNotebookLines(cell.source)}
-                  </pre>
+                    <NotebookCodeCell
+                      cellIndex={idx}
+                      sourceText={joinNotebookLines(cell.source)}
+                      executionCount={cell.execution_count}
+                      codeLang={codeLang}
+                      outputs={cell.outputs}
+                      onLinkClick={handleLinkClick}
+                    />
+                  </div>
                 );
-              }
-
-              return (
-                <div
-                  key={cell.id ?? idx}
-                  ref={(el) => {
-                    if (el) cellRefs.current.set(idx, el);
-                    else cellRefs.current.delete(idx);
-                  }}
-                  className={matchRingClass}
-                >
-                  <NotebookCodeCell
-                    cellIndex={idx}
-                    sourceText={joinNotebookLines(cell.source)}
-                    executionCount={cell.execution_count}
-                    codeLang={codeLang}
-                    outputs={cell.outputs}
-                    onLinkClick={handleLinkClick}
-                  />
-                </div>
-              );
-            })
-          )}
+              })
+            )}
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          {isSourceTruncated && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3 py-2 text-xs text-[var(--status-warning-text)]">
+              <span>
+                Showing first {MAX_TEXT_PREVIEW_LINES.toLocaleString()} of{' '}
+                {allSourceLines.length.toLocaleString()} lines. Download for the full file.
+              </span>
+              {onDownload && (
+                <Button
+                  variant="primary"
+                  size="xs"
+                  onClick={onDownload}
+                  className="gap-1 px-2.5 font-semibold"
+                >
+                  <Download className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  Download
+                </Button>
+              )}
+            </div>
+          )}
+
+          <div
+            ref={sourceScrollRef}
+            data-testid="notebook-source-scroll"
+            className={`min-h-0 flex-1 overflow-auto overscroll-none touch-pan-x touch-pan-y bg-[var(--surface-inset)] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)] ${
+              searchOpen ? 'pt-14 scroll-pt-14' : ''
+            }`.trim()}
+          >
+            {visibleSourceLines.map((line, idx) => (
+              <div
+                key={idx}
+                ref={(el) => {
+                  if (el) sourceLineRefs.current.set(idx, el);
+                  else sourceLineRefs.current.delete(idx);
+                }}
+                className="flex gap-3"
+              >
+                <span className="w-10 shrink-0 select-none text-right tabular-nums text-[var(--text-muted)]">
+                  {idx + 1}
+                </span>
+                <span
+                  className={
+                    wordWrap
+                      ? 'min-w-0 flex-1 whitespace-pre-wrap break-words'
+                      : 'whitespace-pre'
+                  }
+                >
+                  {line.length > 0
+                    ? tokenizedSourceLines[idx].map((token, tokenIdx) => {
+                        const tokenClass = SYNTAX_TOKEN_CLASS[token.type];
+                        return tokenClass ? (
+                          <span key={tokenIdx} className={tokenClass}>
+                            {token.text}
+                          </span>
+                        ) : (
+                          <Fragment key={tokenIdx}>{token.text}</Fragment>
+                        );
+                      })
+                    : ' '}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <ConfirmDialog
         open={Boolean(pendingExternalUrl)}

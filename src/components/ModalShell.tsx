@@ -63,7 +63,7 @@ export function ModalShell({
           }
         }
       }}
-      className={`fixed inset-0 z-50 flex justify-center overscroll-contain bg-[var(--backdrop-modal)] ${alignmentClass} ${backdropClassName}`.trim()}
+      className={`fixed inset-0 z-50 flex justify-center overscroll-none touch-none bg-[var(--backdrop-modal)] ${alignmentClass} ${backdropClassName}`.trim()}
     >
       <div
         ref={resolvedContainerRef}
@@ -72,7 +72,7 @@ export function ModalShell({
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
         onClick={(e) => e.stopPropagation()}
-        className={`w-full ${maxWidthClass} overscroll-contain rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-1)] text-[var(--text-primary)] shadow-2xl focus:outline-none ${panelClassName}`.trim()}
+        className={`w-full ${maxWidthClass} overscroll-none rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-1)] text-[var(--text-primary)] shadow-2xl focus:outline-none ${panelClassName}`.trim()}
       >
         {children}
       </div>

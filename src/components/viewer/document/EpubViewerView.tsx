@@ -208,7 +208,7 @@ export function EpubViewerView({
     onNextPage: handleNextChapter,
   });
 
-  const handleMobileTocSelect = useCallback(
+  const handleTocSelect = useCallback(
     (index: number, fragment?: string) => {
       navigateToChapter(index, fragment);
       setTocOpen(false);
@@ -416,7 +416,7 @@ export function EpubViewerView({
                 <TocList
                   items={book.toc}
                   activeChapterIndex={activeChapterIndex}
-                  onSelect={handleMobileTocSelect}
+                  onSelect={handleTocSelect}
                 />
               </nav>
             </ViewerSidePane>
@@ -424,7 +424,9 @@ export function EpubViewerView({
 
           <div
             ref={scrollRef}
-            className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[var(--surface-1)] text-[var(--text-primary)]"
+            className={`min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-none touch-pan-y bg-[var(--surface-1)] text-[var(--text-primary)] ${
+              searchOpen ? 'pt-14 scroll-pt-14' : ''
+            }`.trim()}
           >
             <div className="mx-auto flex min-h-full max-w-3xl flex-col px-5 py-6 sm:px-8 sm:py-8">
               {activeChapter ? (

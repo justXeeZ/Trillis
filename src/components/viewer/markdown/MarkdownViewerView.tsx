@@ -332,7 +332,9 @@ export function MarkdownViewerView({
         <div
           ref={previewScrollRef}
           data-testid="markdown-preview-scroll"
-          className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-4 py-5 sm:px-8 sm:py-6"
+          className={`min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-none touch-pan-y px-4 py-5 sm:px-8 sm:py-6 ${
+            searchOpen ? 'pt-14 sm:pt-14 scroll-pt-14' : ''
+          }`.trim()}
         >
           <article
             ref={handleProseRef}
@@ -367,7 +369,9 @@ export function MarkdownViewerView({
           <div
             ref={sourceScrollRef}
             data-testid="markdown-source-scroll"
-            className="min-h-0 flex-1 overflow-auto overscroll-contain bg-[var(--surface-inset)] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)]"
+            className={`min-h-0 flex-1 overflow-auto overscroll-none touch-pan-x touch-pan-y bg-[var(--surface-inset)] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)] ${
+              searchOpen ? 'pt-14 scroll-pt-14' : ''
+            }`.trim()}
           >
             {visibleSourceLines.map((line, idx) => (
               <div

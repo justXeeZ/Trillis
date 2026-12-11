@@ -1397,6 +1397,6 @@ describe('MaterialViewerModal', () => {
 
     expect(await screen.findByRole('heading', { name: 'Large Notebook' })).toBeInTheDocument();
     expect(screen.queryByText('Python 3')).not.toBeInTheDocument();
-    expect(screen.getByText('2 cells')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Preview' })).toBeInTheDocument();
   });
 });

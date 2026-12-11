@@ -225,8 +225,13 @@ describe('Viewer shared primitives', () => {
     expect(fitPageBtn.className).not.toContain('hidden sm:inline-flex');
     expect(fitPageBtn).toHaveTextContent('Fit PFit Page');
 
+    const zoomOutBtn = screen.getByRole('button', { name: 'Zoom out' });
+    expect(zoomOutBtn.className).toContain('w-6');
+    expect(zoomOutBtn.parentElement?.className).toContain('gap-0.5');
+
     const resetBtn = screen.getByTestId('zoom-readout');
     expect(resetBtn.tagName).toBe('BUTTON');
+    expect(resetBtn.className).toContain('min-w-[2.6rem]');
     expect(resetBtn).toHaveAttribute('aria-label', 'Reset zoom to 100%');
     fireEvent.click(resetBtn);
     expect(onReset).toHaveBeenCalledTimes(1);
@@ -261,7 +266,9 @@ describe('Viewer shared primitives', () => {
     fireEvent.submit(input.closest('form') as HTMLFormElement);
     expect(onChange).toHaveBeenCalledWith(10);
 
-    // Non-editable counter mode
+    // Non-editable counter mode & mobile-compact classes
+    expect(input.className).toContain('w-8');
+    expect(input.className).toContain('sm:w-11');
     rerender(
       <ViewerPageNav
         current={3}
@@ -272,12 +279,17 @@ describe('Viewer shared primitives', () => {
       />
     );
     expect(screen.getByTestId('slide-counter')).toHaveTextContent('3 / 7');
+    expect(screen.getByRole('button', { name: 'Next slide' }).className).toContain('w-6');
     fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
     expect(onChange).toHaveBeenCalledWith(4);
   });
 
-  it('ViewerSidePane stays mounted with inert + aria-hidden when closed and ModalSideDrawer respects reduced motion', () => {
+  it('ViewerSidePane delegates to overlay ModalSideDrawer across all viewports and ModalSideDrawer uses preventScroll focus', () => {
     vi.useFakeTimers();
+    const origFocus = HTMLElement.prototype.focus;
+    const focusSpy = vi.fn();
+    HTMLElement.prototype.focus = focusSpy;
+
     try {
       const matchMediaMock = vi.fn().mockImplementation((query: string) => ({
         matches: query === '(prefers-reduced-motion: reduce)',
@@ -286,6 +298,15 @@ describe('Viewer shared primitives', () => {
         removeEventListener: vi.fn(),
       }));
       vi.stubGlobal('matchMedia', matchMediaMock);
+
+      const registeredHandlers: Array<() => boolean> = [];
+      const registerEscapeHandler = (handler: () => boolean) => {
+        registeredHandlers.push(handler);
+        return () => {
+          const idx = registeredHandlers.indexOf(handler);
+          if (idx >= 0) registeredHandlers.splice(idx, 1);
+        };
+      };
 
       function SidePaneHarness() {
         const [open, setOpen] = useState(false);
@@ -300,7 +321,8 @@ describe('Viewer shared primitives', () => {
               title="Outline"
               closeLabel="Close outline"
               onClose={() => setOpen(false)}
-              desktopTestId="desktop-pane"
+              registerEscapeHandler={registerEscapeHandler}
+              desktopTestId="viewer-overlay-pane"
             >
               <button type="button">Heading 1</button>
             </ViewerSidePane>
@@ -309,20 +331,20 @@ describe('Viewer shared primitives', () => {
       }
 
       render(<SidePaneHarness />);
-      const desktopPane = screen.getByTestId('desktop-pane');
-      expect(desktopPane).toHaveAttribute('aria-hidden', 'true');
-      expect(desktopPane).toHaveAttribute('inert');
+      expect(screen.queryByTestId('viewer-overlay-pane')).not.toBeInTheDocument();
       expect(screen.queryByRole('complementary', { name: 'Outline' })).not.toBeInTheDocument();
 
       fireEvent.click(screen.getByRole('button', { name: 'Toggle Pane' }));
-      expect(desktopPane).not.toHaveAttribute('aria-hidden');
-      expect(desktopPane).not.toHaveAttribute('inert');
-      expect(screen.getByRole('complementary', { name: 'Outline' })).toBeInTheDocument();
-      expect(screen.getByRole('region', { name: 'Outline' })).toBeInTheDocument();
+      const overlayPane = screen.getByTestId('viewer-overlay-pane');
+      expect(overlayPane).toBeInTheDocument();
+      expect(screen.getByRole('region', { name: 'Outline' })).toBe(overlayPane);
+      expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
 
-      fireEvent.click(screen.getByRole('button', { name: 'Toggle Pane' }));
-      expect(desktopPane).toHaveAttribute('aria-hidden', 'true');
-      expect(desktopPane).toHaveAttribute('inert');
+      // Escape closes the overlay pane unconditionally
+      expect(registeredHandlers.length).toBeGreaterThan(0);
+      act(() => {
+        expect(registeredHandlers[registeredHandlers.length - 1]()).toBe(true);
+      });
       // Reduced motion unmounts ModalSideDrawer immediately
       expect(screen.queryByRole('region', { name: 'Outline' })).not.toBeInTheDocument();
 
@@ -350,6 +372,7 @@ describe('Viewer shared primitives', () => {
       });
       expect(screen.queryByText('Item')).not.toBeInTheDocument();
     } finally {
+      HTMLElement.prototype.focus = origFocus;
       vi.unstubAllGlobals();
       vi.useRealTimers();
     }
@@ -482,7 +505,9 @@ describe('Viewer shared primitives', () => {
     expect(toggleBtn).toBeInTheDocument();
     expect(toggleBtn).toHaveAttribute('aria-pressed', 'true');
     const searchPill = screen.getByRole('search', { name: 'Search document bar' });
+    expect(searchPill.className).toContain('w-64');
     expect(searchPill.parentElement?.className).toContain('top-full');
+    expect(searchPill.parentElement?.className).toContain('justify-end');
     expect(screen.getByTestId('search-count')).toHaveTextContent('2/3');
 
     // Escape closes the pill while preserving query
@@ -496,5 +521,37 @@ describe('Viewer shared primitives', () => {
     expect(screen.queryByRole('search')).not.toBeInTheDocument();
     fireEvent.click(toggleBtn);
     expect(screen.getByLabelText('Search document')).toHaveValue('');
+  });
+
+  it('ViewerSearchBar supports hideStepControls, countLabel, and custom button labels', () => {
+    function FilterHarness() {
+      const [open, setOpen] = useState(false);
+      const [query, setQuery] = useState('bob');
+      return (
+        <div className="relative">
+          <ViewerSearchBar
+            open={open}
+            onOpenChange={setOpen}
+            query={query}
+            onQueryChange={setQuery}
+            matchCount={1}
+            activeMatchIndex={0}
+            onStepMatch={vi.fn()}
+            hideStepControls
+            countLabel="1/5"
+            buttonLabel="Filter"
+            buttonAriaLabel="Filter rows"
+            ariaLabel="Filter spreadsheet rows"
+            countTestId="filter-count"
+          />
+        </div>
+      );
+    }
+
+    render(<FilterHarness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Filter rows' }));
+    expect(screen.getByTestId('filter-count')).toHaveTextContent('1/5');
+    expect(screen.queryByRole('button', { name: 'Previous match' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Next match' })).not.toBeInTheDocument();
   });
 });

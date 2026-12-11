@@ -632,7 +632,7 @@ describe.skipIf(!HAS_FIXTURES)('Viewer local test fixtures integration (test-fix
       );
 
       expect(screen.queryByText('Python 3')).not.toBeInTheDocument();
-      expect(screen.getByText(/4 cells/i)).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: 'Preview' })).toBeInTheDocument();
       expect(screen.getByText(/Empirical Sorting Benchmark/)).toBeInTheDocument();
       expect(container.querySelector('.katex')).not.toBeNull();
       const plotImg = screen.getByRole('img', { name: 'Notebook plot output' });

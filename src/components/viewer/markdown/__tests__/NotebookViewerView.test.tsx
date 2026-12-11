@@ -87,8 +87,9 @@ describe('NotebookViewerView', () => {
     );
 
     expect(screen.queryByText('Python 3')).not.toBeInTheDocument();
+    expect(screen.queryByText('2 cells')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Wrap/i })).not.toBeInTheDocument();
-    expect(screen.getByText('2 cells')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Preview' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('heading', { name: 'Benchmark Notebook' })).toBeInTheDocument();
     expect(screen.getByText('[In 1]')).toBeInTheDocument();
     expect(screen.getByText('[Out 1]')).toBeInTheDocument();
@@ -110,6 +111,13 @@ describe('NotebookViewerView', () => {
     expect(img).toHaveAttribute('src', expect.stringMatching(/^data:image\/png;base64,/));
     expect(document.body.innerHTML).not.toContain('<script');
     expect(document.body.innerHTML).not.toContain('image/svg+xml');
+    // Switch to Source tab -> Wrap toggle appears and syntax-highlighted JSON lines render
+    fireEvent.click(screen.getByRole('tab', { name: 'Source' }));
+    const wrapBtn = screen.getByRole('button', { name: 'Wrap' });
+    expect(wrapBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByTestId('notebook-source-scroll')).toBeInTheDocument();
+    fireEvent.click(wrapBtn);
+    expect(wrapBtn).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('reads blob via readBlobAsText when textTooLarge is true but blob.size <= 25 MB', async () => {
@@ -126,10 +134,10 @@ describe('NotebookViewerView', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('2 cells')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Benchmark Notebook' })).toBeInTheDocument();
     });
     expect(screen.queryByText('Python 3')).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Benchmark Notebook' })).toBeInTheDocument();
+    expect(screen.queryByText('2 cells')).not.toBeInTheDocument();
   });
 
   it('shows ViewerErrorCard when notebook exceeds 25 MB compressed limit', () => {

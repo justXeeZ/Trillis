@@ -64,6 +64,10 @@ export interface SearchCapability {
   onStepMatch: (delta: number) => void;
   placeholder?: string;
   ariaLabel?: string;
+  buttonLabel?: string;
+  buttonAriaLabel?: string;
+  countLabel?: string;
+  hideStepControls?: boolean;
   countTestId?: string;
   registerEscapeHandler?: RegisterEscapeHandler;
 }
