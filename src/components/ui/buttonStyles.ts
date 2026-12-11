@@ -102,7 +102,7 @@ export function dangerButtonClass({
     .join(' ');
 }
 
-export type GhostIconButtonTone = 'neutral' | 'danger' | 'purple';
+export type GhostIconButtonTone = 'neutral' | 'danger' | 'purple' | 'done';
 
 export interface GhostIconButtonClassOptions {
   tone?: GhostIconButtonTone;
@@ -123,6 +123,9 @@ export function ghostIconButtonClass({
   } else if (tone === 'danger') {
     toneClass =
       'text-[var(--text-muted)] opacity-75 group-hover:opacity-100 hover:text-[var(--status-danger-text)] hover:opacity-100 focus-visible:text-[var(--status-danger-text)] focus-visible:opacity-100';
+  } else if (tone === 'done') {
+    toneClass =
+      'text-[var(--text-muted)] opacity-75 group-hover:opacity-100 hover:text-[var(--accent-done)] hover:opacity-100 focus-visible:text-[var(--accent-done)] focus-visible:opacity-100';
   } else {
     toneClass =
       'text-[var(--text-muted)] opacity-75 group-hover:opacity-100 hover:text-[var(--text-primary)] hover:opacity-100 focus-visible:text-[var(--text-primary)] focus-visible:opacity-100';

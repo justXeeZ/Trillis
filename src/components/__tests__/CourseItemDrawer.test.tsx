@@ -328,7 +328,8 @@ describe('CourseItemDrawer', () => {
     const notesTab = screen.getByRole('tab', { name: 'Notes' });
     expect(notesTab).toBeInTheDocument();
     fireEvent.click(notesTab);
-    expect(screen.getByText('Key Study Notes')).toBeInTheDocument();
+    expect(screen.getByText('Lesson Notes')).toBeInTheDocument();
+    expect(screen.queryByText('Key Study Notes')).not.toBeInTheDocument();
     expect(screen.queryByText(`About ${guideCourse.chapters[0].title}`)).not.toBeInTheDocument();
 
     const chapterBreadcrumbBtn = screen.getByRole('button', {
@@ -686,5 +687,228 @@ describe('CourseItemDrawer', () => {
 
     const shortcutsHint = screen.getByText(/Shortcuts:/i).closest('p');
     expect(shortcutsHint).toHaveClass('hidden', 'md:block');
+  });
+
+  // --- Editable LaTeX Notes ---
+
+  it('shows dashed Add Notes tab on empty-note items, enters edit mode on click, and reverts cleanly without modal when untouched', () => {
+    const emptyCourse: CourseTree = {
+      slug: 'notes101-empty',
+      code: 'NOTES101',
+      title: 'Empty Notes Test',
+      department: 'Computer Science',
+      description: 'Course without notes.',
+      chapters: [
+        {
+          id: 'notes101-ch1-intro',
+          order: 1,
+          title: '1. Intro',
+          description: 'Chapter desc',
+          lessons: [
+            {
+              id: 'notes101-ch1-l1-topic',
+              title: 'First Topic',
+              summary: 'Topic summary',
+              resources: [],
+            },
+          ],
+        },
+      ],
+    };
+
+    const onSaveNotes = vi.fn();
+    render(
+      <CourseItemDrawer
+        course={emptyCourse}
+        item={findCourseItem(emptyCourse, 'notes101-ch1-l1-topic')!}
+        status="todo"
+        statuses={{}}
+        onChangeStatus={vi.fn()}
+        onSelectItem={vi.fn()}
+        onSaveNotes={onSaveNotes}
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByRole('tab', { name: 'Notes' })).not.toBeInTheDocument();
+    const addNotesTab = screen.getByRole('tab', { name: 'Add Notes' });
+    expect(addNotesTab).toHaveClass('border-dashed');
+
+    fireEvent.click(addNotesTab);
+
+    const textarea = screen.getByLabelText('Lesson Notes') as HTMLTextAreaElement;
+    expect(textarea).toHaveFocus();
+    expect(textarea.value).toBe('');
+    expect(screen.getByRole('button', { name: 'Save notes' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Discard note edits' })).toBeInTheDocument();
+
+    // Reverting untouched empty note returns to Materials without opening ConfirmDialog
+    fireEvent.click(screen.getByRole('button', { name: 'Discard note edits' }));
+    expect(screen.queryByRole('dialog', { name: 'Unsaved changes' })).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Add Notes' })).toBeInTheDocument();
+    expect(onSaveNotes).not.toHaveBeenCalled();
+  });
+
+  it('renders inline/display LaTeX in Notes, validates invalid LaTeX on Done below the container, and saves valid edits', () => {
+    const mathCourse: CourseTree = {
+      slug: 'notes102-math',
+      code: 'NOTES102',
+      title: 'Math Notes Test',
+      department: 'Mathematics',
+      description: 'Course with LaTeX notes.',
+      chapters: [
+        {
+          id: 'notes102-ch1-calculus',
+          order: 1,
+          title: '1. Calculus',
+          description: 'Derivatives',
+          lessons: [
+            {
+              id: 'notes102-ch1-l1-limits',
+              title: 'Limits',
+              summary: 'Epsilon-delta',
+              notes: 'Inline $x^2$ and display $$\\sum_{i=1}^n i$$',
+              resources: [],
+            },
+          ],
+        },
+      ],
+    };
+
+    const onSaveNotes = vi.fn();
+    const { container } = render(
+      <CourseItemDrawer
+        course={mathCourse}
+        item={findCourseItem(mathCourse, 'notes102-ch1-l1-limits')!}
+        status="todo"
+        statuses={{}}
+        onChangeStatus={vi.fn()}
+        onSelectItem={vi.fn()}
+        onSaveNotes={onSaveNotes}
+        onClose={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Notes' }));
+    expect(screen.getByText('Lesson Notes')).toBeInTheDocument();
+    expect(container.querySelectorAll('.katex').length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText(/Preview/i)).not.toBeInTheDocument();
+
+    // Click top-right Edit button
+    const editBtn = screen.getByRole('button', { name: 'Edit lesson notes' });
+    fireEvent.click(editBtn);
+
+    const textarea = screen.getByLabelText('Lesson Notes') as HTMLTextAreaElement;
+    expect(textarea).toHaveFocus();
+    expect(textarea.value).toBe('Inline $x^2$ and display $$\\sum_{i=1}^n i$$');
+    expect(screen.queryByRole('button', { name: 'Edit lesson notes' })).not.toBeInTheDocument();
+
+    // Enter invalid LaTeX and click Done -> blocks save and shows red error alert below container
+    fireEvent.change(textarea, { target: { value: 'Broken $\\frac{1}{2$' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save notes' }));
+    expect(onSaveNotes).not.toHaveBeenCalled();
+
+    const alertEl = screen.getByRole('alert');
+    expect(alertEl).toHaveTextContent(/./);
+    expect(textarea).toHaveAttribute('aria-invalid', 'true');
+    const notesCardContainer = textarea.closest('div')!;
+    expect(notesCardContainer.compareDocumentPosition(alertEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    // Fix LaTeX -> live error clears, then Done saves
+    fireEvent.change(textarea, { target: { value: 'Valid $\\frac{1}{2}$' } });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save notes' }));
+    expect(onSaveNotes).toHaveBeenCalledWith('notes102-ch1-l1-limits', 'Valid $\\frac{1}{2}$');
+  });
+
+  it('guards dirty note edits with ConfirmDialog on Revert, Close, Escape, tab switch, and item navigation', () => {
+    const onSelectItem = vi.fn();
+    const onClose = vi.fn();
+    const onSaveNotes = vi.fn();
+    const lessonId = demoCourse.chapters[0].lessons[0].id;
+
+    render(
+      <CourseItemDrawer
+        course={demoCourse}
+        item={findCourseItem(demoCourse, lessonId)!}
+        status="todo"
+        statuses={{}}
+        onChangeStatus={vi.fn()}
+        onSelectItem={onSelectItem}
+        onSaveNotes={onSaveNotes}
+        onClose={onClose}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Notes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit lesson notes' }));
+
+    const textarea = screen.getByLabelText('Lesson Notes') as HTMLTextAreaElement;
+    fireEvent.change(textarea, { target: { value: 'Modified dirty draft' } });
+
+    // 1. Revert -> opens UnsavedChangesDialog -> Keep Editing keeps edit mode and draft intact
+    fireEvent.click(screen.getByRole('button', { name: 'Discard note edits' }));
+    const confirmRevert = screen.getByRole('dialog', { name: 'Unsaved changes' });
+    fireEvent.click(within(confirmRevert).getByRole('button', { name: 'Keep Editing' }));
+    expect(screen.queryByRole('dialog', { name: 'Unsaved changes' })).not.toBeInTheDocument();
+    expect((screen.getByLabelText('Lesson Notes') as HTMLTextAreaElement).value).toBe(
+      'Modified dirty draft'
+    );
+
+    // 2. Switching to Materials tab while dirty -> UnsavedChangesDialog -> Keep Editing stays on Notes
+    fireEvent.click(screen.getByRole('tab', { name: 'Materials' }));
+    const confirmTab = screen.getByRole('dialog', { name: 'Unsaved changes' });
+    fireEvent.click(within(confirmTab).getByRole('button', { name: 'Keep Editing' }));
+    expect(screen.getByLabelText('Lesson Notes')).toBeInTheDocument();
+
+    // 3. Navigating to Next item while dirty -> UnsavedChangesDialog -> Keep Editing stays on item
+    fireEvent.click(
+      within(screen.getByTestId('drawer-nav-footer')).getByRole('button', {
+        name: /Left Branch Placement Example/i,
+      })
+    );
+    const confirmNav = screen.getByRole('dialog', { name: 'Unsaved changes' });
+    fireEvent.click(within(confirmNav).getByRole('button', { name: 'Keep Editing' }));
+    expect(onSelectItem).not.toHaveBeenCalled();
+
+    // 4. Close (X) while dirty -> UnsavedChangesDialog -> Discard Edits triggers onClose
+    fireEvent.click(screen.getByRole('button', { name: 'Close lesson drawer' }));
+    const confirmClose = screen.getByRole('dialog', { name: 'Unsaved changes' });
+    fireEvent.click(within(confirmClose).getByRole('button', { name: 'Discard Edits' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onSaveNotes).not.toHaveBeenCalled();
+  });
+
+  it('scopes the notes textarea focus color to the item accent and offers Save & Leave in the unsaved-changes dialog', () => {
+    const onSaveNotes = vi.fn();
+    const onClose = vi.fn();
+    const lessonId = demoCourse.chapters[0].lessons[0].id;
+
+    render(
+      <CourseItemDrawer
+        course={demoCourse}
+        item={findCourseItem(demoCourse, lessonId)!}
+        status="todo"
+        statuses={{}}
+        onChangeStatus={vi.fn()}
+        onSelectItem={vi.fn()}
+        onSaveNotes={onSaveNotes}
+        onClose={onClose}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Notes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit lesson notes' }));
+    const textarea = screen.getByLabelText('Lesson Notes') as HTMLTextAreaElement;
+    expect(textarea.closest('.editor-entry-peach')).not.toBeNull();
+
+    fireEvent.change(textarea, { target: { value: 'Saved via dialog' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Close lesson drawer' }));
+    const dialog = screen.getByRole('dialog', { name: 'Unsaved changes' });
+    fireEvent.click(within(dialog).getByRole('button', { name: /Save and leave/i }));
+
+    expect(onSaveNotes).toHaveBeenCalledWith(lessonId, 'Saved via dialog');
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

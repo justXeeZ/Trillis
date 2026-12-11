@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { downloadBlob } from '@/lib/browserDownload';
-import { findCourseItem } from '@/lib/courseItems';
+import { findCourseItem, updateCourseItemNotes } from '@/lib/courseItems';
 import { layoutCourseTree } from '@/lib/layoutTree';
 import { DARK_ROADMAP_SVG_COLORS, ROADMAP_COLORS } from '@/lib/theme';
 import { useCourses } from '@/store/useCourseStore';
@@ -39,7 +39,7 @@ export function CoursePage() {
   const { slug = '' } = useParams();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { getCourseBySlug, deleteCourse } = useCourses();
+  const { getCourseBySlug, updateCourse, deleteCourse } = useCourses();
   const course = getCourseBySlug(slug);
 
   const {
@@ -315,6 +315,10 @@ export function CoursePage() {
               resource,
             })
           }
+          onSaveNotes={(itemId, nextNotes) => {
+            const updated = updateCourseItemNotes(course, itemId, nextNotes);
+            updateCourse(course.slug, updated);
+          }}
           onClose={closeDrawer}
         />
       )}

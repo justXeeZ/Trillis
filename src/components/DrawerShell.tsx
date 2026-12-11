@@ -49,10 +49,10 @@ export function DrawerShell({
         aria-label={title}
         className="fixed top-0 right-0 z-[45] flex h-dvh w-full flex-col overflow-y-auto overscroll-contain border-l border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 text-[var(--text-primary)] shadow-2xl focus:outline-0 sm:max-w-[600px] sm:p-6"
       >
-        <div className="flex flex-nowrap items-center justify-between gap-1.5 border-b border-[var(--border-subtle)] pb-4 min-[410px]:gap-2">
+        <div className="flex flex-nowrap items-center justify-between gap-1 border-b border-[var(--border-subtle)] pb-4 min-[410px]:gap-2">
           <div className="flex min-w-0 shrink-0 items-center gap-1 min-[410px]:gap-1.5">{headerLeft}</div>
 
-          <div className="flex shrink-0 items-center gap-1.5 min-[410px]:gap-2">
+          <div className="flex shrink-0 items-center gap-1 min-[410px]:gap-2">
             {headerRight}
             <button
               type="button"

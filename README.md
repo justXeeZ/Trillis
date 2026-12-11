@@ -118,6 +118,7 @@ Project documentation lives in [`docs/`](./docs/):
 
 | Document | Purpose |
 | :--- | :--- |
+| [`AGENTS.md`](./AGENTS.md) | Repository guardrails, commands, and documentation routing |
 | [`docs/SPEC.md`](./docs/SPEC.md) | Architecture, behavior, and feature specification |
 | [`docs/DESIGN.md`](./docs/DESIGN.md) | Visual tokens, Light/Dark themes, and layout conventions |
 | [`docs/COMPONENTS.md`](./docs/COMPONENTS.md) | UI component inventory and responsibilities |

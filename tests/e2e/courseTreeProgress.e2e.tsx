@@ -342,11 +342,12 @@ describe('Area A2: Course Tree, Checklist, Progress & Corrupt Recovery', () => {
     const chEmptyDialog = await screen.findByRole('dialog', { name: '1. Intro Chapter' });
     expect(within(chEmptyDialog).getByRole('tab', { name: 'Overview' })).toBeInTheDocument();
     expect(within(chEmptyDialog).queryByRole('tab', { name: 'Notes' })).not.toBeInTheDocument();
+    expect(within(chEmptyDialog).getByRole('tab', { name: 'Add Notes' })).toBeInTheDocument();
     expect(
       within(chEmptyDialog).queryByRole('tab', { name: 'Study Notes' })
     ).not.toBeInTheDocument();
 
-    // Navigate to lesson without notes: "Materials" present, "Notes" hidden
+    // Navigate to lesson without notes: "Materials" present, "Notes" replaced by dashed "Add Notes"
     fireEvent.keyDown(window, { key: 'ArrowRight' });
     const lessonEmptyDialog = await screen.findByRole('dialog', {
       name: 'Topic Without Notes',
@@ -360,6 +361,18 @@ describe('Area A2: Course Tree, Checklist, Progress & Corrupt Recovery', () => {
     expect(
       within(lessonEmptyDialog).queryByRole('tab', { name: 'Study Notes' })
     ).not.toBeInTheDocument();
+
+    // Add a LaTeX note via Add Notes, save, and verify localStorage persistence after reload
+    fireEvent.click(within(lessonEmptyDialog).getByRole('tab', { name: 'Add Notes' }));
+    const notesInput = within(lessonEmptyDialog).getByLabelText('Lesson Notes');
+    fireEvent.change(notesInput, { target: { value: 'Formula $a^2 + b^2 = c^2$' } });
+    fireEvent.click(within(lessonEmptyDialog).getByRole('button', { name: 'Save notes' }));
+
+    await waitFor(() => {
+      expect(lessonEmptyDialog.querySelector('.katex')).not.toBeNull();
+    });
+    const storedRaw = localStorage.getItem(STORAGE_KEYS.catalog) ?? '';
+    expect(storedRaw).toContain('Formula $a^2 + b^2 = c^2$');
   });
 
   it('T1.4 supports Shift+Click quick-cycle and right-click / M / Shift+F10 QuickStatusPill on CourseTreeCanvas', async () => {

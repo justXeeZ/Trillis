@@ -29,7 +29,7 @@ import { detectCodeLanguage, tokenizeCodeLines, type CodeLanguage } from '@/lib/
 import { classifyStoredFile, describeFallbackFormat } from '@/lib/viewerFileClassifier';
 import { sniffFileMagic } from '@/lib/viewerMagicBytes';
 
-const FIXTURES_DIR = path.resolve(process.cwd(), 'test-fixtures/viewer');
+const FIXTURES_DIR = path.resolve(process.cwd(), 'test-fixtures');
 const HAS_FIXTURES = existsSync(FIXTURES_DIR);
 
 const noopRegisterEscape: RegisterEscapeHandler = () => () => false;
@@ -70,7 +70,7 @@ function makeStoredSource(
   };
 }
 
-describe.skipIf(!HAS_FIXTURES)('Viewer local test fixtures integration (test-fixtures/viewer)', () => {
+describe.skipIf(!HAS_FIXTURES)('Viewer local test fixtures integration (test-fixtures)', () => {
   let blobUrlCounter = 0;
   let createdUrls: string[] = [];
   let revokedUrls: string[] = [];
@@ -123,7 +123,7 @@ describe.skipIf(!HAS_FIXTURES)('Viewer local test fixtures integration (test-fix
     ];
 
     it('classifies and validates all 6 video files and all 9 audio files', () => {
-      const videoDirFiles = readdirSync(path.join(FIXTURES_DIR, 'video')).sort();
+      const videoDirFiles = readdirSync(path.join(FIXTURES_DIR, '01-video')).sort();
       expect(videoDirFiles).toEqual([...expectedVideoFiles].sort());
 
       for (const fileName of expectedVideoFiles) {
@@ -144,7 +144,7 @@ describe.skipIf(!HAS_FIXTURES)('Viewer local test fixtures integration (test-fix
         }
       }
 
-      const audioDirFiles = readdirSync(path.join(FIXTURES_DIR, 'audio')).sort();
+      const audioDirFiles = readdirSync(path.join(FIXTURES_DIR, '02-audio')).sort();
       expect(audioDirFiles).toEqual([...expectedAudioFiles].sort());
 
       for (const fileName of expectedAudioFiles) {
@@ -168,7 +168,7 @@ describe.skipIf(!HAS_FIXTURES)('Viewer local test fixtures integration (test-fix
 
     it('triggers audio-only handoff for cs101-audio-only.mp4 in VideoViewerView and renders AudioViewerView', () => {
       const onAudioOnlyDetected = vi.fn();
-      const source = makeStoredSource('video/cs101-audio-only.mp4');
+      const source = makeStoredSource('01-video/cs101-audio-only.mp4');
 
       const { container, unmount } = render(
         createElement(VideoViewerView, {
@@ -214,7 +214,7 @@ describe.skipIf(!HAS_FIXTURES)('Viewer local test fixtures integration (test-fix
       standalone.unmount();
 
       // AudioViewerView mounts cleanly with real audio fixture
-      const audioSource = makeStoredSource('audio/cs101-sorting-melody.mp3');
+      const audioSource = makeStoredSource('02-audio/cs101-sorting-melody.mp3');
       const audioRender = render(
         createElement(AudioViewerView, {
           source: audioSource,
@@ -241,7 +241,7 @@ describe.skipIf(!HAS_FIXTURES)('Viewer local test fixtures integration (test-fix
     ];
 
     it('classifies all 8 images and restricts isAllowedRasterImage to the 7 raster images', () => {
-      const actualFiles = readdirSync(path.join(FIXTURES_DIR, 'image')).sort();
+      const actualFiles = readdirSync(path.join(FIXTURES_DIR, '03-image')).sort();
       expect(actualFiles).toEqual([...rasterFiles, 'cs101-dag-xss-probe.svg'].sort());
 
       for (const fileName of rasterFiles) {
@@ -251,20 +251,20 @@ describe.skipIf(!HAS_FIXTURES)('Viewer local test fixtures integration (test-fix
         expect(isAllowedRasterImage(fileName, classified.effectiveMime)).toBe(true);
       }
 
-      const svgClassified = classifyStoredFile('cs101-dag-xss-probe.svg', 'image/svg+xml');
+      const svgClassified = classifyStoredFile('cs101-dag-xss-probe.svg', '03-image/svg+xml');
       expect(svgClassified.category).toBe('image');
       expect(svgClassified.isSvg).toBe(true);
-      expect(isAllowedRasterImage('cs101-dag-xss-probe.svg', 'image/svg+xml')).toBe(false);
+      expect(isAllowedRasterImage('cs101-dag-xss-probe.svg', '03-image/svg+xml')).toBe(false);
     });
 
     it('renders cs101-dag-xss-probe.svg strictly as <img> in Preview and syntax-highlighted text in Source', async () => {
-      const svgText = readFixtureText('image/cs101-dag-xss-probe.svg');
+      const svgText = readFixtureText('03-image/cs101-dag-xss-probe.svg');
       expect(svgText).toContain('<script');
       expect(svgText).toContain('onload=');
 
       const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
-      const source = makeStoredSource('image/cs101-dag-xss-probe.svg', {
-        mimeType: 'image/svg+xml',
+      const source = makeStoredSource('03-image/cs101-dag-xss-probe.svg', {
+        mimeType: '03-image/svg+xml',
       });
 
       const { container } = render(
@@ -299,7 +299,7 @@ describe.skipIf(!HAS_FIXTURES)('Viewer local test fixtures integration (test-fix
 
   describe('4. PDF fixture', () => {
     it('passes %PDF- magic check, classifies as pdf, and parses 5 pages and 5 outline bookmarks', async () => {
-      const pdfSource = makeStoredSource('pdf/cs101-algorithms-guide.pdf', {
+      const pdfSource = makeStoredSource('04-pdf/cs101-algorithms-guide.pdf', {
         mimeType: 'application/pdf',
       });
 
@@ -313,7 +313,7 @@ describe.skipIf(!HAS_FIXTURES)('Viewer local test fixtures integration (test-fix
       expect(validation.ok).toBe(true);
 
       const pdfjsLegacy = await import('pdfjs-dist/legacy/build/pdf.mjs');
-      const data = readFixtureBytes('pdf/cs101-algorithms-guide.pdf');
+      const data = readFixtureBytes('04-pdf/cs101-algorithms-guide.pdf');
       const standardFontDataUrl = pathToFileURL(
         path.resolve(process.cwd(), 'node_modules/pdfjs-dist/standard_fonts') + path.sep
       ).href;
@@ -346,7 +346,7 @@ describe.skipIf(!HAS_FIXTURES)('Viewer local test fixtures integration (test-fix
 
   describe('5. Rich Document fixtures (.docx & .epub)', () => {
     it('validates cs101-syllabus.docx ZIP magic/archive and strips injected XSS via sanitizeDocxContainer', async () => {
-      const docxSource = makeStoredSource('document/cs101-syllabus.docx');
+      const docxSource = makeStoredSource('05-rich-document/cs101-syllabus.docx');
       expect(docxSource.category).toBe('docx');
       expect(await sniffFileMagic(docxSource.blob)).toBe('zip');
 
@@ -394,7 +394,7 @@ describe.skipIf(!HAS_FIXTURES)('Viewer local test fixtures integration (test-fix
     });
 
     it('parses cs101-mini-textbook.epub (EPUB 3+2 hybrid, 3 chapters, images) and revokes every Blob URL', async () => {
-      const epubSource = makeStoredSource('document/cs101-mini-textbook.epub');
+      const epubSource = makeStoredSource('05-rich-document/cs101-mini-textbook.epub');
       expect(epubSource.category).toBe('epub');
       expect(await sniffFileMagic(epubSource.blob)).toBe('zip');
 
@@ -443,7 +443,7 @@ describe.skipIf(!HAS_FIXTURES)('Viewer local test fixtures integration (test-fix
 
   describe('6. Slide Deck fixture (.pptx)', () => {
     it('parses cs101-lecture04-trees.pptx (5 slides, notes, media Blob URLs) and revokes Blob URLs cleanly', async () => {
-      const pptxSource = makeStoredSource('slides/cs101-lecture04-trees.pptx');
+      const pptxSource = makeStoredSource('06-slide-deck/cs101-lecture04-trees.pptx');
       expect(pptxSource.category).toBe('pptx');
       expect(await sniffFileMagic(pptxSource.blob)).toBe('zip');
 
@@ -498,8 +498,8 @@ describe.skipIf(!HAS_FIXTURES)('Viewer local test fixtures integration (test-fix
   describe('7. Spreadsheet fixtures (.xlsx, .ods, .csv, .tsv)', () => {
     it('parses cs101-gradebook-schedule.xlsx and .ods with Grades & Schedule sheets, dates, and percentages', async () => {
       for (const relPath of [
-        'spreadsheet/cs101-gradebook-schedule.xlsx',
-        'spreadsheet/cs101-gradebook-schedule.ods',
+        '07-spreadsheet-table/cs101-gradebook-schedule.xlsx',
+        '07-spreadsheet-table/cs101-gradebook-schedule.ods',
       ]) {
         const source = makeStoredSource(relPath);
         expect(source.category).toBe('spreadsheet');
@@ -524,7 +524,7 @@ describe.skipIf(!HAS_FIXTURES)('Viewer local test fixtures integration (test-fix
         expect(flatSchedule).toMatch(/2026-\d{2}-\d{2}/);
       }
 
-      const xlsxSource = makeStoredSource('spreadsheet/cs101-gradebook-schedule.xlsx');
+      const xlsxSource = makeStoredSource('07-spreadsheet-table/cs101-gradebook-schedule.xlsx');
       render(
         createElement(SpreadsheetViewerView, {
           source: xlsxSource,
@@ -541,8 +541,8 @@ describe.skipIf(!HAS_FIXTURES)('Viewer local test fixtures integration (test-fix
     });
 
     it('parses cs101-student-submissions.csv and .tsv preserving quoted commas, newlines, and Unicode', () => {
-      const csvText = readFixtureText('spreadsheet/cs101-student-submissions.csv');
-      const tsvText = readFixtureText('spreadsheet/cs101-student-submissions.tsv');
+      const csvText = readFixtureText('07-spreadsheet-table/cs101-student-submissions.csv');
+      const tsvText = readFixtureText('07-spreadsheet-table/cs101-student-submissions.tsv');
 
       const csvSheet = parseDelimitedText(csvText, ',', 'CSV');
       const tsvSheet = parseDelimitedText(tsvText, '\t', 'TSV');
@@ -566,7 +566,7 @@ describe.skipIf(!HAS_FIXTURES)('Viewer local test fixtures integration (test-fix
 
   describe('8. Markdown & Jupyter Notebook fixtures', () => {
     it('renders cs101-study-guide.md with GFM tables, task lists, KaTeX, code blocks, and neutralized <script> probe', () => {
-      const mdText = readFixtureText('markdown-notebook/cs101-study-guide.md');
+      const mdText = readFixtureText('08-markdown-notebook/cs101-study-guide.md');
       expect(mdText).toContain('window.__cs101_md_xss_probe');
 
       const html = renderMarkdownToHtml(mdText);
@@ -577,7 +577,7 @@ describe.skipIf(!HAS_FIXTURES)('Viewer local test fixtures integration (test-fix
       expect(html).not.toMatch(/<script/i);
       expect(html).not.toContain('SHOULD_NOT_EXECUTE');
 
-      const source = makeStoredSource('markdown-notebook/cs101-study-guide.md', {
+      const source = makeStoredSource('08-markdown-notebook/cs101-study-guide.md', {
         textContent: mdText,
       });
       render(
@@ -594,7 +594,7 @@ describe.skipIf(!HAS_FIXTURES)('Viewer local test fixtures integration (test-fix
     });
 
     it('parses and renders cs101-sorting-benchmark.ipynb with Markdown/LaTeX, Python, PNG plot, and ANSI RecursionError', () => {
-      const ipynbText = readFixtureText('markdown-notebook/cs101-sorting-benchmark.ipynb');
+      const ipynbText = readFixtureText('08-markdown-notebook/cs101-sorting-benchmark.ipynb');
       const parsed = parseNotebookJson(ipynbText);
       expect(parsed.ok).toBe(true);
 
@@ -619,7 +619,7 @@ describe.skipIf(!HAS_FIXTURES)('Viewer local test fixtures integration (test-fix
         }
       }
 
-      const source = makeStoredSource('markdown-notebook/cs101-sorting-benchmark.ipynb', {
+      const source = makeStoredSource('08-markdown-notebook/cs101-sorting-benchmark.ipynb', {
         textContent: ipynbText,
       });
       const { container } = render(
@@ -642,7 +642,7 @@ describe.skipIf(!HAS_FIXTURES)('Viewer local test fixtures integration (test-fix
   });
 
   describe('9. Sandboxed Web Markup fixtures (.html & .htm)', () => {
-    it.each(['web-markup/cs101-handout.html', 'web-markup/cs101-handout.htm'])(
+    it.each(['09-sandboxed-web-markup/cs101-handout.html', '09-sandboxed-web-markup/cs101-handout.htm'])(
       'renders %s inside empty sandbox="" iframe with strict CSP meta and highlights Source tab',
       (relPath) => {
         const rawHtml = readFixtureText(relPath);
@@ -709,7 +709,7 @@ describe.skipIf(!HAS_FIXTURES)('Viewer local test fixtures integration (test-fix
     ];
 
     it('classifies and losslessly tokenizes all 20 code-text files and renders XML non-executing', () => {
-      const actualFiles = readdirSync(path.join(FIXTURES_DIR, 'code-text')).sort();
+      const actualFiles = readdirSync(path.join(FIXTURES_DIR, '10-code-plain-text')).sort();
       expect(actualFiles.length).toBe(20);
       expect(actualFiles).toEqual(expectedCodeLanguages.map(([name]) => name).sort());
 
@@ -731,8 +731,8 @@ describe.skipIf(!HAS_FIXTURES)('Viewer local test fixtures integration (test-fix
         expect(reconstructed).toEqual(lines);
       }
 
-      const xmlText = readFixtureText('code-text/cs101-syllabus-feed.xml');
-      const xmlSource = makeStoredSource('code-text/cs101-syllabus-feed.xml', {
+      const xmlText = readFixtureText('10-code-plain-text/cs101-syllabus-feed.xml');
+      const xmlSource = makeStoredSource('10-code-plain-text/cs101-syllabus-feed.xml', {
         textContent: xmlText,
       });
       const { container } = render(
@@ -762,7 +762,7 @@ describe.skipIf(!HAS_FIXTURES)('Viewer local test fixtures integration (test-fix
     ];
 
     it('classifies all 7 fallback samples as unsupported and renders UnsupportedViewerView cleanly', () => {
-      const actualFiles = readdirSync(path.join(FIXTURES_DIR, 'fallback-samples')).sort();
+      const actualFiles = readdirSync(path.join(FIXTURES_DIR, '11-graceful-fallback')).sort();
       expect(actualFiles).toEqual([...fallbackFiles].sort());
 
       for (const fileName of fallbackFiles) {

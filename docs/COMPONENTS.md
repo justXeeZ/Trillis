@@ -22,7 +22,7 @@ Check this registry during the **Reuse-First Gate** ([`CHANGE_PROTOCOL.md`](./CH
 | `TrillisLogo` | `src/components/ui/TrillisLogo.tsx` | Inline light Trillis SVG logo (`assets/Trillis.svg`) with `useId()`-scoped gradient IDs and optional `decorative` prop; used in `Navbar`. |
 | `CodeBlock` | `src/components/ui/CodeBlock.tsx` | Syntax-highlighted `<pre><code>` viewer backed by `syntaxHighlight.ts` and `--syntax-*` tokens (`--surface-inset`, `--border-subtle`, optional `wrap`), used in `DataFormatsSections`. |
 | `FormField` | `src/components/ui/FormField.tsx` | Standard form field wrapper (`<label>`, optional `headerRight`, hint, and `role="alert"` inline error). |
-| `buttonStyles` | `src/components/ui/buttonStyles.ts` | Exports `TOUCH_TARGET_44_CLASS` (`44×44px` `< sm` `::after` hit area), `TOUCH_TARGET_COMPACT_CLASS` (`-inset-x-0.5` × `44px` `< sm` compact hit strip), `buttonClass`, `dangerButtonClass`, `ghostIconButtonClass` (`neutral` / `danger` / `purple` icon-only actions without hover background fills), and variant/size/tone types (`ButtonTone` for `dashed`). |
+| `buttonStyles` | `src/components/ui/buttonStyles.ts` | Exports `TOUCH_TARGET_44_CLASS` (`44×44px` `< sm` `::after` hit area), `TOUCH_TARGET_COMPACT_CLASS` (`-inset-x-0.5` × `44px` `< sm` compact hit strip), `buttonClass`, `dangerButtonClass`, `ghostIconButtonClass` (`neutral` / `danger` / `purple` / `done` icon-only actions without hover background fills), and variant/size/tone types (`ButtonTone` for `dashed`). |
 | `formFieldStyles` | `src/components/ui/formFieldStyles.ts` | Exports `fieldInputClass` (`xs` / `sm`, `hasError` state, `--surface-inset` / `--border-strong` / `--border-focus`). |
 
 ### App Shell, Navigation & Catalog
@@ -49,7 +49,8 @@ Check this registry during the **Reuse-First Gate** ([`CHANGE_PROTOCOL.md`](./CH
 | `ChecklistSpineCard` | `src/components/ChecklistSpineCard.tsx` | Shared collapsible spine entry card (`amber` / `teal`) used by `ChecklistView` for chapters and spine supplements. |
 | `ItemStatusBadge` | `src/components/ItemStatusBadge.tsx` | Exports `ItemStatusIcon` (`done` / `learning` / `skipped` / `todo`) and `ItemStatusBadge` (`Learning` / `Skipped` pills) shared across `ChecklistView`, `ChecklistSpineCard`, `DrawerChildList`, and `ProgressStrip`. |
 | `DrawerShell` | `src/components/DrawerShell.tsx` | `sm:max-w-[600px]` right slide-over dialog shell (`z-40` backdrop, `z-[45]` panel, `--backdrop-drawer`, `h-dvh`, header/body/footer slots, and `useDialogFocus`). |
-| `CourseItemDrawer` | `src/components/CourseItemDrawer.tsx` | Unified drawer for parent/leaf chapters, sub-lessons, spine parent supplements, and child/leaf supplements (`Materials` / `Overview` / `Notes` tabs, `.link-dotted` breadcrumbs, `cursor-pointer` + URL-only dotted hover underline on external custom links). |
+| `CourseItemDrawer` | `src/components/CourseItemDrawer.tsx` | Unified drawer for parent/leaf chapters, sub-lessons, spine parent supplements, and child/leaf supplements (`Materials` / `Overview` / `Notes` or dashed `Add Notes` tabs, inline note editing with unsaved-edits guard, `.link-dotted` breadcrumbs, `cursor-pointer` + URL-only dotted hover underline on external custom links). |
+| `DrawerNotesCard` | `src/components/DrawerNotesCard.tsx` | Notes panel card inside `CourseItemDrawer` rendering KaTeX math (`RichMathText`) with top-right `ghostIconButtonClass` Edit / Revert / Done actions, auto-focused textarea, and below-card LaTeX validation errors. |
 | `DrawerChildList` | `src/components/DrawerChildList.tsx` | Sub-lesson and child-supplement list inside `CourseItemDrawer` with inline `done` checkmark toggles and `ItemStatusIcon`. |
 | `DrawerNavFooter` | `src/components/DrawerNavFooter.tsx` | Sticky Prev/Next drawer footer and desktop/tablet (`hidden md:block`) keyboard shortcut legend (`L`/`D`/`S`/`←`/`→`/`Esc`). |
 | `RecommendedPrerequisites` | `src/components/RecommendedPrerequisites.tsx` | Prerequisite navigation chips styled with the target item's accent tint (`--tag-*-bg/45` + `--tag-*-border`), canonical `ChX` / `ChX / LY` position tags (`courseIds.ts`), and status icon. |
@@ -150,7 +151,7 @@ Check this registry during the **Reuse-First Gate** ([`CHANGE_PROTOCOL.md`](./CH
   - `scrollLock.ts`: Shared reference-counted `acquireBodyScrollLock` / `getActiveBodyScrollLockCount` utility used by `ModalShell` and `DrawerShell`.
   - `coursePrefix.ts`: Zero-dependency leaf `deriveCoursePrefix` (breaks `types/course.ts` ↔ `courseIds.ts` circular dependency).
   - `courseIds.ts`: Slug/ID derivation, position tags, generic `rekeyCourseContentIdsWithMap`, `validateRawCourseReferences`, and `pruneDanglingPrerequisites`.
-  - `courseItems.ts`: `getOrderedSpineEntries`, `getOrderedCourseItems`, `findCourseItem`, `isLeafChapter`, `isSupplementTrackable`.
+  - `courseItems.ts`: `getOrderedSpineEntries`, `getOrderedCourseItems`, `findCourseItem`, `isLeafChapter`, `isSupplementTrackable`, `updateCourseItemNotes`.
   - `courseValidation.ts`: `validateCourseDraft`, `createBlankCourse`, `buildCollapsedChaptersMap`, `buildEditorBreadcrumbs`, `validateYearInput`, `isChapterPopulated`, `isLessonPopulated`.
   - `weekRange.ts`: `parseWeekRangeBounds` and `formatWeekRangeBounds` for `ChapterEditorCard`.
   - `layoutTree.ts`: SVG geometry, label wrapping, and `resolveLessonChildSide`.

@@ -277,3 +277,108 @@ export function getAllItemRefs(course: CourseTree): CourseItemRef[] {
 
   return refs;
 }
+
+function updateSupplementNotes(
+  supplements: Supplement[] | undefined,
+  itemId: string,
+  normalizedNotes: string | undefined
+): { next: Supplement[] | undefined; changed: boolean } {
+  if (!supplements || supplements.length === 0) {
+    return { next: supplements, changed: false };
+  }
+  let changed = false;
+  const next = supplements.map((sup) => {
+    if (sup.id === itemId) {
+      if (sup.notes === normalizedNotes) return sup;
+      changed = true;
+      return { ...sup, notes: normalizedNotes };
+    }
+    return sup;
+  });
+  return { next: changed ? next : supplements, changed };
+}
+
+export function updateCourseItemNotes(
+  course: CourseTree,
+  itemId: string,
+  notes: string | undefined
+): CourseTree {
+  const normalizedNotes = notes && notes.trim().length > 0 ? notes : undefined;
+
+  let chaptersChanged = false;
+  const nextChapters = course.chapters.map((chapter) => {
+    if (chapter.id === itemId) {
+      if (chapter.notes === normalizedNotes) return chapter;
+      chaptersChanged = true;
+      return { ...chapter, notes: normalizedNotes };
+    }
+
+    let lessonsChanged = false;
+    const nextLessons = chapter.lessons.map((lesson) => {
+      if (lesson.id === itemId) {
+        if (lesson.notes === normalizedNotes) return lesson;
+        lessonsChanged = true;
+        return { ...lesson, notes: normalizedNotes };
+      }
+
+      const lessonSupsResult = updateSupplementNotes(
+        lesson.supplements,
+        itemId,
+        normalizedNotes
+      );
+      if (lessonSupsResult.changed) {
+        lessonsChanged = true;
+        return { ...lesson, supplements: lessonSupsResult.next };
+      }
+      return lesson;
+    });
+
+    const chapterSupsResult = updateSupplementNotes(
+      chapter.supplements,
+      itemId,
+      normalizedNotes
+    );
+
+    if (lessonsChanged || chapterSupsResult.changed) {
+      chaptersChanged = true;
+      return {
+        ...chapter,
+        lessons: lessonsChanged ? nextLessons : chapter.lessons,
+        supplements: chapterSupsResult.changed
+          ? chapterSupsResult.next
+          : chapter.supplements,
+      };
+    }
+
+    return chapter;
+  });
+
+  let spineChanged = false;
+  const nextSpine = course.supplements?.map((sup) => {
+    if (sup.id === itemId) {
+      if (sup.notes === normalizedNotes) return sup;
+      spineChanged = true;
+      return { ...sup, notes: normalizedNotes };
+    }
+    const childrenResult = updateSupplementNotes(
+      sup.children,
+      itemId,
+      normalizedNotes
+    );
+    if (childrenResult.changed) {
+      spineChanged = true;
+      return { ...sup, children: childrenResult.next };
+    }
+    return sup;
+  });
+
+  if (!chaptersChanged && !spineChanged) {
+    return course;
+  }
+
+  return {
+    ...course,
+    chapters: chaptersChanged ? nextChapters : course.chapters,
+    supplements: spineChanged ? nextSpine : course.supplements,
+  };
+}

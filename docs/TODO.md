@@ -1,7 +1,7 @@
 ## Goals
 1. [x] Finish the ongoing auddit and final polish
 2. [x] Export/import courses containing uploaded files as a `.zip`
-3. [ ] Let the user be able to edit notes, and allow note blocks to render LaTeX
+3. [x] Let the user be able to edit notes, and allow note blocks to render LaTeX
 4. [ ] Prepare GDrive folders for the premade courses
 5. [ ] Implement optional login for sync (Google Oauth for progress sync & user's google drive for their files hosting)
 7. [ ] Migrate app's hosting to cloudflare pages for production
@@ -68,6 +68,8 @@ _[I] Issue . [B] Bug . [A] Add  . [C] Change . [R] Remove . [Q] Question to agen
 
 - [C] Review and docs and make sure to remove depracated or removed instructions and decisions, centralize the scattered DESIGN.md and rewrite the plain, sad README.md.
 - [C] Unify pages UI/UX accross desktop/ tablet and mobile (especially data formats page)
+
+* [I] test and look for inconsistencies and issues in the native viewer, especially in mobile views
 
 ## better PM notes
 

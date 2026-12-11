@@ -3,6 +3,8 @@
 Match your verification effort to the scope of the change to avoid burning tokens.
 
 ## 0. Reuse-First Gate Checklist
+> **Clarification-First Gate:** Before applying any behavioral, UX, or design changes, confirm requirements with the user per [`../AGENTS.md`](../AGENTS.md) and wait until all open questions are answered.
+
 Before adding or substantially modifying a UI component, hook, helper, or style pattern:
 1. **Check the registry:** Inspect [`COMPONENTS.md`](./COMPONENTS.md) for an existing shared component, hook, or listed expected-component gap.
 2. **Check tokens & design rules:** Inspect [`DESIGN.md`](./DESIGN.md) and `src/index.css` / `src/lib/theme.ts` — never introduce hardcoded `slate-*`, `dark:bg-[#...]`, or one-off hex colors where semantic tokens exist.

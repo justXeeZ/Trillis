@@ -24,3 +24,8 @@
 .dark .katex-error {
   color: #f87171;
 }
+
+.math-inline,
+.math-display {
+  white-space: normal;
+}

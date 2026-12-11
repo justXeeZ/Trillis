@@ -1,0 +1,15 @@
+[package]
+name = "cs101-algorithms-bench"
+version = "1.0.0"
+edition = "2021"
+authors = ["Prof. Elena Vance <evance@cs.example.edu>"]
+
+[benchmark]
+input_sizes = [100, 500, 1000, 2000, 4000]
+warmup_runs = 3
+measured_runs = 10
+verify_sorted = true
+
+[thresholds]
+merge_sort_max_ms = 25.0
+quicksort_max_ms = 20.0

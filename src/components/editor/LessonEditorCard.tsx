@@ -69,8 +69,10 @@ export function LessonEditorCard({
 }: LessonEditorCardProps) {
   const titleErrorKey = errorPrefix ? `${errorPrefix}.title` : undefined;
   const summaryErrorKey = errorPrefix ? `${errorPrefix}.summary` : undefined;
+  const notesErrorKey = errorPrefix ? `${errorPrefix}.notes` : undefined;
   const titleError = titleErrorKey ? fieldErrors?.[titleErrorKey] : undefined;
   const summaryError = summaryErrorKey ? fieldErrors?.[summaryErrorKey] : undefined;
+  const notesError = notesErrorKey ? fieldErrors?.[notesErrorKey] : undefined;
   const { headerRef, isStuck } = useStickyHeader(isExpanded, 168);
   const lessonHeaderHeight = useMeasuredHeight(
     headerRef,
@@ -210,7 +212,7 @@ export function LessonEditorCard({
             />
           </FormField>
 
-          <FormField label="Study Notes (optional)" htmlFor={notesId}>
+          <FormField label="Study Notes (optional)" htmlFor={notesId} error={notesError}>
             <textarea
               id={notesId}
               rows={2}
@@ -221,9 +223,13 @@ export function LessonEditorCard({
                   notes: e.target.value || undefined,
                 }))
               }
-              placeholder="Key takeaways, formulas, or exam tips..."
+              placeholder="Key takeaways, formulas, or exam tips... (supports $LaTeX$)"
               aria-label="Lesson Notes"
+              aria-invalid={Boolean(notesError)}
+              data-error-key={notesErrorKey}
+              data-field-error={notesError ? 'true' : undefined}
               className={fieldInputClass({
+                hasError: Boolean(notesError),
                 size: 'xs',
                 className: 'rounded-md px-2.5 py-1.5',
               })}

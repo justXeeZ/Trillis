@@ -2922,4 +2922,20 @@ describe('CourseEditorPage & editor components', () => {
     expect(saveBtn.querySelector('svg')?.getAttribute('class')).toContain('sm:inline-block');
     expect(within(dialog).getByText(/&\s*Leave/)).toHaveClass('hidden', 'sm:inline');
   });
+
+  it('validates LaTeX in notes fields on Save and indicates LaTeX support in notes placeholders', async () => {
+    renderEditor('/editor/new');
+    expandChapter1AndLesson1();
+
+    const chNotes = screen.getByLabelText('Chapter 1 notes') as HTMLTextAreaElement;
+    const lessonNotes = screen.getByLabelText('Lesson Notes') as HTMLTextAreaElement;
+    expect(chNotes.placeholder).toContain('$LaTeX$');
+    expect(lessonNotes.placeholder).toContain('$LaTeX$');
+
+    fireEvent.change(lessonNotes, { target: { value: 'Bad math $\\frac{1}{2' } });
+    fireEvent.click(within(screen.getByTestId('editor-sticky-bar')).getByRole('button', { name: /^Save$/i }));
+
+    expect((await screen.findAllByText(/Invalid LaTeX/i)).length).toBeGreaterThanOrEqual(2);
+    expect(lessonNotes).toHaveAttribute('aria-invalid', 'true');
+  });
 });

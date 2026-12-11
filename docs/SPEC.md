@@ -4,7 +4,7 @@
 
 ## Documentation Map
 - [`../README.md`](../README.md) — Project overview, local development commands, and GitHub Pages deployment setup.
-- [`AGENTS.md`](./AGENTS.md) — Session commands, core guardrails, and task routing table (loaded every session).
+- [`../AGENTS.md`](../AGENTS.md) — Session commands, core guardrails, and task routing table (loaded every session).
 - [`DESIGN.md`](./DESIGN.md) — Visual design intent, anti-drift scales, theme rules, layout/accessibility conventions, and new-page checklist.
 - [`COMPONENTS.md`](./COMPONENTS.md) — Registry of shared UI primitives, hooks, contexts, providers, lib helpers, and CSS/JS theme tokens (`88` pairs).
 - [`DATA_MODEL.md`](./DATA_MODEL.md) — Schema invariants, ID/rekeying rules, progress math, immutable storage/export identifiers, and non-goals.

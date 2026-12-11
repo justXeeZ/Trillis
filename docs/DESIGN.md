@@ -45,7 +45,7 @@ Central design principles, visual scales, and reusable component blueprints. For
   - `text-sm` (`14px`): Standard body copy, standard inputs (`sm`), tabs, drawer/checklist rows.
   - `text-base` (`16px`) / `text-lg` (`18px`): Dialog titles (`DialogHeader`), card/drawer section headings.
   - `text-xl`–`text-3xl`: Page titles (`text-3xl sm:text-5xl` for `CatalogPage` hero `h1`).
-- **Math rendering:** Render inline (`$...$`, `\(...\)`) and display (`$$...$$`, `\[...\]`) LaTeX everywhere assessment prompts, choices, hints, explanations, or previews appear using `RichMathText` (`trust: false`, lazy-loaded KaTeX CSS).
+- **Math rendering:** Render inline (`$...$`, `\(...\)`) and display (`$$...$$`, `\[...\]`) LaTeX everywhere assessment prompts, choices, hints, explanations, previews, and drawer study notes (`DrawerNotesCard`) appear using `RichMathText` (`trust: false`, lazy-loaded KaTeX CSS).
 
 ### Spacing, Radii, Shadows & Z-Index
 - **Spacing:** Standard Tailwind 4px grid (`gap-1.5`/`2`/`3`/`4`, `px-3`/`4`/`6`, `py-1.5`/`2`/`3`, section stacks `space-y-5`/`6`/`8`). Where `TOUCH_TARGET_44_CLASS` expands `< sm` hit boxes, widen adjacent toolbar gaps (`max-sm:gap-4`); for dense reorder/header rows, use `TOUCH_TARGET_COMPACT_CLASS` with `max-sm:gap-1.5`.
@@ -108,7 +108,7 @@ Use shared primitives from `src/components/ui/buttonStyles.ts`, `Button.tsx`, `D
 | `Button` `variant="danger-solid"` | Final destructive confirmation inside `ConfirmDialog` or primary delete CTA. | `--danger-solid-bg`, `--danger-solid-text`. |
 | `Button` `variant="dashed"` | Inline child-item creation (`tone="neutral" \| "amber" \| "peach" \| "teal"`). | `.dashed-box bg-[var(--surface-2)]` + target tag accent. |
 | `DangerButton` | Secondary/inline delete or remove action (cards, editor rows, remove file). | `rounded`, `--status-danger-border`/`text` on `--surface-1`, fills solid danger on hover/focus. |
-| `ghostIconButtonClass` | Compact icon-only card actions (`neutral` / `danger` / `purple` + `active`). | `h-7 w-7`, `TOUCH_TARGET_44_CLASS`, color shift only (no hover background). |
+| `ghostIconButtonClass` | Compact icon-only card/panel actions (`neutral` / `danger` / `purple` / `done` + `active`). | `h-7 w-7`, `TOUCH_TARGET_44_CLASS`, color shift only (no hover background). |
 | `FilePickerButton` | Any file upload trigger (`sr-only` `<input type="file">`, resets `value` after pick). | Standard `buttonClass` + accessible label. |
 | `ReorderButtons` | Up/Down ordering controls in lists and editor cards. | Square icon pair with `TOUCH_TARGET_COMPACT_CLASS` and `max-sm:gap-1.5`. |
 
@@ -160,8 +160,9 @@ All modal dialogs wrap `ModalShell` (`z-50`, `--backdrop-modal`, `bg-[var(--surf
   - **Body:** `flex-1 py-5` scrollable content.
   - **Footer slot:** Optional `mt-auto border-t border-[var(--border-subtle)] pt-4` (e.g., `DrawerNavFooter` with Prev/Next + `hidden md:block` shortcut legend).
   - **Focus:** `useDialogFocus` wired to `drawerRef` with topmost `Escape`.
-- **Course Item Drawer (`CourseItemDrawer`):**
-  - Tabs: `Materials` and `Notes` (use `Overview` when a multi-lesson chapter or spine parent supplement has zero `resources`; hide `Notes` when empty).
+- **Course Item Drawer (`CourseItemDrawer`, `DrawerNotesCard`):**
+  - Tabs: `Materials` (or `Overview` when a multi-lesson chapter or spine parent supplement has zero `resources`) and `Notes`; when an item has no notes, show a dashed `Add Notes` tab button (`+ Add Notes` on `>= 450px`, compact `+ Notes` on `< 450px`) that opens `Notes` directly in edit mode and focuses the textarea.
+  - Inline study notes: Headings read `Chapter Notes`, `Lesson Notes`, and `Supplement Notes` (uppercase); notes render LaTeX via `RichMathText` without a separate preview box. The notes card is wrapped in the item's `.editor-entry-amber|peach|teal` scope so the textarea focus ring matches the chapter/lesson/supplement accent, exactly like Course Editor fields. A top-right `ghostIconButtonClass` `Pencil` button toggles inline editing with `Undo2` (revert, prompting the shared `UnsavedChangesDialog` (`Keep Editing` / `Discard Edits` / `Save & Leave`) on unsaved edits across Revert, Close, `Escape`, tab switch, and item navigation) and `Check` (save, validating LaTeX via `validateMathText` with red `role="alert"` subtext below the card when invalid) and persisting directly to `CourseProvider`.
   - Allow inline `done` checkmark toggles in `DrawerChildList` without navigating; display `weekRange` when present; render `customFields` borderlessly below summary (`cursor-pointer` + URL-only dotted hover underline, guarded by `ConfirmDialog` `variant="external"`).
   - Style `RecommendedPrerequisites` chips with subtle target-kind accent tints (`--tag-*-bg/45` + `--tag-*-border`), canonical slash position tags (`ChX` / `ChX / LY`), and status icon.
 

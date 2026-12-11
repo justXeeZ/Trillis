@@ -1,0 +1,51 @@
+submission_id,student_name,lab_title,score_pct,runtime_ms,grader_notes
+SUB-2026-001,"Al-Mansoor, Layla",Lab 1: Big-O,94.0%,1.20,"Passed 12/12 unit tests ✓
+Complexity verified: O(n log n), Δt = 2.4ms"
+SUB-2026-002,"Chen, Wei-Lin",Lab 2: ArrayList,88.0%,2.05,"Passed 11/12 tests (edge case: empty list, n=0)
+Recommended: guard base case"
+SUB-2026-003,"Müller, Lukas",Lab 3: Linked Deque,79.0%,2.90,"Excellent AVL balancing implementation ✓
+All rotations O(1), height ≤ 1.44 log₂(n)"
+SUB-2026-004,"Sørensen, Freja",Lab 4: Sorting Bench,96.0%,3.75,"Correct output, but O(n²) inner loop detected
+Refactor to hash map for O(n) lookup"
+SUB-2026-005,"Patel, Aarav",Lab 5: Hash Table,85.0%,4.60,"Clean recursion & memoization ✓
+Memory usage: 1.8 MB (under 4 MB cap)"
+SUB-2026-006,"Okafor, Chidinma",Lab 1: Big-O,91.0%,5.45,"Passed 12/12 unit tests ✓
+Complexity verified: O(n log n), Δt = 2.4ms"
+SUB-2026-007,"García, Mateo",Lab 2: ArrayList,72.0%,6.30,"Passed 11/12 tests (edge case: empty list, n=0)
+Recommended: guard base case"
+SUB-2026-008,"田中 健太 (Tanaka, Kenta)",Lab 3: Linked Deque,93.0%,1.20,"Excellent AVL balancing implementation ✓
+All rotations O(1), height ≤ 1.44 log₂(n)"
+SUB-2026-009,"Kowalski, Zofia",Lab 4: Sorting Bench,81.0%,2.05,"Correct output, but O(n²) inner loop detected
+Refactor to hash map for O(n) lookup"
+SUB-2026-010,"Nguyen, Minh-Thu",Lab 5: Hash Table,89.0%,2.90,"Clean recursion & memoization ✓
+Memory usage: 1.8 MB (under 4 MB cap)"
+SUB-2026-011,"Rossi, Alessandro",Lab 1: Big-O,77.0%,3.75,"Passed 12/12 unit tests ✓
+Complexity verified: O(n log n), Δt = 2.4ms"
+SUB-2026-012,"Haddad, Rami",Lab 2: ArrayList,84.0%,4.60,"Passed 11/12 tests (edge case: empty list, n=0)
+Recommended: guard base case"
+SUB-2026-013,"Lindqvist, Astrid",Lab 3: Linked Deque,92.0%,5.45,"Excellent AVL balancing implementation ✓
+All rotations O(1), height ≤ 1.44 log₂(n)"
+SUB-2026-014,"Silva, Beatriz",Lab 4: Sorting Bench,86.0%,6.30,"Correct output, but O(n²) inner loop detected
+Refactor to hash map for O(n) lookup"
+SUB-2026-015,"Kim, Ji-Hoon",Lab 5: Hash Table,95.0%,1.20,"Clean recursion & memoization ✓
+Memory usage: 1.8 MB (under 4 MB cap)"
+SUB-2026-016,"O'Connor, Liam",Lab 1: Big-O,69.0%,2.05,"Passed 12/12 unit tests ✓
+Complexity verified: O(n log n), Δt = 2.4ms"
+SUB-2026-017,"Dubois, Camille",Lab 2: ArrayList,88.0%,2.90,"Passed 11/12 tests (edge case: empty list, n=0)
+Recommended: guard base case"
+SUB-2026-018,"Mensah, Kwame",Lab 3: Linked Deque,90.0%,3.75,"Excellent AVL balancing implementation ✓
+All rotations O(1), height ≤ 1.44 log₂(n)"
+SUB-2026-019,"Bauer, Hannah",Lab 4: Sorting Bench,83.0%,4.60,"Correct output, but O(n²) inner loop detected
+Refactor to hash map for O(n) lookup"
+SUB-2026-020,"Alvarez, Sofia",Lab 5: Hash Table,91.0%,5.45,"Clean recursion & memoization ✓
+Memory usage: 1.8 MB (under 4 MB cap)"
+SUB-2026-021,"Novak, Petra",Lab 1: Big-O,76.0%,6.30,"Passed 12/12 unit tests ✓
+Complexity verified: O(n log n), Δt = 2.4ms"
+SUB-2026-022,"Yilmaz, Emre",Lab 2: ArrayList,87.0%,1.20,"Passed 11/12 tests (edge case: empty list, n=0)
+Recommended: guard base case"
+SUB-2026-023,"Johansson, Emil",Lab 3: Linked Deque,80.0%,2.05,"Excellent AVL balancing implementation ✓
+All rotations O(1), height ≤ 1.44 log₂(n)"
+SUB-2026-024,"Kaur, Simran",Lab 4: Sorting Bench,94.0%,2.90,"Correct output, but O(n²) inner loop detected
+Refactor to hash map for O(n) lookup"
+SUB-2026-025,"Benali, Youssef",Lab 5: Hash Table,82.0%,3.75,"Clean recursion & memoization ✓
+Memory usage: 1.8 MB (under 4 MB cap)"

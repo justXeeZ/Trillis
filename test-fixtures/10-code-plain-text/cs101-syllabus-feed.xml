@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<course id="CS101" term="2026-Fall" credits="4">
+  <title>Intro to Algorithms &amp; Data Structures</title>
+  <department>Computer Science</department>
+  <instructor>
+    <name>Prof. Elena Vance</name>
+    <office>Turing Hall 312</office>
+  </instructor>
+  <assignments>
+    <assignment id="LAB-01" type="lab" weight="0.035">
+      <name>Asymptotic Timing Harness</name>
+      <due>2026-09-18T23:59:00Z</due>
+      <language>python</language>
+    </assignment>
+    <assignment id="LAB-04" type="lab" weight="0.035">
+      <name>Merge Sort &amp; Quicksort Benchmark</name>
+      <due>2026-10-09T23:59:00Z</due>
+      <language>python</language>
+    </assignment>
+    <assignment id="PS-03" type="problem-set" weight="0.040">
+      <name>AVL Rotations &amp; Heap Invariants</name>
+      <due>2026-10-30T23:59:00Z</due>
+      <language>latex</language>
+    </assignment>
+  </assignments>
+</course>

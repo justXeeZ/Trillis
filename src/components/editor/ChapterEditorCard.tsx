@@ -98,8 +98,10 @@ export function ChapterEditorCard({
   const chapterPrefix = `chapters.${chapterIndex}`;
   const titleErrorKey = `${chapterPrefix}.title`;
   const descriptionErrorKey = `${chapterPrefix}.description`;
+  const notesErrorKey = `${chapterPrefix}.notes`;
   const titleError = fieldErrors?.[titleErrorKey];
   const descriptionError = fieldErrors?.[descriptionErrorKey];
+  const notesError = fieldErrors?.[notesErrorKey];
 
   const [{ from: weekFrom, to: weekTo }, setWeekBounds] = useState<{
     from: string;
@@ -328,6 +330,7 @@ export function ChapterEditorCard({
           <FormField
             label="Chapter Notes (optional)"
             htmlFor={notesId}
+            error={notesError}
             className="sm:col-span-3"
           >
             <textarea
@@ -340,9 +343,13 @@ export function ChapterEditorCard({
                   notes: e.target.value || undefined,
                 }))
               }
-              placeholder="Overview notes, study guidance, or milestone instructions..."
+              placeholder="Overview notes, study guidance, or milestone instructions... (supports $LaTeX$)"
               aria-label={`Chapter ${chapterOrder} notes`}
+              aria-invalid={Boolean(notesError)}
+              data-error-key={notesErrorKey}
+              data-field-error={notesError ? 'true' : undefined}
               className={fieldInputClass({
+                hasError: Boolean(notesError),
                 size: 'xs',
                 className: 'rounded-md px-2.5 py-1.5',
               })}

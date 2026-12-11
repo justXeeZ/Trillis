@@ -5,6 +5,7 @@ import {
   getTrackableItems,
   isLeafChapter,
   isSupplementTrackable,
+  updateCourseItemNotes,
 } from '@/lib/courseItems';
 import type { CourseTree, Supplement } from '@/types/course';
 
@@ -141,5 +142,113 @@ describe('courseItems utilities', () => {
       'demo201-ch3-capstone-lab-milestone',
       'demo201-ch4-final-exam-course-retrospective',
     ]);
+  });
+
+  it('updates notes immutably across all 6 item placements and normalizes blank notes to undefined', () => {
+    const richCourse: CourseTree = {
+      slug: 'cs102-notes',
+      code: 'CS102',
+      title: 'Notes Placement Test',
+      department: 'Computer Science',
+      description: 'Covers all 6 placements.',
+      chapters: [
+        {
+          id: 'cs102-ch1-core',
+          order: 1,
+          title: '1. Core',
+          description: 'Parent chapter',
+          lessons: [
+            {
+              id: 'cs102-ch1-l1-arrays',
+              title: 'Arrays',
+              summary: 'Array basics',
+              resources: [],
+              supplements: [
+                {
+                  id: 'cs102-ch1-l1-s1-lsup',
+                  title: 'Lesson Sup',
+                  summary: 'Lesson supplement',
+                  resources: [],
+                },
+              ],
+            },
+          ],
+          supplements: [
+            {
+              id: 'cs102-ch1-s1-csup',
+              title: 'Chapter Sup',
+              summary: 'Chapter supplement',
+              resources: [],
+            },
+          ],
+        },
+      ],
+      supplements: [
+        {
+          id: 'cs102-s1-spine',
+          title: 'Spine Sup',
+          summary: 'Spine supplement',
+          afterChapterOrder: 1,
+          resources: [],
+          children: [
+            {
+              id: 'cs102-s1-s1-child',
+              title: 'Spine Child Sup',
+              summary: 'Spine child supplement',
+              resources: [],
+            },
+          ],
+        },
+      ],
+    };
+
+    const targets = [
+      'cs102-ch1-core',
+      'cs102-ch1-l1-arrays',
+      'cs102-ch1-l1-s1-lsup',
+      'cs102-ch1-s1-csup',
+      'cs102-s1-spine',
+      'cs102-s1-s1-child',
+    ];
+
+    for (const id of targets) {
+      const updated = updateCourseItemNotes(richCourse, id, 'Note with $x^2$');
+      expect(updated).not.toBe(richCourse);
+      expect(findCourseItem(richCourse, id)).toBeDefined();
+
+      // Verify updated item has new note while original remains untouched
+      const item = findCourseItem(updated, id)!;
+      const noteValue =
+        item.kind === 'chapter'
+          ? item.chapter.notes
+          : item.kind === 'lesson'
+            ? item.lesson.notes
+            : item.node.notes;
+      expect(noteValue).toBe('Note with $x^2$');
+
+      const orig = findCourseItem(richCourse, id)!;
+      const origValue =
+        orig.kind === 'chapter'
+          ? orig.chapter.notes
+          : orig.kind === 'lesson'
+            ? orig.lesson.notes
+            : orig.node.notes;
+      expect(origValue).toBeUndefined();
+
+      // Clearing / whitespace normalizes to undefined
+      const cleared = updateCourseItemNotes(updated, id, '   \n  ');
+      const clearedItem = findCourseItem(cleared, id)!;
+      const clearedValue =
+        clearedItem.kind === 'chapter'
+          ? clearedItem.chapter.notes
+          : clearedItem.kind === 'lesson'
+            ? clearedItem.lesson.notes
+            : clearedItem.node.notes;
+      expect(clearedValue).toBeUndefined();
+    }
+
+    // Unknown ID or unchanged undefined returns same reference
+    expect(updateCourseItemNotes(richCourse, 'nonexistent-id', 'hello')).toBe(richCourse);
+    expect(updateCourseItemNotes(richCourse, 'cs102-ch1-core', '   ')).toBe(richCourse);
   });
 });

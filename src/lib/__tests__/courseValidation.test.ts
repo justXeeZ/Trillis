@@ -179,4 +179,67 @@ describe('courseValidation', () => {
       'cs101-s1-s1-child-sup',
     ]);
   });
+
+  it('validates invalid LaTeX in chapter, lesson, and supplement notes and marks containing cards to expand', () => {
+    const draft = makeValidDraft();
+    const ch = draft.chapters[0];
+    const lesson = ch.lessons[0];
+
+    ch.notes = 'Unclosed $\\frac{1}{2';
+    lesson.notes = 'Broken $$x + y';
+    lesson.supplements = [
+      {
+        id: 'cs101-ch1-l1-s1-lesson-sup',
+        title: 'Lesson Sup',
+        summary: 'Summary',
+        notes: 'Bad \\(x',
+        resources: [],
+      },
+    ];
+    ch.supplements = [
+      {
+        id: 'cs101-ch1-s1-ch-sup',
+        title: 'Chapter Sup',
+        summary: 'Summary',
+        notes: 'Bad \\[x',
+        resources: [],
+      },
+    ];
+    draft.supplements = [
+      {
+        id: 'cs101-s1-spine-sup',
+        title: 'Spine Sup',
+        summary: 'Summary',
+        afterChapterOrder: 1,
+        notes: 'Bad $\\unknowncmd{x}$',
+        resources: [],
+        children: [
+          {
+            id: 'cs101-s1-s1-child-sup',
+            title: 'Child Sup',
+            summary: 'Summary',
+            notes: 'Bad $x^{$',
+            resources: [],
+          },
+        ],
+      },
+    ];
+
+    const res = validateCourseDraft(draft, null, []);
+    expect(res.fieldErrors['chapters.0.notes']).toMatch(/Invalid LaTeX/i);
+    expect(res.fieldErrors['chapters.0.lessons.0.notes']).toMatch(/Invalid LaTeX/i);
+    expect(res.fieldErrors['chapters.0.lessons.0.supplements.0.notes']).toMatch(/Invalid LaTeX/i);
+    expect(res.fieldErrors['chapters.0.supplements.0.notes']).toMatch(/Invalid LaTeX/i);
+    expect(res.fieldErrors['supplements.0.notes']).toMatch(/Invalid LaTeX/i);
+    expect(res.fieldErrors['supplements.0.children.0.notes']).toMatch(/Invalid LaTeX/i);
+
+    expect(res.chaptersToExpand).toEqual([ch.id]);
+    expect(res.lessonsToExpand).toEqual([lesson.id]);
+    expect(res.supplementsToExpand).toEqual([
+      'cs101-ch1-l1-s1-lesson-sup',
+      'cs101-ch1-s1-ch-sup',
+      'cs101-s1-spine-sup',
+      'cs101-s1-s1-child-sup',
+    ]);
+  });
 });

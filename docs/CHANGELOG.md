@@ -9,6 +9,19 @@ Version headings use `[MAJOR.MINOR.PATCH]` (with an optional `.a-z` suffix) clas
 - **`PATCH`**: Localized bug fixes, small UI polish, or targeted hardening without new features or breaking changes.
 - **`.a-z` suffix**: Follow-up documentation, audit, or metadata entries under the same release without changing app behavior.
 
+## [2.11.0]
+
+### Added
+- **Inline Drawer Note Editing & LaTeX Rendering (`DrawerNotesCard.tsx`, `CourseItemDrawer.tsx`, `CoursePage.tsx`, `courseItems.ts`, `buttonStyles.ts`, `RichMathText.css`)**: Added inline editing to chapter, sub-lesson, and supplement notes directly inside `CourseItemDrawer` via a top-right Edit button (`ghostIconButtonClass`, matching catalog `CourseCard`) that switches to an auto-focused textarea with Revert (`Undo2`) and Done (`Check`) icon buttons; notes now render inline and display LaTeX via `RichMathText` (without a separate preview box), validate LaTeX on Done via `validateMathText` with red below-card `role="alert"` diagnostics, guard dirty edits across Revert, Close, `Escape`, tab switching, and item navigation with a `"Discard note edits?"` confirmation modal, and persist changes directly to the catalog store (`college_course_trees_catalog_v2`).
+- **Dashed `"Add Notes"` Tab for Empty Items (`CourseItemDrawer.tsx`)**: Replaced hidden empty `Notes` tabs with a dashed-border `Add Notes` tab button (`+ Add Notes` on `>= 450px`, compact `+ Notes` on `< 450px`) that jumps straight into note editing.
+- **Course Editor Notes LaTeX Validation (`courseValidation.ts`, `ChapterEditorCard.tsx`, `LessonEditorCard.tsx`, `SupplementEditorCard.tsx`)**: Validated LaTeX in chapter, sub-lesson, and supplement `notes` fields during course save and appended `(supports $LaTeX$)` to editor notes placeholders.
+- **Committed 12-Category `test-fixtures/` Suite (`test-fixtures/`, `.gitignore`)**: Un-ignored `test-fixtures/` and organized all 63 sample files (`01-video/` through `11-graceful-fallback/`) plus all 26 external embed URLs (`12-cloud-external-embeds/urls.md`) extracted from `CS101: Native Viewer: Full Showcase`, documented in `test-fixtures/README.md`.
+
+### Changed
+- **Accent Focus Ring & Shared Unsaved-Changes Dialog for Drawer Notes (`CourseItemDrawer.tsx`)**: The notes textarea now reuses the `.editor-entry-amber|peach|teal` focus scope so its focus outline matches the item's accent (amber chapters, peach lessons, teal supplements) like Course Editor fields, and unsaved note edits now open the shared `UnsavedChangesDialog` (`Keep Editing` / `Discard Edits` / `Save & Leave`, with LaTeX validation on `Save & Leave`) instead of a separate `"Discard note edits?"` confirmation.
+- **Sub-Lesson Notes Heading & Empty Copy (`CourseItemDrawer.tsx`)**: Standardized sub-lesson notes heading from `"Key Study Notes"` to `"Lesson Notes"` (`LESSON NOTES`) and unified sub-lesson empty copy to `"No study notes added for this lesson yet."`.
+- **Root `AGENTS.md` & Clarification-First Gate (`AGENTS.md`, `docs/CHANGE_PROTOCOL.md`, `docs/CODE_QUALITY.md`, `docs/SPEC.md`, `README.md`)**: Promoted `AGENTS.md` from `docs/AGENTS.md` to the repository root, fixed cross-references across docs, updated viewer fixture rules, and added a strict Clarification-First Gate requiring ambiguous behavioral or design questions to be resolved before editing.
+
 ## [2.10.0]
 
 ### Added

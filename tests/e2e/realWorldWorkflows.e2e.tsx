@@ -740,7 +740,7 @@ describe('Tier 4: Real-World End-to-End Student & Instructor Workflows', () => {
     expect(within(drawer).queryByRole('tab', { name: 'Study Notes' })).not.toBeInTheDocument();
 
     fireEvent.click(notesTab);
-    expect(within(drawer).getByText(/Key Study Notes/i)).toBeInTheDocument();
+    expect(within(drawer).getByText(/Lesson Notes/i)).toBeInTheDocument();
     fireEvent.click(within(drawer).getByRole('tab', { name: 'Materials' }));
 
     // Open YouTube video in-app

@@ -6,6 +6,7 @@ import {
   Info,
   Layers,
   Link2,
+  Plus,
   Tag,
 } from 'lucide-react';
 import { BRAND } from '@/config/brand';
@@ -17,6 +18,7 @@ import {
 } from '@/lib/courseItems';
 import { formatChapterPositionTag, formatLessonPositionTag } from '@/lib/courseIds';
 import { normalizeSafeHttpUrl } from '@/lib/materialValidation';
+import { validateMathText, type MathValidationIssue } from '@/lib/mathRender';
 import {
   computeChapterStats,
   computeSpineSupplementStats,
@@ -33,7 +35,9 @@ import { TOUCH_TARGET_COMPACT_CLASS } from '@/components/ui/buttonStyles';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { DrawerChildList, type DrawerChildItem } from '@/components/DrawerChildList';
 import { DrawerNavFooter } from '@/components/DrawerNavFooter';
+import { DrawerNotesCard } from '@/components/DrawerNotesCard';
 import { DrawerShell } from '@/components/DrawerShell';
+import { UnsavedChangesDialog } from '@/components/editor/UnsavedChangesDialog';
 import { MaterialList } from '@/components/MaterialList';
 import { RecommendedPrerequisites } from '@/components/RecommendedPrerequisites';
 import { StatusSegmentedControl } from '@/components/StatusSegmentedControl';
@@ -93,8 +97,15 @@ interface CourseItemDrawerProps {
   onToggleItemDone?: (itemId: string) => void;
   onOpenMaterialViewer?: (resource: LessonResource) => void;
   onOpenAssessment?: (resource: LessonResource) => void;
+  onSaveNotes?: (itemId: string, notes: string | undefined) => void;
   onClose: () => void;
 }
+
+type PendingDiscardAction =
+  | { type: 'revert' }
+  | { type: 'close' }
+  | { type: 'tab'; tab: 'materials' }
+  | { type: 'select-item'; itemId: string };
 
 const ACCENT_STYLES: Record<
   DrawerAccent,
@@ -234,10 +245,9 @@ function resolveDescriptor(
       materialsHeading: 'Lesson Materials & Resources',
       materialsEmptyText: 'No resources linked for this sub-lesson yet.',
       notesTabLabel: 'Notes',
-      notesHeading: 'Key Study Notes',
+      notesHeading: 'Lesson Notes',
       notes: lesson.notes,
-      notesEmptyText:
-        'Review the linked lecture slides and textbook chapters for detailed proofs and worked examples.',
+      notesEmptyText: 'No study notes added for this lesson yet.',
       childLists,
     };
   }
@@ -462,27 +472,127 @@ export function CourseItemDrawer({
   onToggleItemDone,
   onOpenMaterialViewer,
   onOpenAssessment,
+  onSaveNotes,
   onClose,
 }: CourseItemDrawerProps) {
   const [activeTab, setActiveTab] = useState<'materials' | 'notes'>('materials');
+  const [isEditingNotes, setIsEditingNotes] = useState(false);
+  const [draftNotes, setDraftNotes] = useState('');
+  const [mathError, setMathError] = useState<MathValidationIssue | null>(null);
+  const [pendingDiscardAction, setPendingDiscardAction] =
+    useState<PendingDiscardAction | null>(null);
+
   const descriptor = resolveDescriptor(item, statuses);
   const accent = ACCENT_STYLES[descriptor.accent];
-  const hasNotes = Boolean(descriptor.notes && descriptor.notes.trim().length > 0);
+  const canEditNotes = Boolean(onSaveNotes);
+  const savedNotes = descriptor.notes ?? '';
+  const hasNotes = savedNotes.trim().length > 0;
+  const isNotesDirty = isEditingNotes && draftNotes !== savedNotes;
 
   useEffect(() => {
     setActiveTab('materials');
+    setIsEditingNotes(false);
+    setDraftNotes('');
+    setMathError(null);
+    setPendingDiscardAction(null);
   }, [item.id]);
 
   useEffect(() => {
-    if (!hasNotes && activeTab === 'notes') {
+    if (!hasNotes && !isEditingNotes && activeTab === 'notes') {
       setActiveTab('materials');
     }
-  }, [hasNotes, activeTab]);
+  }, [hasNotes, isEditingNotes, activeTab]);
+
+  const executeDiscardAction = (
+    action: PendingDiscardAction,
+    notesRemainEmpty: boolean = !hasNotes
+  ) => {
+    setIsEditingNotes(false);
+    setDraftNotes('');
+    setMathError(null);
+    setPendingDiscardAction(null);
+    if (action.type === 'revert') {
+      if (notesRemainEmpty) {
+        setActiveTab('materials');
+      }
+      return;
+    }
+    if (action.type === 'tab') {
+      setActiveTab(action.tab);
+      return;
+    }
+    if (action.type === 'close') {
+      onClose();
+      return;
+    }
+    onSelectItem?.(action.itemId);
+  };
+
+  const guardNotesAction = (action: PendingDiscardAction) => {
+    if (isNotesDirty) {
+      setPendingDiscardAction(action);
+      return;
+    }
+    executeDiscardAction(action);
+  };
+
+  const guardedSelectItem = onSelectItem
+    ? (targetId: string) => guardNotesAction({ type: 'select-item', itemId: targetId })
+    : undefined;
+
+  const handleStartEditNotes = () => {
+    setDraftNotes(savedNotes);
+    setMathError(null);
+    setIsEditingNotes(true);
+  };
+
+  const handleStartAddNotes = () => {
+    setActiveTab('notes');
+    setDraftNotes('');
+    setMathError(null);
+    setIsEditingNotes(true);
+  };
+
+  const handleChangeDraftNotes = (next: string) => {
+    setDraftNotes(next);
+    if (mathError !== null) {
+      setMathError(validateMathText(next));
+    }
+  };
+
+  const handleSaveNotes = () => {
+    const issue = validateMathText(draftNotes);
+    if (issue) {
+      setMathError(issue);
+      return;
+    }
+    const nextNotes = draftNotes.trim().length > 0 ? draftNotes : undefined;
+    onSaveNotes?.(item.id, nextNotes);
+    setMathError(null);
+    setIsEditingNotes(false);
+    if (!nextNotes) {
+      setActiveTab('materials');
+    }
+  };
+
+  const handleSaveAndLeave = () => {
+    const action = pendingDiscardAction;
+    if (!action) return;
+    const issue = validateMathText(draftNotes);
+    if (issue) {
+      setMathError(issue);
+      setPendingDiscardAction(null);
+      return;
+    }
+    const nextNotes = draftNotes.trim().length > 0 ? draftNotes : undefined;
+    onSaveNotes?.(item.id, nextNotes);
+    executeDiscardAction(action, !nextNotes);
+  };
 
   const { prevItem, nextItem } = useDrawerNavigation({
     course,
     currentId: item.id,
-    onSelectItem,
+    onSelectItem: guardedSelectItem,
     status,
     onChangeStatus,
     canChangeStatus: descriptor.canChangeStatus,
@@ -505,12 +615,12 @@ export function CourseItemDrawer({
         type="button"
         role="tab"
         aria-selected={activeTab === 'materials'}
-        onClick={() => setActiveTab('materials')}
+        onClick={() => guardNotesAction({ type: 'tab', tab: 'materials' })}
         className={tabButtonClass(activeTab === 'materials')}
       >
         {descriptor.primaryTabLabel}
       </button>
-      {hasNotes && (
+      {hasNotes || activeTab === 'notes' ? (
         <button
           type="button"
           role="tab"
@@ -520,6 +630,21 @@ export function CourseItemDrawer({
         >
           {descriptor.notesTabLabel}
         </button>
+      ) : (
+        canEditNotes && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={false}
+            aria-label="Add Notes"
+            onClick={handleStartAddNotes}
+            className={`${TOUCH_TARGET_COMPACT_CLASS} inline-flex h-8 shrink-0 items-center gap-0.5 whitespace-nowrap rounded-md border border-dashed border-[var(--border-strong)] bg-[var(--surface-2)] px-1.5 py-1 text-xs font-medium text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] min-[410px]:gap-1 min-[410px]:px-2.5 min-[410px]:text-sm`}
+          >
+            <Plus className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <span className="hidden min-[450px]:inline">Add Notes</span>
+            <span className="min-[450px]:hidden">Notes</span>
+          </button>
+        )
       )}
     </div>
   );
@@ -537,7 +662,7 @@ export function CourseItemDrawer({
     <DrawerNavFooter
       prevItem={prevItem}
       nextItem={nextItem}
-      onSelectItem={onSelectItem}
+      onSelectItem={guardedSelectItem}
       showStatusShortcuts={descriptor.canChangeStatus}
     />
   );
@@ -546,7 +671,7 @@ export function CourseItemDrawer({
     <DrawerShell
       title={descriptor.title}
       closeLabel={descriptor.closeLabel}
-      onClose={onClose}
+      onClose={() => guardNotesAction({ type: 'close' })}
       headerLeft={headerLeft}
       headerRight={headerRight}
       footer={footer}
@@ -559,7 +684,7 @@ export function CourseItemDrawer({
               <span>/</span>
               <button
                 type="button"
-                onClick={() => onSelectItem?.(crumb.id)}
+                onClick={() => guardedSelectItem?.(crumb.id)}
                 className={`${accent.breadcrumbHover} link-dotted cursor-pointer`}
               >
                 {crumb.title}
@@ -604,7 +729,7 @@ export function CourseItemDrawer({
         items={prereqItems}
         statuses={statuses}
         headerAccent={descriptor.accent}
-        onSelectItem={onSelectItem}
+        onSelectItem={guardedSelectItem}
       />
 
       {activeTab === 'materials' ? (
@@ -625,21 +750,23 @@ export function CourseItemDrawer({
           </div>
         )
       ) : (
-        <div className={descriptor.childLists.length > 0 ? 'mb-6' : ''}>
-          <div
-            className={`rounded-lg border border-[var(--border-subtle)] border-l-4 ${accent.notesBorderLeft} bg-[var(--surface-2)] p-4`}
-          >
-            <h3 className="mb-2 text-xs font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
-              {descriptor.notesHeading}
-            </h3>
-            {descriptor.notes ? (
-              <div className="whitespace-pre-line text-sm leading-relaxed text-[var(--text-primary)]">
-                {descriptor.notes}
-              </div>
-            ) : (
-              <p className="text-sm text-[var(--text-muted)]">{descriptor.notesEmptyText}</p>
-            )}
-          </div>
+        <div
+          className={`editor-entry-${descriptor.accent} ${descriptor.childLists.length > 0 ? 'mb-6' : ''}`}
+        >
+          <DrawerNotesCard
+            heading={descriptor.notesHeading}
+            notes={descriptor.notes}
+            emptyText={descriptor.notesEmptyText}
+            borderLeftClass={accent.notesBorderLeft}
+            isEditing={isEditingNotes}
+            draft={draftNotes}
+            mathError={mathError}
+            canEdit={canEditNotes}
+            onStartEdit={handleStartEditNotes}
+            onChangeDraft={handleChangeDraftNotes}
+            onSave={handleSaveNotes}
+            onRequestRevert={() => guardNotesAction({ type: 'revert' })}
+          />
         </div>
       )}
 
@@ -652,12 +779,24 @@ export function CourseItemDrawer({
             icon={<Layers className={`h-3.5 w-3.5 shrink-0 ${listAccent.iconText}`} />}
             items={list.items}
             statuses={statuses}
-            onSelectItem={onSelectItem}
+            onSelectItem={guardedSelectItem}
             onToggleItemDone={onToggleItemDone}
             className={idx < descriptor.childLists.length - 1 ? 'mb-6' : ''}
           />
         );
       })}
+
+      <UnsavedChangesDialog
+        open={Boolean(pendingDiscardAction)}
+        subjectLabel={`the notes for ${descriptor.title}`}
+        onKeepEditing={() => setPendingDiscardAction(null)}
+        onDiscardEdits={() => {
+          if (pendingDiscardAction) {
+            executeDiscardAction(pendingDiscardAction);
+          }
+        }}
+        onSaveAndLeave={handleSaveAndLeave}
+      />
     </DrawerShell>
   );
 }

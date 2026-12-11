@@ -11,6 +11,7 @@ import {
 } from '@/lib/courseIds';
 import { isValidDmyDate } from '@/lib/dateValidation';
 import { isSafeHttpUrl } from '@/lib/materialValidation';
+import { validateMathText } from '@/lib/mathRender';
 import type { EditorBreadcrumbSegment } from '@/components/editor/EditorStickyBar';
 import {
   isReservedPrototypeKey,
@@ -241,6 +242,10 @@ function validateSupplement(
   if (!sup.summary.trim()) {
     recordError(`${supPrefix}.summary`, `${supLabel}: Please enter a Supplement Summary.`, expandLessonId, expandChapterId, expandSupIds);
   }
+  const supNotesIssue = sup.notes ? validateMathText(sup.notes) : null;
+  if (supNotesIssue) {
+    recordError(`${supPrefix}.notes`, `${supLabel}, Notes: Invalid LaTeX — ${supNotesIssue.message}`, expandLessonId, expandChapterId, expandSupIds);
+  }
   validateSupplementFields(sup, supLabel, supPrefix, recordError, expandLessonId, expandChapterId, expandSupIds);
   (sup.resources ?? []).forEach((res, rIdx) => {
     validateResource(res, rIdx, supLabel, `${supPrefix}.resources`, recordError, expandLessonId, expandChapterId, expandSupIds);
@@ -299,6 +304,10 @@ export function validateCourseDraft(
 
     if (!chTitle) recordError(`${chPrefix}.title`, `${chTag}: Please enter a Chapter Title.`, undefined, chapter.id);
     if (!chapter.description.trim()) recordError(`${chPrefix}.description`, `${chLabel}: Please enter a Chapter Description.`, undefined, chapter.id);
+    const chNotesIssue = chapter.notes ? validateMathText(chapter.notes) : null;
+    if (chNotesIssue) {
+      recordError(`${chPrefix}.notes`, `${chLabel}, Notes: Invalid LaTeX — ${chNotesIssue.message}`, undefined, chapter.id);
+    }
     if (chapter.weekRange) {
       const rangeMatch = /^Week\s+(\d+)\s*-\s*(\d+)$/i.exec(chapter.weekRange.trim());
       if (rangeMatch && Number(rangeMatch[2]) < Number(rangeMatch[1])) {
@@ -319,6 +328,10 @@ export function validateCourseDraft(
 
       if (!lTitle) recordError(`${lPrefix}.title`, `${lTag}: Please enter a Sub-Lesson Title.`, lesson.id, chapter.id);
       if (!lesson.summary.trim()) recordError(`${lPrefix}.summary`, `${lLabel}: Please enter a Sub-Lesson Summary.`, lesson.id, chapter.id);
+      const lessonNotesIssue = lesson.notes ? validateMathText(lesson.notes) : null;
+      if (lessonNotesIssue) {
+        recordError(`${lPrefix}.notes`, `${lLabel}, Notes: Invalid LaTeX — ${lessonNotesIssue.message}`, lesson.id, chapter.id);
+      }
 
       lesson.resources.forEach((res, rIdx) =>
         validateResource(res, rIdx, lLabel, `${lPrefix}.resources`, recordError, lesson.id, chapter.id)
