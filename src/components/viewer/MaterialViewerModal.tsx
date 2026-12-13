@@ -21,7 +21,6 @@ export function MaterialViewerModal({
   resource,
   onClose,
 }: MaterialViewerModalProps) {
-  const [iframeLoadedUrl, setIframeLoadedUrl] = useState<string | null>(null);
   const [audioOnlyFileKey, setAudioOnlyFileKey] = useState<string | null>(null);
   const [audioOnlyExternalUrl, setAudioOnlyExternalUrl] = useState<string | null>(null);
 
@@ -53,7 +52,6 @@ export function MaterialViewerModal({
 
   const externalUrl = !resource.file ? normalizeSafeHttpUrl(resource.url) : null;
   const embedUrlKey = resolvedUrl?.embedUrl ?? null;
-  const iframeLoaded = embedUrlKey !== null && iframeLoadedUrl === embedUrlKey;
   const isExternalAudioOnly =
     embedUrlKey !== null && audioOnlyExternalUrl === embedUrlKey;
 
@@ -143,8 +141,6 @@ export function MaterialViewerModal({
           <ExternalEmbedView
             title={resource.title}
             resolvedUrl={resolvedUrl}
-            iframeLoaded={iframeLoaded}
-            onIframeLoad={() => setIframeLoadedUrl(embedUrlKey)}
             registerEscapeHandler={registerEscapeHandler}
             isAudioOnly={isExternalAudioOnly}
             onAudioOnlyDetected={

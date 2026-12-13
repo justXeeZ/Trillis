@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render as renderView, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render as renderView, screen, waitFor } from '@testing-library/react';
 import { MaterialViewerModal } from '@/components/viewer/MaterialViewerModal';
+import { ExternalEmbedView } from '@/components/viewer/ViewerEmbedContent';
+import { resolveEmbedUrl } from '@/lib/embedResolver';
 import * as fileStore from '@/lib/fileStore';
 import type { StoredFileRecord } from '@/lib/storage/types';
 import type { LessonResource } from '@/types/course';
@@ -1398,5 +1400,94 @@ describe('MaterialViewerModal', () => {
     expect(await screen.findByRole('heading', { name: 'Large Notebook' })).toBeInTheDocument();
     expect(screen.queryByText('Python 3')).not.toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Preview' })).toBeInTheDocument();
+  });
+
+  it('sets strict-origin-when-cross-origin on YouTube/Vimeo, keeps valid embeds clean, resets loading on reopen, and handles timeout/error/auth-redirect fallbacks', async () => {
+    const ytResource: LessonResource = {
+      title: 'YT Playlist',
+      kind: 'playlist',
+      url: 'https://www.youtube.com/playlist?list=PLUl4u3cNGP63EdVPNLG3ToM6LaEUuStEY',
+    };
+
+    const { rerender } = renderView(
+      <MaterialViewerModal isOpen resource={ytResource} onClose={vi.fn()} />
+    );
+
+    const ytFrame = screen.getByTitle('YT Playlist');
+    expect(ytFrame).toHaveAttribute(
+      'src',
+      'https://www.youtube-nocookie.com/embed/videoseries?list=PLUl4u3cNGP63EdVPNLG3ToM6LaEUuStEY'
+    );
+    expect(ytFrame).toHaveAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+    expect(screen.queryByTestId('embed-problematic-helper')).not.toBeInTheDocument();
+    fireEvent.load(ytFrame);
+    expect(screen.queryByText('Loading preview...')).not.toBeInTheDocument();
+
+    // Closing and reopening the same embed resets the loading indicator instead of retaining stale loaded state
+    rerender(<MaterialViewerModal isOpen={false} resource={ytResource} onClose={vi.fn()} />);
+    rerender(<MaterialViewerModal isOpen resource={ytResource} onClose={vi.fn()} />);
+    expect(screen.getByText('Loading preview...')).toBeInTheDocument();
+
+    // Drive keeps no-referrer and clean UI when not flagged problematic
+    rerender(
+      <MaterialViewerModal
+        isOpen
+        resource={{
+          title: 'Public Drive Video',
+          kind: 'video',
+          url: 'https://drive.google.com/file/d/publicVid123/view',
+        }}
+        onClose={vi.fn()}
+      />
+    );
+    const driveFrame = screen.getByTitle('Public Drive Video');
+    expect(driveFrame).toHaveAttribute('referrerpolicy', 'no-referrer');
+    expect(screen.queryByTestId('embed-problematic-helper')).not.toBeInTheDocument();
+
+    // SharePoint & authkey-less OneDrive surface the slim problematic-embed helper bar
+    rerender(
+      <MaterialViewerModal
+        isOpen
+        resource={{
+          title: 'SharePoint PDF',
+          kind: 'document',
+          url: 'https://contoso.sharepoint.com/sites/cs/_layouts/15/embed.aspx?id=%2Fsites%2Fcs%2Flab.pdf',
+        }}
+        onClose={vi.fn()}
+      />
+    );
+    expect(screen.getByTestId('embed-problematic-helper')).toHaveTextContent(/SharePoint/i);
+
+    // Timeout banner with Retry + Open in new tab, plus onError ViewerErrorCard recovery
+    vi.useFakeTimers();
+    try {
+      rerender(
+        <ExternalEmbedView
+          title="Slow Embed"
+          resolvedUrl={resolveEmbedUrl('https://vimeo.com/12345678')}
+          registerEscapeHandler={() => () => false}
+          loadTimeoutMs={50}
+        />
+      );
+      expect(screen.getByText('Loading preview...')).toBeInTheDocument();
+      await act(async () => {
+        vi.advanceTimersByTime(60);
+      });
+      expect(screen.getByTestId('embed-timeout-banner')).toHaveTextContent(
+        /taking longer than expected/i
+      );
+      expect(screen.queryByText('Loading preview...')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+      expect(screen.queryByTestId('embed-timeout-banner')).not.toBeInTheDocument();
+      expect(screen.getByText('Loading preview...')).toBeInTheDocument();
+
+      fireEvent.error(screen.getByTitle('Slow Embed'));
+      expect(screen.getByRole('alert')).toHaveTextContent(/Preview unavailable/i);
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+      expect(screen.getByTitle('Slow Embed')).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

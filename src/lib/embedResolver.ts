@@ -23,6 +23,7 @@ const YOUTUBE_HOSTS = new Set([
   'm.youtube.com',
   'music.youtube.com',
   'youtu.be',
+  'youtube-nocookie.com',
   'www.youtube-nocookie.com',
 ]);
 
@@ -31,6 +32,11 @@ const VIMEO_HOSTS = new Set(['vimeo.com', 'www.vimeo.com', 'player.vimeo.com']);
 const VIDEO_EXTENSIONS = ['.mp4', '.webm', '.mov', '.m4v'] as const;
 const AUDIO_EXTENSIONS = ['.mp3', '.wav', '.m4a', '.ogg'] as const;
 const IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.webp', '.gif'] as const;
+
+export interface EmbedPolicy {
+  referrerPolicy: 'strict-origin-when-cross-origin' | 'no-referrer';
+  knownProblematicReason: string | null;
+}
 
 function parseStartSeconds(raw: string | null): number | null {
   if (!raw) return null;
@@ -53,6 +59,22 @@ function parseStartSeconds(raw: string | null): number | null {
   const seconds = hmsMatch[3] ? Number(hmsMatch[3]) : 0;
   const total = hours * 3600 + minutes * 60 + seconds;
   return total > 0 ? total : null;
+}
+
+function extractYouTubeStartSeconds(parsed: URL): number | null {
+  const fromQuery =
+    parseStartSeconds(parsed.searchParams.get('t')) ??
+    parseStartSeconds(parsed.searchParams.get('start'));
+  if (fromQuery) return fromQuery;
+
+  if (!parsed.hash) return null;
+  const hashBody = parsed.hash.replace(/^#/, '');
+  if (!hashBody) return null;
+  const hashParams = new URLSearchParams(hashBody);
+  return (
+    parseStartSeconds(hashParams.get('t')) ??
+    parseStartSeconds(hashParams.get('start'))
+  );
 }
 
 function buildGoogleDrivePreviewUrl(id: string, resourceKey: string | null): string {
@@ -316,30 +338,46 @@ function resolveYouTubeUrl(parsed: URL, originalUrl: string): ResolvedEmbed | nu
 
   let videoId: string | null = null;
   const path = parsed.pathname;
+  const listParam = parsed.searchParams.get('list');
+  const validListId = listParam && /^[a-zA-Z0-9_-]{2,}$/.test(listParam) ? listParam : null;
 
   if (host === 'youtu.be') {
     const match = path.match(/^\/([a-zA-Z0-9_-]{6,})(?:\/|$)/);
     if (match) videoId = match[1];
   } else {
     const vParam = parsed.searchParams.get('v');
-    if (path === '/watch' && vParam && /^[a-zA-Z0-9_-]{6,}$/.test(vParam)) {
+    if ((path === '/watch' || path === '/watch/') && vParam && /^[a-zA-Z0-9_-]{6,}$/.test(vParam)) {
       videoId = vParam;
+    } else if (
+      (path === '/playlist' || path === '/playlist/' || path === '/embed/videoseries') &&
+      validListId
+    ) {
+      return {
+        kind: 'youtube',
+        embedUrl: `https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(validListId)}`,
+        originalUrl,
+        providerLabel: 'YouTube',
+        embeddable: true,
+      };
     } else {
-      const pathMatch = path.match(/^\/(?:embed|shorts|live)\/([a-zA-Z0-9_-]{6,})(?:\/|$)/);
-      if (pathMatch) videoId = pathMatch[1];
+      const pathMatch = path.match(/^\/(?:embed|shorts|live|v)\/([a-zA-Z0-9_-]{6,})(?:\/|$)/);
+      if (pathMatch && pathMatch[1] !== 'videoseries') {
+        videoId = pathMatch[1];
+      }
     }
   }
 
   if (!videoId) return null;
 
-  const startSec =
-    parseStartSeconds(parsed.searchParams.get('t')) ??
-    parseStartSeconds(parsed.searchParams.get('start'));
-  const startSuffix = startSec ? `?start=${startSec}` : '';
+  const startSec = extractYouTubeStartSeconds(parsed);
+  const query = new URLSearchParams();
+  if (startSec) query.set('start', String(startSec));
+  if (validListId) query.set('list', validListId);
+  const queryString = query.toString();
 
   return {
     kind: 'youtube',
-    embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}${startSuffix}`,
+    embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}${queryString ? `?${queryString}` : ''}`,
     originalUrl,
     providerLabel: 'YouTube',
     embeddable: true,
@@ -351,16 +389,72 @@ function resolveVimeoUrl(parsed: URL, originalUrl: string): ResolvedEmbed | null
   if (!VIMEO_HOSTS.has(host)) return null;
 
   const match = parsed.pathname.match(
-    /^\/(?:video\/|channels\/[^/]+\/|groups\/[^/]+\/videos\/)?(\d+)(?:\/|$)/
+    /^\/(?:video\/|channels\/[^/]+\/|groups\/[^/]+\/videos\/)?(\d+)(?:\/([a-zA-Z0-9]+))?(?:\/|$)/
   );
   if (!match) return null;
 
+  const hashParam = match[2] ?? parsed.searchParams.get('h');
+  const query = new URLSearchParams();
+  if (hashParam && /^[a-zA-Z0-9]+$/.test(hashParam)) {
+    query.set('h', hashParam);
+  }
+  query.set('dnt', '1');
+
   return {
     kind: 'vimeo',
-    embedUrl: `https://player.vimeo.com/video/${match[1]}?dnt=1`,
+    embedUrl: `https://player.vimeo.com/video/${match[1]}?${query.toString()}`,
     originalUrl,
     providerLabel: 'Vimeo',
     embeddable: true,
+  };
+}
+
+export function getEmbedPolicy(resolved: ResolvedEmbed | null): EmbedPolicy {
+  if (!resolved || !resolved.embeddable || !resolved.embedUrl) {
+    return {
+      referrerPolicy: 'no-referrer',
+      knownProblematicReason: null,
+    };
+  }
+
+  if (resolved.kind === 'youtube' || resolved.kind === 'vimeo') {
+    return {
+      referrerPolicy: 'strict-origin-when-cross-origin',
+      knownProblematicReason: null,
+    };
+  }
+
+  if (resolved.kind === 'onedrive') {
+    try {
+      const parsed = new URL(resolved.embedUrl);
+      const host = parsed.hostname.toLowerCase();
+      if (host === 'sharepoint.com' || host.endsWith('.sharepoint.com')) {
+        return {
+          referrerPolicy: 'no-referrer',
+          knownProblematicReason:
+            'SharePoint previews often require organization sign-in or restrict in-app framing.',
+        };
+      }
+      if (host === 'onedrive.live.com' && !parsed.searchParams.get('authkey')) {
+        return {
+          referrerPolicy: 'no-referrer',
+          knownProblematicReason:
+            'This OneDrive embed link lacks an access key and may refuse in-app preview.',
+        };
+      }
+    } catch {
+      // Fall through to default no-referrer policy
+    }
+
+    return {
+      referrerPolicy: 'no-referrer',
+      knownProblematicReason: null,
+    };
+  }
+
+  return {
+    referrerPolicy: 'no-referrer',
+    knownProblematicReason: null,
   };
 }
 

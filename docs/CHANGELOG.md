@@ -9,6 +9,15 @@ Version headings use `[MAJOR.MINOR.PATCH]` (with an optional `.a-z` suffix) clas
 - **`PATCH`**: Localized bug fixes, small UI polish, or targeted hardening without new features or breaking changes.
 - **`.a-z` suffix**: Follow-up documentation, audit, or metadata entries under the same release without changing app behavior.
 
+## [2.12.0]
+
+### Added
+- **YouTube Playlist & Vimeo Hash Embed Support (`embedResolver.ts`, `cs101-native-viewer-showcase.ts`, `test-fixtures/12-cloud-external-embeds/urls.md`)**: Added inline embedding for YouTube playlist URLs (`/playlist?list=...` and `/embed/videoseries?list=...` via `youtube-nocookie.com/embed/videoseries?list=...`), preserved `list` parameters alongside video IDs and `#t=` hash timestamps, and added support for unlisted Vimeo hash links (`vimeo.com/<id>/<hash>`).
+- **Non-Blocking Embed Loading, Timeout/Error Recovery & Problematic Cloud Embed Helper (`ViewerEmbedContent.tsx`, `ViewerErrorCard.tsx`, `embedResolver.ts`)**: Replaced the full-frame loading scrim with a non-blocking top loading pill so already-rendering previews (such as Google Docs) are never obscured; added a 5-second slow-load/blocked-frame warning banner and `onError` `ViewerErrorCard` with `Retry` and `Open in new tab` actions; and added `getEmbedPolicy` to display a slim `"Open in new tab"` helper bar on known-problematic cloud embeds (SharePoint and authkey-less OneDrive) while keeping valid embeds clean.
+
+### Fixed
+- **YouTube Error 153 & Stale Modal Reopen State (`ViewerEmbedContent.tsx`, `MaterialViewerModal.tsx`)**: Switched YouTube and Vimeo embed `<iframe>` elements to `referrerPolicy="strict-origin-when-cross-origin"` (fixing YouTube Error 153 `"Video player configuration error"` caused by `no-referrer` while keeping `no-referrer` on Drive/OneDrive/HTML and external images) and removed stale `iframeLoadedUrl` state from `MaterialViewerModal` so reopening the same embed starts with a fresh loading state and scales cleanly when expanded.
+
 ## [2.11.0]
 
 ### Added

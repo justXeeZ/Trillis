@@ -30,6 +30,6 @@ Extracted from Chapter 12 (**12. Cloud & External Embeds**) of `CS101: Native Vi
 - **[YouTube Embed · youtu.be] Sample YouTube Video (BOGaC6QHXDs)** (`video`): https://youtu.be/BOGaC6QHXDs
 - **[YouTube Embed · Watch + Timestamp] Course Intro Walkthrough (t=45s)** (`video`): https://www.youtube.com/watch?v=ZA-tUyM_y7s&t=45s
 - **[YouTube Embed · Watch] AVL & Red-Black Rotations Lecture** (`video`): https://www.youtube.com/watch?v=U1JYwHcFfso
-- **[YouTube Non-Embed · Playlist] MIT 6.006 Lecture Playlist** (`playlist`): https://www.youtube.com/playlist?list=PLUl4u3cNGP63EdVPNLG3ToM6LaEUuStEY
+- **[YouTube Embed · Playlist] MIT 6.006 Lecture Playlist** (`playlist`): https://www.youtube.com/playlist?list=PLUl4u3cNGP63EdVPNLG3ToM6LaEUuStEY
 - **[YouTube Non-Embed · Channel] MIT OpenCourseWare Channel** (`course`): https://www.youtube.com/@mitocw
 - **[YouTube Non-Embed · Search] Algorithms & Data Structures Search** (`course`): https://www.youtube.com/results?search_query=algorithms+data+structures
