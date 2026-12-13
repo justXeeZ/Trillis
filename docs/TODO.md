@@ -68,6 +68,13 @@ _[I] Issue . [B] Bug . [A] Add  . [C] Change . [R] Remove . [Q] Question to agen
 
 - [C] Review and docs and make sure to remove depracated or removed instructions and decisions, centralize the scattered DESIGN.md and rewrite the plain, sad README.md.
 - [C] Unify pages UI/UX accross desktop/ tablet and mobile (especially data formats page)
+- [A] Loading states on clicking cards from course catalog and on clicking edit to get into course edit mode (look for other instances that require loading states for the user)
+- [I] Count for slow internet edge cases and handle them gracefully (and inform the user that loading is happening)
+- [B] Many external embeds aren't working and throwing errors in the native viewer (including YouTube, GDrive, etc...)
+- [I] Spreadsheets still need adjustments (search pill is below the rulers)
+- [B] Zoom pinching is crazy when search pill is active (look for an alternative pinching technique instead of counting for the edge cases of viable of course)
+- [B] Zoom pinching is specifically crazy in spreadsheets
+- [A] Add change log user friendly page
 
 * [I] test and look for inconsistencies and issues in the native viewer, especially in mobile views
 
@@ -172,3 +179,17 @@ _Batches are recompiled and refined from the above PM notes, they are grouped by
 
 ~~### Batch 8.b — Native File Viewer Overhaul Plan *(Model: Neon Orchestrator — Medium)*~~ *(Completed in v2.7.0)*
 ~~- [I][C][Q] Our native file viewer has recurring reliability issues and lacks native support for many common file types. Dedicate this batch to walking through a ground-up **overhaul plan** for the native file viewer feature before implementation *(supersedes Batches 1.a and 4.a)*.~~
+
+### Batch 1.c — Loading States & Slow Network Handling *(Model: Hydrogen — High)*
+- [A] Add clear **loading states** when clicking course cards in the **Course Catalog** and when clicking **Edit** to enter **Course Edit** mode. Audit the rest of the app for any other navigation, modal, or async transitions that currently lack user-facing loading feedback and add loading states there as well.
+- [I] Account for **slow internet edge cases** across async flows and handle them gracefully—inform the user that loading is in progress, avoid silent stalls or broken intermediate states, and provide sensible timeout/retry or fallback handling.
+
+### Batch 2.c — Native Viewer External Embeds *(Model: Hydrogen — High)*
+- [B] Investigate and fix why many **external embeds** (including **YouTube**, **Google Drive**, etc.) fail and throw errors inside the native material viewer. Ensure supported embeds load reliably and display a clean, informative fallback/error state when an external source blocks embedding or fails to respond.
+
+### Batch 3.c — Native Viewer Spreadsheets & Pinch-to-Zoom Overhaul *(Model: Hydrogen — High)*
+- [I] Adjust the **spreadsheet viewer** layout in the native viewer—specifically fix the **search pill** rendering below the rulers instead of in its intended position.
+- [B] Fix erratic **pinch-to-zoom** behavior—especially inside **spreadsheets** and whenever the **search pill is active**—by adopting a cleaner, more reliable pinching technique rather than patching around brittle edge cases (if viable).
+
+### Batch 4.c — User-Friendly Changelog Page *(Model: Hydrogen — Medium)*
+- [A] Add a user-friendly **Changelog** page (aligned with the app's content-page convention) so users can browse release notes and updates cleanly in-app.
