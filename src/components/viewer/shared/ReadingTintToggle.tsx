@@ -5,6 +5,7 @@ import type { ReadingTint } from '@/components/viewer/viewerTypes';
 export interface ReadingTintToggleProps {
   tint: ReadingTint;
   onChange: (tint: ReadingTint) => void;
+  alwaysShowLabels?: boolean;
 }
 
 const TINT_OPTIONS: ReadonlyArray<{
@@ -17,7 +18,11 @@ const TINT_OPTIONS: ReadonlyArray<{
   { value: 'dark', label: 'Dark', icon: Moon },
 ];
 
-export function ReadingTintToggle({ tint, onChange }: ReadingTintToggleProps) {
+export function ReadingTintToggle({
+  tint,
+  onChange,
+  alwaysShowLabels = false,
+}: ReadingTintToggleProps) {
   return (
     <div
       role="group"
@@ -42,7 +47,7 @@ export function ReadingTintToggle({ tint, onChange }: ReadingTintToggleProps) {
             }`}
           >
             <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span className="hidden lg:inline">{opt.label}</span>
+            <span className={alwaysShowLabels ? undefined : 'hidden lg:inline'}>{opt.label}</span>
           </button>
         );
       })}

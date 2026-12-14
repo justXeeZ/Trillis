@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ExternalLink, Info, Loader2, RotateCw } from 'lucide-react';
+import { AlertTriangle, ExternalLink, Info, Loader2, RotateCw, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { buttonClass } from '@/components/ui/buttonStyles';
+import { buttonClass, TOUCH_TARGET_44_CLASS } from '@/components/ui/buttonStyles';
 import { ViewerErrorCard } from '@/components/viewer/shared/ViewerErrorCard';
 import { ViewerLoadingState } from '@/components/viewer/shared/ViewerLoadingState';
 import { getViewerDescriptor } from '@/components/viewer/viewerRegistry';
@@ -11,7 +11,7 @@ import type {
 } from '@/components/viewer/viewerTypes';
 import { getEmbedPolicy, type ResolvedEmbed } from '@/lib/embedResolver';
 
-const DEFAULT_EMBED_LOAD_TIMEOUT_MS = 5000;
+const DEFAULT_EMBED_LOAD_TIMEOUT_MS = 10000;
 
 function ExternalFallbackCard({
   title,
@@ -69,6 +69,8 @@ function IframeEmbedStage({
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
+  const [timeoutDismissed, setTimeoutDismissed] = useState(false);
+  const [helperDismissed, setHelperDismissed] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
   const [iframeEl, setIframeEl] = useState<HTMLIFrameElement | null>(null);
 
@@ -100,6 +102,8 @@ function IframeEmbedStage({
     setLoaded(false);
     setLoadError(false);
     setTimedOut(false);
+    setTimeoutDismissed(false);
+    setHelperDismissed(false);
     setRetryCount((prev) => prev + 1);
   };
 
@@ -115,10 +119,12 @@ function IframeEmbedStage({
   }
 
   const problematicReason = policy.knownProblematicReason;
+  const showTimeoutBanner = !loaded && timedOut && !timeoutDismissed;
+  const showProblematicHelper = Boolean(problematicReason) && !(!loaded && timedOut) && !helperDismissed;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2.5">
-      {!loaded && timedOut && (
+      {showTimeoutBanner && (
         <div
           role="status"
           data-testid="embed-timeout-banner"
@@ -154,11 +160,19 @@ function IframeEmbedStage({
               Open in new tab
               <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
             </a>
+            <button
+              type="button"
+              aria-label="Dismiss warning"
+              onClick={() => setTimeoutDismissed(true)}
+              className={`${TOUCH_TARGET_44_CLASS} rounded p-1 text-[var(--status-warning-text)] opacity-80 transition-opacity hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)]`}
+            >
+              <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            </button>
           </div>
         </div>
       )}
 
-      {problematicReason && !(!loaded && timedOut) && (
+      {showProblematicHelper && (
         <div
           role="status"
           data-testid="embed-problematic-helper"
@@ -171,19 +185,29 @@ function IframeEmbedStage({
             />
             <span>{problematicReason}</span>
           </div>
-          <a
-            href={resolvedUrl.originalUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={buttonClass({
-              variant: 'secondary',
-              size: 'xs',
-              className: 'shrink-0 gap-1 font-semibold',
-            })}
-          >
-            Open in new tab
-            <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
-          </a>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <a
+              href={resolvedUrl.originalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonClass({
+                variant: 'secondary',
+                size: 'xs',
+                className: 'shrink-0 gap-1 font-semibold',
+              })}
+            >
+              Open in new tab
+              <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+            </a>
+            <button
+              type="button"
+              aria-label="Dismiss notice"
+              onClick={() => setHelperDismissed(true)}
+              className={`${TOUCH_TARGET_44_CLASS} rounded p-1 text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)]`}
+            >
+              <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       )}
 

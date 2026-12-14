@@ -274,6 +274,7 @@ export function NotebookViewerView({
   const sourceScrollRef = useRef<HTMLDivElement | null>(null);
   const cellRefs = useRef<Map<number, HTMLElement>>(new Map());
   const sourceLineRefs = useRef<Map<number, HTMLDivElement>>(new Map());
+  const { copied: notebookCopied, copy: copyNotebook } = useCopyToClipboard(2000);
 
   const storedSource = source.kind === 'stored' ? source : null;
 
@@ -541,6 +542,12 @@ export function NotebookViewerView({
               }
             : undefined
         }
+        copy={{
+          copied: notebookCopied,
+          onCopy: () => {
+            void copyNotebook(loadedText);
+          },
+        }}
       />
 
       {mode === 'preview' ? (

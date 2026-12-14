@@ -63,7 +63,7 @@ export function PdfViewerView({
   const [passwordInput, setPasswordInput] = useState('');
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const [zoomMode, setZoomMode] = useState<ZoomMode>('fit-width');
+  const [zoomMode, setZoomMode] = useState<ZoomMode>('fit-page');
   const [customScale, setCustomScale] = useState(1);
   const [rotation, setRotation] = useState<0 | 90 | 180 | 270>(0);
   const [tint, setTint] = useState<ReadingTint>('original');
@@ -104,7 +104,7 @@ export function PdfViewerView({
   useEffect(() => {
     setCurrentPage(1);
     setRotation(0);
-    setZoomMode('fit-width');
+    setZoomMode('fit-page');
     setCustomScale(1);
     setSearchQuery('');
     setSearchMatches([]);
@@ -495,6 +495,7 @@ export function PdfViewerView({
   return (
     <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--surface-inset)]">
       <ViewerToolbar
+        layout="two-row"
         primaryPaneToggle={{
           active: outlineOpen,
           onToggle: () => setOutlineOpen((prev) => !prev),

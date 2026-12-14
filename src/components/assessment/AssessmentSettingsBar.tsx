@@ -82,8 +82,8 @@ export function AssessmentSettingsBar({
             Assessment Details
           </h3>
 
-          <div className="grid grid-cols-3 gap-3 sm:grid-cols-[1fr_2fr_1fr]">
-            <div className="col-span-3 sm:col-span-1">
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(5.75rem,auto)] gap-3 sm:grid-cols-[minmax(10rem,12rem)_13.5rem_8rem]">
+            <div className="col-span-2 sm:col-span-1">
               <FormField label="Mode" htmlFor={modeFieldId}>
                 <select
                   id={modeFieldId}
@@ -100,7 +100,7 @@ export function AssessmentSettingsBar({
               </FormField>
             </div>
 
-            <div className="col-span-2 sm:col-span-1">
+            <div className="min-w-0">
               <FormField label="Time Limit (min)" htmlFor={timeLimitFieldId}>
                 <input
                   ref={timeLimitRef}
@@ -120,24 +120,30 @@ export function AssessmentSettingsBar({
               </FormField>
             </div>
 
-            <FormField label="Passing Score (%)" htmlFor={passingScoreFieldId}>
-              <input
-                ref={passingScoreRef}
-                id={passingScoreFieldId}
-                type="number"
-                min={0}
-                max={100}
-                step={1}
-                aria-label="Passing score (%)"
-                placeholder="70"
-                value={draft.passingScorePercent ?? ''}
-                onChange={(e) => {
-                  const raw = e.target.value;
-                  onPassingScoreChange(raw === '' ? undefined : Number(raw));
-                }}
-                className={fieldInputClass()}
-              />
-            </FormField>
+            <div className="min-w-0">
+              <FormField
+                label="Passing Score"
+                labelClassName="whitespace-nowrap"
+                htmlFor={passingScoreFieldId}
+              >
+                <input
+                  ref={passingScoreRef}
+                  id={passingScoreFieldId}
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={1}
+                  aria-label="Passing score (%)"
+                  placeholder="70%"
+                  value={draft.passingScorePercent ?? ''}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    onPassingScoreChange(raw === '' ? undefined : Number(raw));
+                  }}
+                  className={fieldInputClass()}
+                />
+              </FormField>
+            </div>
           </div>
 
           <div>

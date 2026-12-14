@@ -1444,7 +1444,7 @@ describe('MaterialViewerModal', () => {
     expect(driveFrame).toHaveAttribute('referrerpolicy', 'no-referrer');
     expect(screen.queryByTestId('embed-problematic-helper')).not.toBeInTheDocument();
 
-    // SharePoint & authkey-less OneDrive surface the slim problematic-embed helper bar
+    // SharePoint & authkey-less OneDrive surface the slim problematic-embed helper bar with dismiss
     rerender(
       <MaterialViewerModal
         isOpen
@@ -1457,8 +1457,10 @@ describe('MaterialViewerModal', () => {
       />
     );
     expect(screen.getByTestId('embed-problematic-helper')).toHaveTextContent(/SharePoint/i);
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss notice' }));
+    expect(screen.queryByTestId('embed-problematic-helper')).not.toBeInTheDocument();
 
-    // Timeout banner with Retry + Open in new tab, plus onError ViewerErrorCard recovery
+    // Timeout banner with Retry + Open in new tab + Dismiss, plus onError ViewerErrorCard recovery
     vi.useFakeTimers();
     try {
       rerender(
@@ -1478,14 +1480,31 @@ describe('MaterialViewerModal', () => {
       );
       expect(screen.queryByText('Loading preview...')).not.toBeInTheDocument();
 
+      fireEvent.click(screen.getByRole('button', { name: 'Dismiss warning' }));
+      expect(screen.queryByTestId('embed-timeout-banner')).not.toBeInTheDocument();
+
+      // Re-open with a fresh key via Retry isn't visible after dismiss, so test Retry directly on a fresh mount
+      rerender(
+        <ExternalEmbedView
+          title="Slow Embed 2"
+          resolvedUrl={resolveEmbedUrl('https://vimeo.com/87654321')}
+          registerEscapeHandler={() => () => false}
+          loadTimeoutMs={50}
+        />
+      );
+      await act(async () => {
+        vi.advanceTimersByTime(60);
+      });
+      expect(screen.getByTestId('embed-timeout-banner')).toBeInTheDocument();
+
       fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
       expect(screen.queryByTestId('embed-timeout-banner')).not.toBeInTheDocument();
       expect(screen.getByText('Loading preview...')).toBeInTheDocument();
 
-      fireEvent.error(screen.getByTitle('Slow Embed'));
+      fireEvent.error(screen.getByTitle('Slow Embed 2'));
       expect(screen.getByRole('alert')).toHaveTextContent(/Preview unavailable/i);
       fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-      expect(screen.getByTitle('Slow Embed')).toBeInTheDocument();
+      expect(screen.getByTitle('Slow Embed 2')).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }

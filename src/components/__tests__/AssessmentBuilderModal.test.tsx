@@ -124,12 +124,17 @@ describe('AssessmentBuilderModal', () => {
 
     switchTab('Settings');
     expect(screen.getByLabelText('Assessment mode')).toHaveValue('assignment');
-    expect(screen.getByLabelText('Time limit (minutes)')).toHaveAttribute(
+    const timeLimitInput = screen.getByLabelText('Time limit (minutes)');
+    expect(timeLimitInput).toHaveAttribute(
       'placeholder',
       'Leave blank for untimed'
     );
-    expect(screen.getByLabelText('Time limit (minutes)')).toHaveValue(25);
-    expect(screen.getByLabelText('Passing score (%)')).toHaveValue(80);
+    expect(timeLimitInput).toHaveValue(25);
+    const passingScoreInput = screen.getByLabelText('Passing score (%)');
+    expect(passingScoreInput).toHaveValue(80);
+    expect(passingScoreInput).toHaveAttribute('placeholder', '70%');
+    expect(screen.getByText('Passing Score')).toBeInTheDocument();
+    expect(screen.queryByText('Passing Score (%)')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Shuffle questions')).toBeChecked();
 
     fireEvent.keyDown(window, { key: 'Escape' });

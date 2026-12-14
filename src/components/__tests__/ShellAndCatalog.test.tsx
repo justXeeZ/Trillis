@@ -466,7 +466,19 @@ describe('SearchModal, ExportCourseDialog, DrawerShell, and ProgressStrip Light/
       <ExportCourseDialog open={true} course={COURSES[0]} onClose={vi.fn()} />
     );
     const exportDialog = screen.getByRole('dialog', { name: 'Export Course' });
-    expect(exportDialog).toHaveClass('bg-[var(--surface-1)]', 'border-[var(--border-subtle)]');
+    expect(exportDialog).toHaveClass(
+      'bg-[var(--surface-1)]',
+      'border-[var(--border-subtle)]',
+      'flex',
+      'max-h-[90dvh]',
+      'flex-col',
+      'overflow-hidden'
+    );
+    expect(exportDialog.children[0]).toHaveClass('shrink-0');
+    expect(exportDialog.children[0]).not.toHaveClass('border-b');
+    expect(exportDialog.children[1]).toHaveClass('min-h-0', 'flex-1', 'overflow-y-auto');
+    expect(exportDialog.children[2]).toHaveClass('shrink-0');
+    expect(exportDialog.children[2]).not.toHaveClass('border-t');
     expect(exportDialog.querySelector('.rounded-full.bg-\\[var\\(--accent-purple-soft-bg\\)\\]')).not.toBeNull();
     expect(within(exportDialog).getByRole('button', { name: 'Close export dialog' })).toHaveClass(
       'max-sm:after:h-[44px]',
@@ -474,13 +486,23 @@ describe('SearchModal, ExportCourseDialog, DrawerShell, and ProgressStrip Light/
     );
 
     rerender(
-      <DrawerShell title="Sample Drawer" onClose={vi.fn()}>
+      <DrawerShell title="Sample Drawer" onClose={vi.fn()} footer={<div>Footer Actions</div>}>
         <p>Body</p>
       </DrawerShell>
     );
     const drawerDialog = screen.getByRole('dialog', { name: 'Sample Drawer' });
-    expect(drawerDialog).toHaveClass('h-dvh', 'z-[45]', 'bg-[var(--surface-1)]', 'border-[var(--border-subtle)]');
-    expect(drawerDialog.previousElementSibling).toHaveClass('z-40');
+    expect(drawerDialog).toHaveClass(
+      'h-dvh',
+      'z-[45]',
+      'overflow-hidden',
+      'overscroll-none',
+      'bg-[var(--surface-1)]',
+      'border-[var(--border-subtle)]'
+    );
+    expect(drawerDialog.children[0]).toHaveClass('shrink-0', 'border-b');
+    expect(drawerDialog.children[1]).toHaveClass('min-h-0', 'flex-1', 'overflow-y-auto', 'overscroll-contain');
+    expect(drawerDialog.children[2]).toHaveClass('shrink-0', 'border-t');
+    expect(drawerDialog.previousElementSibling).toHaveClass('z-40', 'touch-none', 'overscroll-none');
     expect(document.activeElement).toBe(drawerDialog);
     expect(within(drawerDialog).getByRole('button', { name: 'Close drawer' })).toHaveClass(
       'max-sm:after:h-[44px]',
@@ -500,7 +522,7 @@ describe('SearchModal, ExportCourseDialog, DrawerShell, and ProgressStrip Light/
     expect(within(stripEl).getAllByText('1 Learning').length).toBeGreaterThanOrEqual(1);
     expect(within(stripEl).getAllByText('1 Skipped').length).toBeGreaterThanOrEqual(1);
     for (const pill of within(stripEl).getAllByRole('button', { pressed: false })) {
-      expect(pill).toHaveClass('max-sm:after:h-[44px]', 'max-sm:after:w-[44px]');
+      expect(pill).toHaveClass('max-sm:after:h-[44px]', 'max-sm:after:-inset-x-0.5');
     }
   });
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { ChevronDown, ChevronUp, Search, X } from 'lucide-react';
+import { TOUCH_TARGET_COMPACT_CLASS } from '@/components/ui/buttonStyles';
 import type { RegisterEscapeHandler } from '@/components/viewer/viewerTypes';
 import { ViewerToolbarButton } from './ViewerToolbarButton';
 
@@ -17,6 +18,7 @@ export interface ViewerSearchBarProps {
   buttonAriaLabel?: string;
   countLabel?: string;
   hideStepControls?: boolean;
+  alwaysShowButtonLabel?: boolean;
   countTestId?: string;
   registerEscapeHandler?: RegisterEscapeHandler;
 }
@@ -35,6 +37,7 @@ export function ViewerSearchBar({
   buttonAriaLabel = 'Search in document',
   countLabel,
   hideStepControls = false,
+  alwaysShowButtonLabel = false,
   countTestId,
   registerEscapeHandler,
 }: ViewerSearchBarProps) {
@@ -68,10 +71,12 @@ export function ViewerSearchBar({
         onClick={handleToggle}
         aria-label={buttonAriaLabel}
         title={buttonLabel}
-        className="px-1.5 sm:px-2"
+        className={alwaysShowButtonLabel ? 'px-2' : 'px-1.5 sm:px-2'}
       >
         <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span className="hidden sm:inline">{buttonLabel}</span>
+        <span className={alwaysShowButtonLabel ? undefined : 'hidden sm:inline'}>
+          {buttonLabel}
+        </span>
       </ViewerToolbarButton>
 
       {open ? (
@@ -119,7 +124,7 @@ export function ViewerSearchBar({
                   onClick={() => onStepMatch(-1)}
                   disabled={matchCount === 0}
                   aria-label="Previous match"
-                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] disabled:opacity-35"
+                  className={`${TOUCH_TARGET_COMPACT_CLASS} inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] disabled:opacity-35`}
                 >
                   <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -128,7 +133,7 @@ export function ViewerSearchBar({
                   onClick={() => onStepMatch(1)}
                   disabled={matchCount === 0}
                   aria-label="Next match"
-                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] disabled:opacity-35"
+                  className={`${TOUCH_TARGET_COMPACT_CLASS} inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] disabled:opacity-35`}
                 >
                   <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -141,7 +146,7 @@ export function ViewerSearchBar({
                 onOpenChange(false);
               }}
               aria-label="Close search"
-              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
+              className={`${TOUCH_TARGET_COMPACT_CLASS} inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)]`}
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>

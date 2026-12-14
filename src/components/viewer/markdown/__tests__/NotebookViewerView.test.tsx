@@ -120,6 +120,36 @@ describe('NotebookViewerView', () => {
     expect(wrapBtn).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('provides Copy button across Preview and Source tabs', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+
+    const jsonText = JSON.stringify(SAMPLE_NOTEBOOK);
+    render(
+      <NotebookViewerView
+        source={makeNotebookSource(jsonText)}
+        title="Lab Notebook"
+        registerEscapeHandler={() => () => undefined}
+      />
+    );
+
+    const copyBtn = screen.getByRole('button', { name: 'Copy' });
+    fireEvent.click(copyBtn);
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith(jsonText);
+    });
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Source' }));
+    const sourceCopyBtn = screen.getByRole('button', { name: /Copy|Copied/i });
+    fireEvent.click(sourceCopyBtn);
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledTimes(2);
+    });
+  });
+
   it('reads blob via readBlobAsText when textTooLarge is true but blob.size <= 25 MB', async () => {
     const jsonText = JSON.stringify(SAMPLE_NOTEBOOK);
     render(

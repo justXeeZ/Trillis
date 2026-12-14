@@ -72,7 +72,7 @@ export function DocxViewerView({
   });
   const [numPages, setNumPages] = useState<number>(0);
   const [currentPage, setCurrentPage] = useState<number>(1);
-  const [zoomMode, setZoomMode] = useState<DocxZoomMode>('fit-width');
+  const [zoomMode, setZoomMode] = useState<DocxZoomMode>('fit-page');
   const [manualZoom, setManualZoom] = useState<number>(1);
   const [tint, setTint] = useState<ReadingTint>('original');
   const [outlineOpen, setOutlineOpen] = useState<boolean>(false);
@@ -105,7 +105,7 @@ export function DocxViewerView({
     setRenderedEl(null);
     setNumPages(0);
     setCurrentPage(1);
-    setZoomMode('fit-width');
+    setZoomMode('fit-page');
     setManualZoom(1);
 
     const loadDocx = async () => {
@@ -500,6 +500,7 @@ export function DocxViewerView({
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-[var(--surface-inset)]">
       <ViewerToolbar
+        layout="two-row"
         primaryPaneToggle={{
           active: outlineOpen,
           onToggle: () => setOutlineOpen((prev) => !prev),

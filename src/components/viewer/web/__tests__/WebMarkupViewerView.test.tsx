@@ -40,7 +40,7 @@ describe('WebMarkupViewerView', () => {
     );
 
     expect(screen.getByRole('tab', { name: 'Preview' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText('Sandboxed preview (scripts disabled)')).toBeInTheDocument();
+    expect(screen.getByText('Sandboxed (no scripts)')).toBeInTheDocument();
 
     const iframe = screen.getByTitle('Course Handout') as HTMLIFrameElement;
     expect(iframe.tagName).toBe('IFRAME');
@@ -64,10 +64,23 @@ describe('WebMarkupViewerView', () => {
       />
     );
 
+    fireEvent.click(screen.getByRole('tab', { name: 'Preview' }));
+    expect(screen.queryByRole('button', { name: 'Search in HTML source' })).not.toBeInTheDocument();
+
     fireEvent.click(screen.getByRole('tab', { name: 'Source' }));
     expect(screen.queryByTitle('Course Handout')).not.toBeInTheDocument();
     expect(screen.getAllByText('div').length).toBeGreaterThan(0);
     expect(screen.getByText('"card"')).toBeInTheDocument();
+
+    const searchToggle = screen.getByRole('button', { name: 'Search in document' });
+    fireEvent.click(searchToggle);
+    const searchInput = screen.getByLabelText('Search in HTML source');
+    fireEvent.change(searchInput, { target: { value: 'div' } });
+    expect(screen.getByTestId('web-search-count')).toHaveTextContent('1/2');
+    fireEvent.click(screen.getByRole('button', { name: 'Next match' }));
+    expect(screen.getByTestId('web-search-count')).toHaveTextContent('2/2');
+    fireEvent.keyDown(searchInput, { key: 'Escape' });
+    expect(screen.queryByLabelText('Search in HTML source')).not.toBeInTheDocument();
 
     const wrapBtn = screen.getByRole('button', { name: /Wrap/i });
     expect(wrapBtn).toHaveAttribute('aria-pressed', 'false');

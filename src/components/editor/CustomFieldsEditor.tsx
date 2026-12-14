@@ -85,7 +85,7 @@ export function CustomFieldsEditor({
                 <div key={fIdx} className="space-y-1.5 p-2.5">
                   <div className="flex flex-wrap items-center gap-2 sm:grid sm:grid-cols-12 sm:items-start">
                     {/* Type dropdown: 1st visually on row 1 (mobile) & col 1-2 (desktop), 1st in Tab order */}
-                    <div className="order-1 min-w-0 flex-1 sm:order-none sm:col-span-2">
+                    <div className="order-1 shrink-0 sm:order-none sm:col-span-2">
                       <select
                         value={field.type}
                         onChange={(e) => {
@@ -185,7 +185,7 @@ export function CustomFieldsEditor({
                     </div>
 
                     {/* Toolbar: beside Type on mobile (order-2), end on desktop (sm:col-span-2), last in Tab order */}
-                    <div className="order-2 flex shrink-0 items-center justify-end gap-1 max-sm:gap-1.5 sm:order-none sm:col-span-2">
+                    <div className="order-2 ml-auto flex shrink-0 items-center justify-end gap-1 max-sm:gap-1.5 sm:order-none sm:col-span-2 sm:ml-0">
                       <ReorderButtons
                         canMoveUp={fIdx > 0}
                         canMoveDown={fIdx < customFields.length - 1}
