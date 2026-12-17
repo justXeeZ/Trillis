@@ -378,7 +378,9 @@ describe('PdfViewerView & PDF utilities', () => {
     // Internal link navigates to page 2
     fireEvent.click(screen.getByRole('button', { name: 'Go to linked section' }));
     await waitFor(() => {
-      expect(screen.getByLabelText('Current page')).toHaveValue('2');
+      expect(
+        screen.getByRole('button', { name: /Current page, 2 of/i })
+      ).toBeInTheDocument();
     });
   });
 
@@ -447,7 +449,9 @@ describe('PdfViewerView & PDF utilities', () => {
     fireEvent.click(sectionBtns[0]);
 
     await waitFor(() => {
-      expect(screen.getByLabelText('Current page')).toHaveValue('2');
+      expect(
+        screen.getByRole('button', { name: /Current page, 2 of/i })
+      ).toBeInTheDocument();
     });
 
     // Re-open and test mobile Escape handler consumes Escape
@@ -503,7 +507,9 @@ describe('PdfViewerView & PDF utilities', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Next match' }));
     expect(screen.getByTestId('pdf-search-count')).toHaveTextContent('2/2');
-    expect(screen.getByLabelText('Current page')).toHaveValue('2');
+    expect(
+      screen.getByRole('button', { name: /Current page, 2 of/i })
+    ).toBeInTheDocument();
 
     // Zoom & Rotate
     const initialZoom = screen.getByTestId('pdf-zoom-readout').textContent;
@@ -819,6 +825,7 @@ describe('PdfViewerView & PDF utilities', () => {
       });
 
       // Navigate currentPage to 8 so page 1 is eligible for LRU eviction when 8 pages become active
+      fireEvent.click(screen.getByRole('button', { name: /Current page, 1 of/i }));
       const pageInput = screen.getByLabelText('Current page');
       fireEvent.change(pageInput, { target: { value: '8' } });
       fireEvent.submit(pageInput.closest('form') as HTMLFormElement);
@@ -985,9 +992,13 @@ describe('PdfViewerView & PDF utilities', () => {
 
       // ArrowRight / ArrowLeft step pages
       fireEvent.keyDown(window, { key: 'ArrowRight' });
-      expect(screen.getByLabelText('Current page')).toHaveValue('2');
+      expect(
+        screen.getByRole('button', { name: /Current page, 2 of/i })
+      ).toBeInTheDocument();
       fireEvent.keyDown(window, { key: 'ArrowLeft' });
-      expect(screen.getByLabelText('Current page')).toHaveValue('1');
+      expect(
+        screen.getByRole('button', { name: /Current page, 1 of/i })
+      ).toBeInTheDocument();
 
       // Zoom in then click % readout to reset to 100%
       fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
@@ -995,9 +1006,10 @@ describe('PdfViewerView & PDF utilities', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Reset zoom to 100%' }));
       expect(screen.getByTestId('pdf-zoom-readout')).toHaveTextContent('100%');
 
-      // Debounced Fit recalculation on ResizeObserver
+      // Debounced Fit recalculation on ResizeObserver (Fit starts on Fit Page, second click enters Fit Width)
       vi.useFakeTimers();
-      fireEvent.click(screen.getByRole('button', { name: 'Fit Width' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Fit Page' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Fit Page (click for Fit Width)' }));
       Object.defineProperty(scrollContainer, 'clientWidth', { configurable: true, value: 432 });
       act(() => {
         for (const cb of resizeCallbacks) cb();

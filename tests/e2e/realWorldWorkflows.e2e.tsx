@@ -755,7 +755,7 @@ describe('Tier 4: Real-World End-to-End Student & Instructor Workflows', () => {
       'src',
       expect.stringContaining('https://www.youtube-nocookie.com/embed/ZA-tUyM_y7s')
     );
-    expect(ytIframe).toHaveAttribute('referrerPolicy', 'no-referrer');
+    expect(ytIframe).toHaveAttribute('referrerPolicy', 'strict-origin-when-cross-origin');
     fireEvent.keyDown(window, { key: 'Escape' });
 
     // Trigger leaving-app ConfirmDialog on generic external link

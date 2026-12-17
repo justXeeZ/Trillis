@@ -18,6 +18,7 @@ export interface DialogHeaderProps {
   subtitle?: ReactNode;
   onClose?: () => void;
   closeLabel?: string;
+  className?: string;
 }
 
 /**
@@ -32,9 +33,10 @@ export function DialogHeader({
   subtitle,
   onClose,
   closeLabel = 'Close dialog',
+  className = 'mb-3',
 }: DialogHeaderProps) {
   return (
-    <div className="mb-3 flex items-start justify-between gap-3">
+    <div className={`flex items-start justify-between gap-3 ${className}`.trim()}>
       <div className={`flex min-w-0 gap-2.5 ${subtitle ? 'items-start' : 'items-center'}`}>
         <span
           aria-hidden="true"

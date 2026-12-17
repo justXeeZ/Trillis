@@ -224,6 +224,7 @@ describe('Viewer shared primitives', () => {
     const fitPageBtn = screen.getByRole('button', { name: 'Fit Page' });
     expect(fitPageBtn.className).not.toContain('hidden sm:inline-flex');
     expect(fitPageBtn).toHaveTextContent('Fit PFit Page');
+    expect(fitPageBtn.querySelector('svg')).not.toBeNull();
 
     const zoomOutBtn = screen.getByRole('button', { name: 'Zoom out' });
     expect(zoomOutBtn.className).toContain('w-6');
@@ -231,53 +232,130 @@ describe('Viewer shared primitives', () => {
 
     const resetBtn = screen.getByTestId('zoom-readout');
     expect(resetBtn.tagName).toBe('BUTTON');
-    expect(resetBtn.className).toContain('min-w-[2.6rem]');
+    expect(resetBtn.className).toContain('min-w-[2.45rem]');
     expect(resetBtn).toHaveAttribute('aria-label', 'Reset zoom to 100%');
     fireEvent.click(resetBtn);
     expect(onReset).toHaveBeenCalledTimes(1);
   });
 
-  it('ViewerPageNav handles editable clamping, Escape revert, and non-editable counters', () => {
+  it('ViewerToolbar layout="two-row" renders spaced top row, single cycling Fit toggle, always-labeled tint filters, and full Search button', () => {
+    const onFitWidth = vi.fn();
+    const onFitPage = vi.fn();
+
+    render(
+      <ViewerToolbar
+        layout="two-row"
+        primaryPaneToggle={{
+          active: false,
+          onToggle: vi.fn(),
+          label: 'Outline',
+          ariaLabel: 'Toggle outline',
+          icon: 'outline',
+        }}
+        pageNav={{
+          current: 1,
+          total: 5,
+          onChange: vi.fn(),
+          ariaLabelPrefix: 'Page',
+        }}
+        zoom={{
+          label: '100%',
+          onZoomOut: vi.fn(),
+          onZoomIn: vi.fn(),
+          onResetZoom: vi.fn(),
+          canZoomOut: true,
+          canZoomIn: true,
+          onFitWidth,
+          isFitWidth: false,
+          fitWidthLabel: 'Fit Width',
+          onFitPage,
+          isFitPage: true,
+          fitPageLabel: 'Fit Page',
+        }}
+        rotate={{ onRotate: vi.fn() }}
+        tint={{ value: 'original', onChange: vi.fn() }}
+        search={{
+          open: false,
+          onOpenChange: vi.fn(),
+          query: '',
+          onQueryChange: vi.fn(),
+          matchCount: 0,
+          activeMatchIndex: 0,
+          onStepMatch: vi.fn(),
+        }}
+      />
+    );
+
+    const toolbar = screen.getByRole('toolbar', { name: 'Viewer controls' });
+    expect(toolbar.className).toContain('flex-col');
+
+    // Single cycling Fit toggle keeps "Fit" label + icon and starts on Fit Page -> switches to Fit Width
+    const fitToggle = screen.getByRole('button', { name: 'Fit Page (click for Fit Width)' });
+    expect(fitToggle).toHaveTextContent('Fit');
+    expect(fitToggle).toHaveAttribute('aria-pressed', 'true');
+    expect(fitToggle.querySelector('svg')).not.toBeNull();
+    fireEvent.click(fitToggle);
+    expect(onFitWidth).toHaveBeenCalledTimes(1);
+
+    // Bottom row shows full filter labels and uncompacted Search label across all viewports
+    for (const label of ['Original', 'Cream', 'Dark']) {
+      const btn = screen.getByRole('button', { name: label });
+      expect(btn.querySelector('span')?.className ?? '').not.toContain('hidden');
+    }
+    const searchBtn = screen.getByRole('button', { name: 'Search in document' });
+    expect(searchBtn.querySelector('span')?.className ?? '').not.toContain('hidden');
+  });
+
+  it('ViewerPageNav handles click-to-edit clamping, Escape revert, and non-editable counters', () => {
     const onChange = vi.fn();
     const { rerender } = render(
       <ViewerPageNav
         current={2}
         total={10}
         onChange={onChange}
-        editable
         ariaLabelPrefix="Page"
         counterTestId="page-counter"
       />
     );
 
+    // Renders compact click-to-edit readout button at rest
+    const counterBtn = screen.getByTestId('page-counter');
+    expect(counterBtn.tagName).toBe('BUTTON');
+    expect(counterBtn).toHaveTextContent('2 / 10');
+
+    // Click readout to open inline numeric input
+    fireEvent.click(counterBtn);
     const input = screen.getByLabelText('Current page') as HTMLInputElement;
     expect(input.value).toBe('2');
+    expect(input.className).toContain('w-9');
+    expect(input.className).toContain('sm:w-11');
 
-    // Typing Escape reverts without calling onChange
-    fireEvent.focus(input);
+    // Typing Escape reverts without calling onChange and closes editor
     fireEvent.change(input, { target: { value: '9' } });
     fireEvent.keyDown(input, { key: 'Escape' });
-    expect(input.value).toBe('2');
     expect(onChange).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText('Current page')).not.toBeInTheDocument();
+    expect(screen.getByTestId('page-counter')).toHaveTextContent('2 / 10');
 
     // Out-of-bounds submit clamps to [1, total]
-    fireEvent.focus(input);
-    fireEvent.change(input, { target: { value: '99' } });
-    fireEvent.submit(input.closest('form') as HTMLFormElement);
+    fireEvent.click(screen.getByTestId('page-counter'));
+    const input2 = screen.getByLabelText('Current page') as HTMLInputElement;
+    fireEvent.change(input2, { target: { value: '99' } });
+    fireEvent.submit(input2.closest('form') as HTMLFormElement);
     expect(onChange).toHaveBeenCalledWith(10);
 
-    // Non-editable counter mode & mobile-compact classes
-    expect(input.className).toContain('w-8');
-    expect(input.className).toContain('sm:w-11');
+    // Explicit non-editable counter mode & mobile-compact classes
     rerender(
       <ViewerPageNav
         current={3}
         total={7}
         onChange={onChange}
+        editable={false}
         ariaLabelPrefix="Slide"
         counterTestId="slide-counter"
       />
     );
+    expect(screen.getByTestId('slide-counter').tagName).toBe('SPAN');
     expect(screen.getByTestId('slide-counter')).toHaveTextContent('3 / 7');
     expect(screen.getByRole('button', { name: 'Next slide' }).className).toContain('w-6');
     fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));

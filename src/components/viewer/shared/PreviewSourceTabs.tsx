@@ -1,5 +1,5 @@
 import { Code2, Eye } from 'lucide-react';
-import { TOUCH_TARGET_44_CLASS } from '@/components/ui/buttonStyles';
+import { TOUCH_TARGET_COMPACT_CLASS } from '@/components/ui/buttonStyles';
 
 export type PreviewSourceMode = 'preview' | 'source';
 
@@ -37,7 +37,7 @@ export function PreviewSourceTabs({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(option.id)}
-            className={`${TOUCH_TARGET_44_CLASS} inline-flex items-center gap-1 rounded px-2.5 py-1 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] ${
+            className={`${TOUCH_TARGET_COMPACT_CLASS} inline-flex items-center gap-1 rounded px-2.5 py-1 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] ${
               active
                 ? 'bg-[var(--solid-bg)] text-[var(--solid-text)] shadow-xs'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'

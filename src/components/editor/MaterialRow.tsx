@@ -7,7 +7,9 @@ import {
 } from '@/components/editor/MaterialUploadPanel';
 import { ReorderButtons } from '@/components/editor/ReorderButtons';
 import { ResourceKindSelect } from '@/components/editor/ResourceKindSelect';
+import { TOUCH_TARGET_COMPACT_CLASS } from '@/components/ui/buttonStyles';
 import { DangerButton } from '@/components/ui/DangerButton';
+import { SegmentedFilterTray, type SegmentedFilterOption } from '@/components/ui/SegmentedFilterTray';
 import { fieldInputClass } from '@/components/ui/formFieldStyles';
 import type { ResourceMode, RowFeedback } from '@/hooks/useMaterialsEditorState';
 import { getExpectedExtensionsHint } from '@/lib/materialValidation';
@@ -65,12 +67,19 @@ export function MaterialRow({
   const expectedHint = getExpectedExtensionsHint(res.kind);
   const showInteractiveTab = res.kind === 'exam' || res.kind === 'assignment';
 
-  const modeBtnClass = (active: boolean) =>
-    `inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] ${
-      active
-        ? 'bg-[var(--solid-bg)] text-[var(--solid-text)]'
-        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-    }`;
+  const modeOptions: SegmentedFilterOption<ResourceMode>[] = [
+    { id: 'link', label: 'Link', icon: <Link2 className="h-3 w-3 shrink-0" aria-hidden="true" /> },
+    { id: 'upload', label: 'Upload', icon: <Upload className="h-3 w-3 shrink-0" aria-hidden="true" /> },
+    ...(showInteractiveTab
+      ? [
+          {
+            id: 'interactive' as const,
+            label: 'Interactive',
+            icon: <ClipboardList className="h-3 w-3 shrink-0" aria-hidden="true" />,
+          },
+        ]
+      : []),
+  ];
 
   return (
     <div
@@ -103,26 +112,14 @@ export function MaterialRow({
           data-testid="material-source-row"
           className="order-4 flex w-full flex-wrap items-center gap-1.5 sm:contents"
         >
-          <div
-            role="group"
-            aria-label="Material source mode"
-            className="inline-flex shrink-0 flex-wrap rounded border border-[var(--border-strong)] bg-[var(--surface-inset)] p-0.5 sm:order-3"
-          >
-            <button type="button" onClick={() => onSwitchMode('link')} aria-pressed={mode === 'link'} className={modeBtnClass(mode === 'link')}>
-              <Link2 className="h-3 w-3" />
-              Link
-            </button>
-            <button type="button" onClick={() => onSwitchMode('upload')} aria-pressed={mode === 'upload'} className={modeBtnClass(mode === 'upload')}>
-              <Upload className="h-3 w-3" />
-              Upload
-            </button>
-            {showInteractiveTab && (
-              <button type="button" onClick={() => onSwitchMode('interactive')} aria-pressed={mode === 'interactive'} className={modeBtnClass(mode === 'interactive')}>
-                <ClipboardList className="h-3 w-3" />
-                Interactive
-              </button>
-            )}
-          </div>
+          <SegmentedFilterTray
+            options={modeOptions}
+            value={mode}
+            onChange={onSwitchMode}
+            ariaLabel="Material source mode"
+            size="xs"
+            className="shrink-0 sm:order-3"
+          />
 
           {mode === 'link' && (
             <input
@@ -160,7 +157,7 @@ export function MaterialRow({
             aria-pressed={Boolean(res.recommended)}
             aria-label={res.recommended ? 'Unpin recommended material' : 'Pin as recommended'}
             title={res.recommended ? 'Pinned as recommended' : 'Pin as recommended'}
-            className={`inline-flex items-center gap-1 rounded border px-1.5 py-1 text-[11px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] focus-visible:ring-offset-2 ${
+            className={`${TOUCH_TARGET_COMPACT_CLASS} inline-flex items-center gap-1 rounded border px-1.5 py-1 text-[11px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] focus-visible:ring-offset-2 ${
               res.recommended
                 ? 'border-[var(--recommended-border)] bg-[var(--recommended-label-bg)] text-[var(--recommended-accent)]'
                 : 'border-[var(--border-strong)] bg-[var(--surface-1)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]'
@@ -177,7 +174,13 @@ export function MaterialRow({
             downLabel="Move material down"
           />
 
-          <DangerButton size="xs" onClick={onRemove} title="Delete material" aria-label="Remove material">
+          <DangerButton
+            size="xs"
+            touchTargetCompact
+            onClick={onRemove}
+            title="Delete material"
+            aria-label="Remove material"
+          >
             <Trash2 className="h-3 w-3" />
           </DangerButton>
         </div>

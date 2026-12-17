@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveEmbedUrl } from '@/lib/embedResolver';
+import { getEmbedPolicy, resolveEmbedUrl } from '@/lib/embedResolver';
 
 describe('embedResolver', () => {
   it('resolves Google Drive file, open, and uc links and marks Drive folders non-embeddable', () => {
@@ -149,7 +149,7 @@ describe('embedResolver', () => {
     });
   });
 
-  it('resolves YouTube (with optional timestamps) and Vimeo URLs', () => {
+  it('resolves YouTube videos, playlists, and Vimeo URLs', () => {
     expect(resolveEmbedUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=1m30s')).toEqual({
       kind: 'youtube',
       embedUrl: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?start=90',
@@ -164,16 +164,40 @@ describe('embedResolver', () => {
       embeddable: true,
     });
 
-    expect(resolveEmbedUrl('https://www.youtube.com/playlist?list=PL12345')).toMatchObject({
-      kind: 'external',
-      embedUrl: null,
-      embeddable: false,
+    expect(resolveEmbedUrl('https://www.youtube.com/playlist?list=PL12345')).toEqual({
+      kind: 'youtube',
+      embedUrl: 'https://www.youtube-nocookie.com/embed/videoseries?list=PL12345',
+      originalUrl: 'https://www.youtube.com/playlist?list=PL12345',
+      providerLabel: 'YouTube',
+      embeddable: true,
+    });
+
+    expect(resolveEmbedUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL12345&t=30')).toEqual({
+      kind: 'youtube',
+      embedUrl: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?start=30&list=PL12345',
+      originalUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL12345&t=30',
+      providerLabel: 'YouTube',
+      embeddable: true,
+    });
+
+    expect(resolveEmbedUrl('https://youtu.be/dQw4w9WgXcQ#t=45s')).toMatchObject({
+      kind: 'youtube',
+      embedUrl: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?start=45',
+      embeddable: true,
     });
 
     expect(resolveEmbedUrl('https://vimeo.com/channels/staffpicks/12345678')).toEqual({
       kind: 'vimeo',
       embedUrl: 'https://player.vimeo.com/video/12345678?dnt=1',
       originalUrl: 'https://vimeo.com/channels/staffpicks/12345678',
+      providerLabel: 'Vimeo',
+      embeddable: true,
+    });
+
+    expect(resolveEmbedUrl('https://vimeo.com/12345678/abc987def')).toEqual({
+      kind: 'vimeo',
+      embedUrl: 'https://player.vimeo.com/video/12345678?h=abc987def&dnt=1',
+      originalUrl: 'https://vimeo.com/12345678/abc987def',
       providerLabel: 'Vimeo',
       embeddable: true,
     });
@@ -357,6 +381,72 @@ describe('embedResolver', () => {
       originalUrl: 'https://vimeo.com/not-numeric',
       providerLabel: 'External Link',
       embeddable: false,
+    });
+  });
+
+  it('derives per-provider referrerPolicy and known-problematic flags', () => {
+    expect(getEmbedPolicy(resolveEmbedUrl('https://youtu.be/dQw4w9WgXcQ'))).toEqual({
+      referrerPolicy: 'strict-origin-when-cross-origin',
+      knownProblematicReason: null,
+    });
+
+    expect(
+      getEmbedPolicy(resolveEmbedUrl('https://www.youtube.com/playlist?list=PL12345'))
+    ).toEqual({
+      referrerPolicy: 'strict-origin-when-cross-origin',
+      knownProblematicReason: null,
+    });
+
+    expect(getEmbedPolicy(resolveEmbedUrl('https://vimeo.com/12345678'))).toEqual({
+      referrerPolicy: 'strict-origin-when-cross-origin',
+      knownProblematicReason: null,
+    });
+
+    expect(
+      getEmbedPolicy(resolveEmbedUrl('https://drive.google.com/file/d/1AbCd/view'))
+    ).toEqual({
+      referrerPolicy: 'no-referrer',
+      knownProblematicReason: null,
+    });
+
+    expect(
+      getEmbedPolicy(
+        resolveEmbedUrl(
+          'https://onedrive.live.com/embed?resid=8AEB5BCD784A29FE!s8a332885182948708e112289e37da96d'
+        )
+      )
+    ).toEqual({
+      referrerPolicy: 'no-referrer',
+      knownProblematicReason:
+        'This OneDrive embed link lacks an access key and may refuse in-app preview.',
+    });
+
+    expect(
+      getEmbedPolicy(
+        resolveEmbedUrl(
+          'https://onedrive.live.com/embed?cid=123&resid=123%21456&authkey=!XYZ'
+        )
+      )
+    ).toEqual({
+      referrerPolicy: 'no-referrer',
+      knownProblematicReason: null,
+    });
+
+    expect(
+      getEmbedPolicy(
+        resolveEmbedUrl(
+          'https://contoso.sharepoint.com/sites/cs/_layouts/15/embed.aspx?id=%2Fsites%2Fcs%2Flab.pdf'
+        )
+      )
+    ).toEqual({
+      referrerPolicy: 'no-referrer',
+      knownProblematicReason:
+        'SharePoint previews often require organization sign-in or restrict in-app framing.',
+    });
+
+    expect(getEmbedPolicy(null)).toEqual({
+      referrerPolicy: 'no-referrer',
+      knownProblematicReason: null,
     });
   });
 });

@@ -112,7 +112,10 @@ export interface MetaCapability {
   content: ReactNode;
 }
 
+export type ViewerToolbarLayout = 'adaptive' | 'two-row';
+
 export interface ViewerToolbarCapabilities {
+  layout?: ViewerToolbarLayout;
   viewMode?: ViewModeCapability;
   primaryPaneToggle?: PaneToggleCapability;
   meta?: MetaCapability[];

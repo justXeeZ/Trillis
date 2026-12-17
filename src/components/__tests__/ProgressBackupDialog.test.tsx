@@ -23,6 +23,12 @@ describe('ProgressBackupDialog', () => {
       </ProgressProvider>
     );
 
+    const dialog = screen.getByRole('dialog', { name: 'Backup & Restore Progress' });
+    expect(dialog).toHaveClass('flex', 'max-h-[90dvh]', 'flex-col', 'overflow-hidden');
+    expect(dialog.children[0]).toHaveClass('shrink-0');
+    expect(dialog.children[0]).not.toHaveClass('border-b');
+    expect(dialog.children[1]).toHaveClass('min-h-0', 'flex-1', 'overflow-y-auto', 'overscroll-contain', 'pb-4');
+
     const closeBtn = screen.getByRole('button', { name: 'Close backup dialog' });
     expect(closeBtn).toHaveClass('max-sm:after:h-[44px]', 'max-sm:after:w-[44px]');
 
@@ -56,6 +62,12 @@ describe('ProgressBackupDialog', () => {
       },
       bookmarks: ['guide101-quick-start'],
     });
+
+    const dialog = screen.getByRole('dialog', { name: 'Backup & Restore Progress' });
+    expect(dialog).toHaveClass('flex', 'max-h-[90dvh]', 'flex-col', 'overflow-hidden');
+    expect(dialog.children[0]).toHaveClass('shrink-0');
+    expect(dialog.children[0]).not.toHaveClass('border-b');
+    expect(dialog.children[1]).toHaveClass('min-h-0', 'flex-1', 'overflow-y-auto', 'overscroll-contain', 'pb-4');
 
     const closeBtn = screen.getByRole('button', { name: 'Close backup dialog' });
     expect(closeBtn).toHaveClass('max-sm:after:h-[44px]', 'max-sm:after:w-[44px]');

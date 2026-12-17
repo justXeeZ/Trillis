@@ -4,6 +4,7 @@ import { MathFieldFeedback } from '@/components/assessment/MathFieldFeedback';
 import { QuestionAnswerOptionsEditor } from '@/components/assessment/QuestionAnswerOptionsEditor';
 import { QuestionHeaderImage } from '@/components/assessment/QuestionHeaderImage';
 import { DangerButton } from '@/components/ui/DangerButton';
+import { SegmentedFilterTray } from '@/components/ui/SegmentedFilterTray';
 import { FilePickerButton } from '@/components/ui/FilePickerButton';
 import { FormField } from '@/components/ui/FormField';
 import { fieldInputClass } from '@/components/ui/formFieldStyles';
@@ -227,44 +228,21 @@ export function QuestionEditorPane({
           </div>
         ) : (
           <div className="dashed-box flex flex-nowrap items-center gap-2 rounded-lg bg-[var(--surface-inset)] px-2.5 py-1.5">
-            <div
-              role="group"
-              aria-label="Question image source mode"
-              className="inline-flex shrink-0 rounded border border-[var(--border-strong)] bg-[var(--surface-1)] p-0.5"
-            >
-              <button
-                type="button"
-                aria-pressed={imageSourceMode === 'link'}
-                onClick={() => {
-                  onClearImageError();
-                  setImageSourceMode('link');
-                }}
-                className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] ${
-                  imageSourceMode === 'link'
-                    ? 'bg-[var(--solid-bg)] text-[var(--solid-text)]'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                <Link2 className="h-3 w-3" aria-hidden="true" />
-                Link
-              </button>
-              <button
-                type="button"
-                aria-pressed={imageSourceMode === 'upload'}
-                onClick={() => {
-                  onClearImageError();
-                  setImageSourceMode('upload');
-                }}
-                className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] ${
-                  imageSourceMode === 'upload'
-                    ? 'bg-[var(--solid-bg)] text-[var(--solid-text)]'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                <Upload className="h-3 w-3" aria-hidden="true" />
-                Upload
-              </button>
-            </div>
+            <SegmentedFilterTray
+              options={[
+                { id: 'link', label: 'Link', icon: <Link2 className="h-3 w-3 shrink-0" aria-hidden="true" /> },
+                { id: 'upload', label: 'Upload', icon: <Upload className="h-3 w-3 shrink-0" aria-hidden="true" /> },
+              ]}
+              value={imageSourceMode}
+              onChange={(nextMode) => {
+                onClearImageError();
+                setImageSourceMode(nextMode);
+              }}
+              ariaLabel="Question image source mode"
+              size="xs"
+              surface="surface-1"
+              className="shrink-0"
+            />
 
             {imageSourceMode === 'link' ? (
               <input

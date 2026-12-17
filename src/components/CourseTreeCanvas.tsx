@@ -9,7 +9,7 @@ import {
   type RefObject,
   type SyntheticEvent,
 } from 'react';
-import { ZoomIn, ZoomOut, RotateCcw, Maximize2 } from 'lucide-react';
+import { ZoomControls } from '@/components/ui/ZoomControls';
 import { useCanvasViewport } from '@/hooks/useCanvasViewport';
 import { DEFAULT_PAN_SLACK } from '@/lib/canvasViewport';
 import { isLeafChapter, isSupplementTrackable } from '@/lib/courseItems';
@@ -23,7 +23,6 @@ import {
   type TreeLayout,
 } from '@/lib/layoutTree';
 import type { Chapter, LessonStatus, SpineSupplement } from '@/types/course';
-import { Button } from '@/components/ui/Button';
 import {
   computeChapterStats,
   computeSpineSupplementStats,
@@ -981,6 +980,7 @@ export function CourseTreeCanvas({
   }, []);
 
   const [measuredWidth, setMeasuredWidth] = useState(0);
+  const [zoomMode, setZoomMode] = useState<'reset' | 'fit' | 'custom'>('reset');
 
   const baseScale = useMemo(
     () => computeTreeBaseScale(layout.width, measuredWidth),
@@ -1029,6 +1029,7 @@ export function CourseTreeCanvas({
     if (prevLayoutKeyRef.current !== layoutKey) {
       prevLayoutKeyRef.current = layoutKey;
       hasUserInteractedRef.current = false;
+      setZoomMode('reset');
     }
 
     const cw = measureViewport().width;
@@ -1053,6 +1054,7 @@ export function CourseTreeCanvas({
 
   const handleFit = useCallback(() => {
     hasUserInteractedRef.current = true;
+    setZoomMode('fit');
     const cw = measureViewport().width;
     if (cw > 0) setMeasuredWidth(cw);
     const fit = computeTreeFitZoom(layout.width, cw);
@@ -1065,6 +1067,7 @@ export function CourseTreeCanvas({
 
   const handleReset = useCallback(() => {
     hasUserInteractedRef.current = true;
+    setZoomMode('reset');
     const cw = measureViewport().width;
     if (cw > 0) setMeasuredWidth(cw);
     const nextBase = computeTreeBaseScale(layout.width, cw);
@@ -1076,18 +1079,23 @@ export function CourseTreeCanvas({
   }, [layout.width, layout.spineCenterX, measureViewport, setViewportTransform]);
 
   const handleZoomOut = useCallback(() => {
+    setZoomMode('custom');
     const rel = zoom / baseScale;
     const nextRel = Math.max(effectiveMinZoom / baseScale, Number((rel - ZOOM_STEP).toFixed(2)));
     zoomTo(nextRel * baseScale);
   }, [baseScale, effectiveMinZoom, zoom, zoomTo]);
 
   const handleZoomIn = useCallback(() => {
+    setZoomMode('custom');
     const rel = zoom / baseScale;
     const nextRel = Math.min(MAX_ZOOM, Number((rel + ZOOM_STEP).toFixed(2)));
     zoomTo(nextRel * baseScale);
   }, [baseScale, zoom, zoomTo]);
 
   const displayPercent = Math.round((zoom / baseScale) * 100);
+  const fitZoom = computeTreeFitZoom(layout.width, measuredWidth);
+  const isFitActive = zoomMode === 'fit' && Math.abs(zoom - fitZoom) < 0.015;
+  const isResetActive = !isFitActive && Math.abs(zoom / baseScale - 1) < 0.005;
   const frameMaxHeightPx = Math.max(420, Math.round(layout.height + 48));
 
   return (
@@ -1101,55 +1109,24 @@ export function CourseTreeCanvas({
           </kbd>{' '}
           to mark
         </span>
-        <div className="ml-auto flex items-center gap-1 max-sm:gap-2">
-          <Button
-            variant="secondary"
-            size="xs"
-            touchTarget44
-            disabled={zoom <= effectiveMinZoom + 0.001}
-            onClick={handleZoomOut}
-            className="h-7 w-7 px-0! py-0! disabled:opacity-40!"
-            title="Zoom out"
-            aria-label="Zoom out"
-          >
-            <ZoomOut className="h-3.5 w-3.5" />
-          </Button>
-          <Button
-            variant="secondary"
-            size="xs"
-            touchTarget44
-            onClick={handleFit}
-            className="h-7 gap-1 px-2 py-0!"
-            title="Fit tree to screen"
-            aria-label="Fit tree to screen"
-          >
-            <Maximize2 className="h-3 w-3" />
-            Fit
-          </Button>
-          <Button
-            variant="secondary"
-            size="xs"
-            touchTarget44
-            onClick={handleReset}
-            className="h-7 gap-1 px-2 py-0!"
-            title="Reset zoom"
-            aria-label="Reset zoom"
-          >
-            <RotateCcw className="h-3 w-3" />
-            {displayPercent}%
-          </Button>
-          <Button
-            variant="secondary"
-            size="xs"
-            touchTarget44
-            disabled={zoom >= effectiveMaxZoom - 0.001}
-            onClick={handleZoomIn}
-            className="h-7 w-7 px-0! py-0! disabled:opacity-40!"
-            title="Zoom in"
-            aria-label="Zoom in"
-          >
-            <ZoomIn className="h-3.5 w-3.5" />
-          </Button>
+        <div className="ml-auto">
+          <ZoomControls
+            variant="canvas"
+            zoomLabel={`${displayPercent}%`}
+            onFitWidth={handleFit}
+            isFitWidth={isFitActive}
+            fitWidthLabel="Fit"
+            fitWidthAriaLabel="Fit tree to screen"
+            fitWidthTitle="Fit tree to screen"
+            onZoomOut={handleZoomOut}
+            onZoomIn={handleZoomIn}
+            onResetZoom={handleReset}
+            isResetActive={isResetActive}
+            resetAriaLabel="Reset zoom"
+            resetTitle="Reset zoom to 100%"
+            canZoomOut={zoom > effectiveMinZoom + 0.001}
+            canZoomIn={zoom < effectiveMaxZoom - 0.001}
+          />
         </div>
       </div>
 

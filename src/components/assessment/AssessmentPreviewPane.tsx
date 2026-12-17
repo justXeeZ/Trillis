@@ -197,12 +197,16 @@ export function AssessmentPreviewPane({
 
           <div className="flex shrink-0 items-center gap-2">
             <Button
-              variant={showAnswerKey ? 'solid' : 'secondary'}
+              variant="secondary"
               size="xs"
               touchTarget44
               aria-pressed={showAnswerKey}
               onClick={() => setShowAnswerKey((v) => !v)}
-              className="gap-1.5 px-2.5"
+              className={`gap-1.5 px-2.5 ${
+                showAnswerKey
+                  ? 'border-[var(--accent-purple-border)]! bg-[var(--accent-purple-soft-bg)]! text-[var(--accent-purple-text)]! hover:bg-[var(--accent-purple-soft-bg)]!'
+                  : ''
+              }`.trim()}
             >
               {showAnswerKey ? (
                 <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />

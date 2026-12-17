@@ -82,7 +82,7 @@ describe('DocxViewerView', () => {
     expect(screen.getByTestId('docx-zoom-readout')).toHaveTextContent('125%');
     fireEvent.click(screen.getByRole('button', { name: 'Reset zoom to 100%' }));
     expect(screen.getByTestId('docx-zoom-readout')).toHaveTextContent('100%');
-    fireEvent.click(screen.getByRole('button', { name: 'Fit Width' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Fit Page' }));
     expect(screen.getByTestId('docx-zoom-readout')).toHaveTextContent('100%');
 
     // External link confirmation
@@ -136,8 +136,9 @@ describe('DocxViewerView', () => {
         expect(within(screen.getByTestId('docx-document-host')).getByText('Page One')).toBeInTheDocument();
       });
 
-      const pageInput = screen.getByLabelText('Current page');
-      expect(pageInput).toHaveValue('1');
+      expect(
+        screen.getByRole('button', { name: /Current page, 1 of 2/i })
+      ).toBeInTheDocument();
 
       // ArrowDown/ArrowUp scroll viewport
       const scrollContainer = screen.getByTestId('docx-scroll-container');
@@ -153,27 +154,33 @@ describe('DocxViewerView', () => {
 
       // ArrowRight / ArrowLeft and Next page button step DOCX pages
       fireEvent.keyDown(window, { key: 'ArrowRight' });
-      expect(pageInput).toHaveValue('2');
+      expect(
+        screen.getByRole('button', { name: /Current page, 2 of 2/i })
+      ).toBeInTheDocument();
       fireEvent.keyDown(window, { key: 'ArrowLeft' });
-      expect(pageInput).toHaveValue('1');
+      expect(
+        screen.getByRole('button', { name: /Current page, 1 of 2/i })
+      ).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
-      expect(pageInput).toHaveValue('2');
+      expect(
+        screen.getByRole('button', { name: /Current page, 2 of 2/i })
+      ).toBeInTheDocument();
 
-      // Fit Page button & Fit Width recalculation with inner padding subtracted
+      // Initial Fit Page calculation with inner padding subtracted
       Object.defineProperty(scrollContainer, 'clientWidth', { configurable: true, value: 640 });
       Object.defineProperty(scrollContainer, 'clientHeight', { configurable: true, value: 540 });
       act(() => {
         for (const cb of resizeCallbacks) cb();
       });
-      // Default page width = 816, available width = 640 - 40 = 600 -> floor_3(600 / 816) = 0.735 -> 74%
-      expect(screen.getByTestId('docx-zoom-readout')).toHaveTextContent('74%');
-
-      fireEvent.click(screen.getByRole('button', { name: 'Fit Page' }));
       // Default firstPageHeight = 1056, available height = 540 - 40 = 500 -> 500 / 1056 ≈ 47%
       expect(screen.getByTestId('docx-zoom-readout')).toHaveTextContent('47%');
 
+      // Single cycling Fit toggle: Fit Page -> Fit Width
+      fireEvent.click(screen.getByRole('button', { name: /Fit Page \(click for Fit Width\)/i }));
+      // Default page width = 816, available width = 640 - 40 = 600 -> floor_3(600 / 816) = 0.735 -> 74%
+      expect(screen.getByTestId('docx-zoom-readout')).toHaveTextContent('74%');
+
       // Toggling Outline open preserves Fit Width calculation for narrower pane
-      fireEvent.click(screen.getByRole('button', { name: 'Fit Width' }));
       fireEvent.click(screen.getByRole('button', { name: 'Toggle outline' }));
       Object.defineProperty(scrollContainer, 'clientWidth', { configurable: true, value: 440 });
       act(() => {

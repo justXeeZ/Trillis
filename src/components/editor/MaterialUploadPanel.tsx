@@ -1,11 +1,13 @@
-import type { DragEvent } from 'react';
+import { useState, type DragEvent } from 'react';
 import { AlertCircle, AlertTriangle, FileUp, Sparkles, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { FilePickerButton } from '@/components/ui/FilePickerButton';
 import type { RowFeedback } from '@/hooks/useMaterialsEditorState';
-import { formatBytes } from '@/lib/materialValidation';
+import { EXPECTED_EXTENSIONS_BY_KIND, formatBytes } from '@/lib/materialValidation';
 import { RESOURCE_BADGE_STYLES } from '@/lib/theme';
 import type { LessonResource, ResourceKind } from '@/types/course';
+
+const MAX_INLINE_EXPECTED_EXTENSIONS = 3;
 
 interface MaterialUploadDropzoneProps {
   res: LessonResource;
@@ -30,6 +32,12 @@ export function MaterialUploadDropzone({
   onFileInputChange,
   onRemoveFile,
 }: MaterialUploadDropzoneProps) {
+  const [expandedKind, setExpandedKind] = useState<ResourceKind | null>(null);
+  const allExtensions = EXPECTED_EXTENSIONS_BY_KIND[kind];
+  const previewExtensions = allExtensions.slice(0, MAX_INLINE_EXPECTED_EXTENSIONS);
+  const remainingCount = Math.max(0, allExtensions.length - previewExtensions.length);
+  const showAllExpected = expandedKind === kind;
+
   if (res.file) {
     return (
       <div className="flex min-w-0 flex-1 basis-full flex-wrap items-center justify-between gap-2 rounded border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2.5 py-1 text-xs sm:order-5 sm:w-full sm:py-1.5">
@@ -79,46 +87,71 @@ export function MaterialUploadDropzone({
         <Upload className="h-3 w-3 sm:hidden" />
         <span>Choose File</span>
       </FilePickerButton>
-      <p className="text-[11px] text-[var(--text-muted)]">
-        Expected for <strong className="font-medium text-[var(--text-secondary)]">{kind}</strong>:{' '}
-        <code className="font-mono">{expectedHint}</code>
-      </p>
+      <div className="flex max-w-full flex-col items-center gap-1">
+        <div className="flex max-w-full flex-nowrap items-center justify-center gap-1 text-[11px] text-[var(--text-muted)]">
+          <span className="min-w-0 truncate whitespace-nowrap">
+            <span className="hidden sm:inline">
+              Expected for <strong className="font-medium text-[var(--text-secondary)]">{kind}</strong>:{' '}
+            </span>
+            <span className="sm:hidden">Expected: </span>
+            <code className="font-mono">{previewExtensions.join(', ')}</code>
+          </span>
+          {remainingCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setExpandedKind(showAllExpected ? null : kind)}
+              aria-expanded={showAllExpected}
+              aria-label={
+                showAllExpected
+                  ? `Hide all expected ${kind} file extensions`
+                  : `Show ${remainingCount} more expected ${kind} file extensions`
+              }
+              title={expectedHint}
+              className="shrink-0 whitespace-nowrap rounded border border-[var(--border-subtle)] bg-[var(--surface-2)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)]"
+            >
+              {showAllExpected ? 'Hide' : `+${remainingCount} more`}
+            </button>
+          )}
+        </div>
+
+        {showAllExpected && (
+          <p className="max-w-full rounded border border-[var(--border-subtle)] bg-[var(--surface-1)] px-2 py-1 text-[11px] text-[var(--text-secondary)]">
+            <span className="font-medium">All expected ({kind}):</span>{' '}
+            <code className="font-mono break-words">{expectedHint}</code>
+          </p>
+        )}
+      </div>
     </div>
   );
 }
 
 interface MaterialUploadPanelProps {
   res: LessonResource;
-  expectedHint: string;
+  expectedHint?: string;
   feedback: RowFeedback;
   onUseSuggestedKind: (nextKind: ResourceKind) => void;
 }
 
 export function MaterialUploadPanel({
   res,
-  expectedHint,
   feedback,
   onUseSuggestedKind,
 }: MaterialUploadPanelProps) {
   const suggestedKind = feedback.suggestedKind;
+  if (!feedback.autoSuggested && !feedback.error && !feedback.warning) {
+    return null;
+  }
+
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
-        {res.file && (
-          <span>
-            Expected for{' '}
-            <strong className="font-medium text-[var(--text-secondary)]">{res.kind}</strong>:{' '}
-            <code className="font-mono">{expectedHint}</code>
-          </span>
-        )}
-
-        {feedback.autoSuggested && suggestedKind && (
+      {feedback.autoSuggested && suggestedKind && (
+        <div className="flex flex-wrap items-center justify-end gap-2 text-[11px] text-[var(--text-muted)]">
           <span className="inline-flex items-center gap-1 rounded border border-[var(--status-info-border)]/40 bg-[var(--status-info-bg)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--status-info-text)]">
             <Sparkles className="h-3 w-3" />
             Auto-suggested kind: {RESOURCE_BADGE_STYLES[suggestedKind].label}
           </span>
-        )}
-      </div>
+        </div>
+      )}
 
       {feedback.error && (
         <div

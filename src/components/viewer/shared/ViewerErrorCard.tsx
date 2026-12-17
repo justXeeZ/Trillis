@@ -1,4 +1,4 @@
-import { AlertCircle, Download, ExternalLink } from 'lucide-react';
+import { AlertCircle, Download, ExternalLink, RotateCw } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { buttonClass } from '@/components/ui/buttonStyles';
 
@@ -6,6 +6,7 @@ export interface ViewerErrorCardProps {
   title?: string;
   message: string;
   onDownload?: () => void;
+  onRetry?: () => void;
   externalUrl?: string;
   onClose?: () => void;
 }
@@ -14,6 +15,7 @@ export function ViewerErrorCard({
   title,
   message,
   onDownload,
+  onRetry,
   externalUrl,
   onClose,
 }: ViewerErrorCardProps) {
@@ -28,6 +30,12 @@ export function ViewerErrorCard({
         <p className={title ? 'mt-1 text-xs' : 'font-medium'}>{message}</p>
 
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+          {onRetry && (
+            <Button variant="secondary" size="sm" onClick={onRetry} className="gap-1.5 font-semibold">
+              <RotateCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              Retry
+            </Button>
+          )}
           {onDownload && (
             <Button variant="primary" size="sm" onClick={onDownload} className="gap-1.5 font-semibold">
               <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

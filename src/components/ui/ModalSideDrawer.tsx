@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { TOUCH_TARGET_44_CLASS } from '@/components/ui/buttonStyles';
+import { PinnedPanelLayout } from '@/components/ui/PinnedPanelLayout';
 
 export interface ModalSideDrawerProps {
   open: boolean;
@@ -127,52 +128,55 @@ export function ModalSideDrawer({
         tabIndex={-1}
         role="region"
         aria-label={title}
-        className={`absolute top-0 bottom-0 flex ${panelWidthClassName} flex-col bg-[var(--surface-2)] text-[var(--text-primary)] shadow-2xl will-change-transform transition-transform duration-200 ease-out motion-reduce:transition-none focus:outline-0 ${
+        className={`absolute top-0 bottom-0 flex ${panelWidthClassName} flex-col overflow-hidden bg-[var(--surface-2)] text-[var(--text-primary)] shadow-2xl will-change-transform transition-transform duration-200 ease-out motion-reduce:transition-none focus:outline-0 ${
           isLeft
             ? 'left-0 border-r border-[var(--border-subtle)]'
             : 'right-0 border-l border-[var(--border-subtle)]'
         } ${slideClass}`}
       >
-        <div
-          className={`flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--surface-1)] px-3.5 py-2.5 ${
+        <PinnedPanelLayout
+          dividers
+          header={
+            <>
+              <div className={`min-w-0 ${isLeft ? 'text-left' : 'text-right'}`}>
+                <div
+                  className={`flex items-center gap-1.5 ${isLeft ? 'justify-start' : 'justify-end'}`}
+                >
+                  {icon}
+                  <h3 className="truncate text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                    {title}
+                  </h3>
+                </div>
+                {subtitle && (
+                  <div className="mt-0.5 truncate text-[11px] text-[var(--text-secondary)]">
+                    {subtitle}
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={closeLabel}
+                className={`${TOUCH_TARGET_44_CLASS} inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)]`}
+              >
+                {isLeft ? (
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+            </>
+          }
+          headerClassName={`flex items-center justify-between gap-2 bg-[var(--surface-1)] px-3.5 py-2.5 ${
             isLeft ? 'flex-row' : 'flex-row-reverse'
           }`}
+          bodyClassName="p-3"
+          footer={footer}
+          footerClassName="bg-[var(--surface-1)] px-3.5 py-2.5"
         >
-          <div className={`min-w-0 ${isLeft ? 'text-left' : 'text-right'}`}>
-            <div className={`flex items-center gap-1.5 ${isLeft ? 'justify-start' : 'justify-end'}`}>
-              {icon}
-              <h3 className="truncate text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                {title}
-              </h3>
-            </div>
-            {subtitle && (
-              <div className="mt-0.5 truncate text-[11px] text-[var(--text-secondary)]">
-                {subtitle}
-              </div>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={closeLabel}
-            className={`${TOUCH_TARGET_44_CLASS} inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)]`}
-          >
-            {isLeft ? (
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
-            )}
-          </button>
-        </div>
-
-        <div className="min-h-0 flex-1 overflow-y-auto p-3">{children}</div>
-
-        {footer && (
-          <div className="border-t border-[var(--border-subtle)] bg-[var(--surface-1)] px-3.5 py-2.5">
-            {footer}
-          </div>
-        )}
+          {children}
+        </PinnedPanelLayout>
       </aside>
     </div>
   );

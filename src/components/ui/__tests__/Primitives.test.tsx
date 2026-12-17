@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Button } from '@/components/ui/Button';
@@ -7,11 +7,13 @@ import {
   buttonClass,
   dangerButtonClass,
 } from '@/components/ui/buttonStyles';
+import { CompactDialog } from '@/components/ui/CompactDialog';
 import { DangerButton } from '@/components/ui/DangerButton';
 import { DialogHeader } from '@/components/ui/DialogHeader';
 import { FilePickerButton } from '@/components/ui/FilePickerButton';
 import { FormField } from '@/components/ui/FormField';
 import { fieldInputClass } from '@/components/ui/formFieldStyles';
+import { PinnedPanelLayout } from '@/components/ui/PinnedPanelLayout';
 
 describe('UI Primitives', () => {
   it('Button & buttonClass render all variants, sizes, forwardRef, and touchTarget44', () => {
@@ -209,5 +211,56 @@ describe('UI Primitives', () => {
 
     expect(onFileSelect).toHaveBeenCalledWith(file);
     expect(input.value).toBe('');
+  });
+
+  it('PinnedPanelLayout and CompactDialog pin header/footer and isolate body scrolling at max-h-[90dvh]', () => {
+    const { rerender } = render(
+      <div className="flex h-64 flex-col overflow-hidden">
+        <PinnedPanelLayout
+          dividers
+          header={<span>Panel Header</span>}
+          footer={<span>Panel Footer</span>}
+          headerClassName="hdr-cls"
+          bodyClassName="body-cls"
+          footerClassName="ftr-cls"
+        >
+          <p>Scrollable Content</p>
+        </PinnedPanelLayout>
+      </div>
+    );
+
+    const header = screen.getByText('Panel Header').parentElement!;
+    const body = screen.getByText('Scrollable Content').parentElement!;
+    const footer = screen.getByText('Panel Footer').parentElement!;
+    expect(header).toHaveClass('shrink-0', 'border-b', 'hdr-cls');
+    expect(body).toHaveClass('min-h-0', 'flex-1', 'overflow-y-auto', 'overscroll-contain', 'touch-pan-y', 'body-cls');
+    expect(footer).toHaveClass('shrink-0', 'border-t', 'ftr-cls');
+
+    const onClose = vi.fn();
+    rerender(
+      <CompactDialog
+        open
+        onClose={onClose}
+        icon={<span data-testid="compact-icon" />}
+        title="Compact Utility"
+        closeLabel="Close compact utility"
+        footer={<button type="button">Done</button>}
+      >
+        <p>Compact Body</p>
+      </CompactDialog>
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Compact Utility' });
+    expect(dialog).toHaveClass('flex', 'max-h-[90dvh]', 'flex-col', 'overflow-hidden');
+    expect(dialog.children[0]).toHaveClass('shrink-0');
+    expect(dialog.children[0]).not.toHaveClass('border-b');
+    expect(dialog.children[1]).toHaveClass('min-h-0', 'flex-1', 'overflow-y-auto', 'overscroll-contain', 'touch-pan-y', 'pb-1');
+    expect(dialog.children[2]).toHaveClass('shrink-0');
+    expect(dialog.children[2]).not.toHaveClass('border-t');
+    expect(within(dialog).getByRole('button', { name: 'Close compact utility' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Done' })).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close compact utility' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

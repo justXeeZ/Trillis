@@ -2,9 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Download, FileUp, Save, Upload } from 'lucide-react';
 import { BRAND } from '@/config/brand';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { ModalShell } from '@/components/ModalShell';
 import { Button } from '@/components/ui/Button';
-import { DialogHeader } from '@/components/ui/DialogHeader';
+import { CompactDialog } from '@/components/ui/CompactDialog';
 import { FilePickerButton } from '@/components/ui/FilePickerButton';
 import { FormField } from '@/components/ui/FormField';
 import { fieldInputClass } from '@/components/ui/formFieldStyles';
@@ -111,87 +110,83 @@ export function ProgressBackupDialog({ open, onClose, course }: ProgressBackupDi
 
   return (
     <>
-      <ModalShell
+      <CompactDialog
         open={open}
         onClose={onClose}
         ariaLabelledBy={titleId}
         maxWidthClass="max-w-md"
-        panelClassName="p-5"
+        icon={<Save className="h-5 w-5" />}
+        tone="accent"
+        title="Backup & Restore Progress"
+        titleId={titleId}
+        closeLabel="Close backup dialog"
       >
-        <DialogHeader
-          icon={<Save className="h-5 w-5" />}
-          tone="accent"
-          title="Backup & Restore Progress"
-          titleId={titleId}
-          onClose={onClose}
-          closeLabel="Close backup dialog"
-        />
+        <div className="space-y-3">
+          {course && (
+            <div
+              role="tablist"
+              aria-label="Backup scope"
+              className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] p-1"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={scope === 'course'}
+                onClick={() => {
+                  setScope('course');
+                  setImportNotice(null);
+                }}
+                className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] ${
+                  scope === 'course'
+                    ? 'bg-[var(--solid-bg)] text-[var(--solid-text)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                This Course ({course.code})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={scope === 'all'}
+                onClick={() => {
+                  setScope('all');
+                  setImportNotice(null);
+                }}
+                className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] ${
+                  scope === 'all'
+                    ? 'bg-[var(--solid-bg)] text-[var(--solid-text)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                All Courses
+              </button>
+            </div>
+          )}
 
-        {course && (
-          <div
-            role="tablist"
-            aria-label="Backup scope"
-            className="mb-3 grid grid-cols-2 gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] p-1"
+          <p className="text-xs text-[var(--text-secondary)]">
+            {isCourseScope && course
+              ? `Export or restore progress, bookmark, and assessment scores for ${course.code} only.`
+              : 'Your progress is saved locally in this browser. Export a portable file to transfer across devices or keep a semester copy.'}
+          </p>
+
+          <p className="text-xs text-[var(--text-secondary)]">
+            <code className="rounded bg-[var(--surface-inset)] px-1.5 py-0.5 font-mono text-[var(--text-primary)]">
+              {exportFilename}
+            </code>{' '}
+            will be exported
+          </p>
+
+          <Button
+            variant="primary"
+            size="md"
+            onClick={handleDownload}
+            className="w-full gap-2 py-2"
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={scope === 'course'}
-              onClick={() => {
-                setScope('course');
-                setImportNotice(null);
-              }}
-              className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] ${
-                scope === 'course'
-                  ? 'bg-[var(--solid-bg)] text-[var(--solid-text)]'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              This Course ({course.code})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={scope === 'all'}
-              onClick={() => {
-                setScope('all');
-                setImportNotice(null);
-              }}
-              className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-focus)] ${
-                scope === 'all'
-                  ? 'bg-[var(--solid-bg)] text-[var(--solid-text)]'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              All Courses
-            </button>
-          </div>
-        )}
+            <Download className="h-4 w-4" />
+            {isCourseScope && course ? `Download ${course.code} Progress` : 'Download Progress'}
+          </Button>
 
-        <p className="mb-3 text-xs text-[var(--text-secondary)]">
-          {isCourseScope && course
-            ? `Export or restore progress, bookmark, and assessment scores for ${course.code} only.`
-            : 'Your progress is saved locally in this browser. Export a portable file to transfer across devices or keep a semester copy.'}
-        </p>
-
-        <p className="mb-3 text-xs text-[var(--text-secondary)]">
-          <code className="rounded bg-[var(--surface-inset)] px-1.5 py-0.5 font-mono text-[var(--text-primary)]">
-            {exportFilename}
-          </code>{' '}
-          will be exported
-        </p>
-
-        <Button
-          variant="primary"
-          size="md"
-          onClick={handleDownload}
-          className="mb-4 w-full gap-2 py-2"
-        >
-          <Download className="h-4 w-4" />
-          {isCourseScope && course ? `Download ${course.code} Progress` : 'Download Progress'}
-        </Button>
-
-        <div className="space-y-3 border-t border-[var(--border-subtle)] pt-3">
+          <div className="space-y-3 border-t border-[var(--border-subtle)] pt-3">
           <div className="dashed-box flex flex-wrap items-center justify-between gap-2 rounded-md bg-[var(--surface-inset)] px-3 py-2.5">
             <div className="flex min-w-0 items-center gap-2 text-xs text-[var(--text-secondary)]">
               <FileUp
@@ -285,8 +280,9 @@ export function ProgressBackupDialog({ open, onClose, course }: ProgressBackupDi
             <Upload className="h-4 w-4" />
             {isCourseScope && course ? `Restore ${course.code} Progress` : 'Restore Progress'}
           </Button>
+          </div>
         </div>
-      </ModalShell>
+      </CompactDialog>
 
       <ConfirmDialog
         open={open && confirmRestoreOpen}

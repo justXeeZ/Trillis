@@ -65,6 +65,7 @@ function PaneToggleControl({ toggle }: { toggle: PaneToggleCapability }) {
 }
 
 export function ViewerToolbar({
+  layout = 'adaptive',
   viewMode,
   primaryPaneToggle,
   meta,
@@ -109,14 +110,111 @@ export function ViewerToolbar({
 
   const splitFitGroup = Boolean(zoom?.onFitWidth && zoom?.onFitPage);
 
+  if (layout === 'two-row') {
+    const hasTopLeft = Boolean(primaryPaneToggle || pageNav);
+    const hasTopRight = Boolean(zoom || rotateButton);
+    const hasBottomRow = Boolean(tint || search);
+
+    return (
+      <div
+        role="toolbar"
+        aria-label={ariaLabel}
+        className={`relative z-20 flex flex-col gap-1.5 border-b border-[var(--border-subtle)] bg-[var(--surface-2)] px-2.5 py-1.5 text-xs md:px-3 ${className}`.trim()}
+      >
+        {(hasTopLeft || hasTopRight) && (
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+            {hasTopLeft ? (
+              <div className="flex min-w-0 items-center gap-1.5">
+                {primaryPaneToggle ? <PaneToggleControl toggle={primaryPaneToggle} /> : null}
+                {pageNav ? (
+                  <ViewerPageNav
+                    current={pageNav.current}
+                    total={pageNav.total}
+                    onChange={pageNav.onChange}
+                    editable={pageNav.editable}
+                    ariaLabelPrefix={pageNav.ariaLabelPrefix}
+                    counterTestId={pageNav.counterTestId}
+                  />
+                ) : null}
+              </div>
+            ) : null}
+
+            {hasTopRight ? (
+              <div className="ml-auto flex flex-wrap items-center justify-end gap-1 sm:gap-1.5">
+                {zoom ? (
+                  <ViewerZoomControls
+                    zoomLabel={zoom.label}
+                    onZoomOut={zoom.onZoomOut}
+                    onZoomIn={zoom.onZoomIn}
+                    onResetZoom={zoom.onResetZoom}
+                    isResetActive={zoom.isResetActive}
+                    canZoomOut={zoom.canZoomOut}
+                    canZoomIn={zoom.canZoomIn}
+                    onFitWidth={zoom.onFitWidth}
+                    isFitWidth={zoom.isFitWidth}
+                    fitWidthLabel={zoom.fitWidthLabel}
+                    fitWidthCompactLabel={zoom.fitWidthCompactLabel}
+                    onFitPage={zoom.onFitPage}
+                    isFitPage={zoom.isFitPage}
+                    fitPageLabel={zoom.fitPageLabel}
+                    fitPageCompactLabel={zoom.fitPageCompactLabel}
+                    readoutTestId={zoom.readoutTestId}
+                    singleFitToggle
+                    splitFitGroup={false}
+                    trailing={rotateButton}
+                  />
+                ) : (
+                  rotateButton
+                )}
+              </div>
+            ) : null}
+          </div>
+        )}
+
+        {hasBottomRow && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {tint ? (
+              <ReadingTintToggle tint={tint.value} onChange={tint.onChange} alwaysShowLabels />
+            ) : (
+              <span />
+            )}
+
+            {search ? (
+              <div className="ml-auto flex shrink-0 items-center">
+                <ViewerSearchBar
+                  open={search.open}
+                  onOpenChange={search.onOpenChange}
+                  query={search.query}
+                  onQueryChange={search.onQueryChange}
+                  matchCount={search.matchCount}
+                  activeMatchIndex={search.activeMatchIndex}
+                  onStepMatch={search.onStepMatch}
+                  placeholder={search.placeholder}
+                  ariaLabel={search.ariaLabel}
+                  buttonLabel={search.buttonLabel}
+                  buttonAriaLabel={search.buttonAriaLabel}
+                  countLabel={search.countLabel}
+                  hideStepControls={search.hideStepControls}
+                  alwaysShowButtonLabel
+                  countTestId={search.countTestId}
+                  registerEscapeHandler={search.registerEscapeHandler}
+                />
+              </div>
+            ) : null}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div
       role="toolbar"
       aria-label={ariaLabel}
-      className={`relative z-20 flex min-h-11 flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-b border-[var(--border-subtle)] bg-[var(--surface-2)] px-2.5 py-1.5 text-xs md:justify-start md:gap-2 md:px-3 ${className}`.trim()}
+      className={`relative z-20 flex min-h-11 flex-wrap items-center justify-between gap-x-1 gap-y-1.5 border-b border-[var(--border-subtle)] bg-[var(--surface-2)] px-2 py-1.5 text-xs sm:gap-x-2 sm:px-2.5 md:justify-start md:gap-2 md:px-3 ${className}`.trim()}
     >
       {hasLeadingCluster ? (
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-1 sm:gap-1.5">
           {viewMode ? (
             <PreviewSourceTabs mode={viewMode.mode} onChange={viewMode.onChange} />
           ) : null}
@@ -202,7 +300,7 @@ export function ViewerToolbar({
       ) : null}
 
       {hasSecondary ? (
-        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
           {search ? (
             <ViewerSearchBar
               open={search.open}
@@ -275,6 +373,7 @@ export function ViewerToolbar({
                 (fullscreen.active ? 'Exit fullscreen (F)' : 'Fullscreen (F)')
               }
               onClick={fullscreen.onToggle}
+              className="w-6 sm:w-7"
             >
               {fullscreen.active ? (
                 <Minimize className="h-3.5 w-3.5" aria-hidden="true" />

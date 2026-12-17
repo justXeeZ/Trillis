@@ -874,7 +874,7 @@ export const cs101NativeViewerShowcase: CourseTree = {
           "url": "https://www.youtube.com/watch?v=U1JYwHcFfso"
         },
         {
-          "title": "[YouTube Non-Embed · Playlist] MIT 6.006 Lecture Playlist",
+          "title": "[YouTube Embed · Playlist] MIT 6.006 Lecture Playlist",
           "kind": "playlist",
           "url": "https://www.youtube.com/playlist?list=PLUl4u3cNGP63EdVPNLG3ToM6LaEUuStEY"
         },

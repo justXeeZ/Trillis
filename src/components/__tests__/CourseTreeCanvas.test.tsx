@@ -36,7 +36,7 @@ describe('CourseTreeCanvas', () => {
     const resetBtn = screen.getByRole('button', { name: 'Reset zoom' });
     const fitBtn = screen.getByRole('button', { name: 'Fit tree to screen' });
 
-    for (const btn of [zoomInBtn, zoomOutBtn, resetBtn, fitBtn]) {
+    for (const btn of [zoomInBtn, zoomOutBtn, fitBtn]) {
       expect(btn).toHaveClass(
         'bg-[var(--surface-1)]',
         'border-[var(--border-strong)]',
@@ -46,8 +46,26 @@ describe('CourseTreeCanvas', () => {
       expect(btn.className).not.toMatch(/(?:^|\s|dark:)(?:bg-white|border-slate-|text-slate-|bg-slate-|#121926|#1b2436)/);
     }
 
+    // Roomy canvas button proportions (w-7 icon buttons, gap-1 max-sm:gap-2)
+    expect(zoomOutBtn).toHaveClass('w-7');
+    expect(zoomInBtn).toHaveClass('w-7');
+    expect(fitBtn.querySelector('svg')).not.toBeNull();
+    expect(zoomOutBtn.parentElement).toHaveClass('gap-1', 'max-sm:gap-2');
+
+    // At initial 100%, Reset zoom is active with Option A purple fill and Fit is inactive
+    expect(resetBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(resetBtn).toHaveClass(
+      'bg-[var(--accent-purple-soft-bg)]',
+      'border-[var(--accent-purple-border)]',
+      'text-[var(--accent-purple-text)]',
+      'max-sm:after:h-[44px]',
+      'max-sm:after:w-[44px]'
+    );
+    expect(fitBtn).toHaveAttribute('aria-pressed', 'false');
+
     fireEvent.click(zoomInBtn);
     expect(resetBtn).toHaveTextContent('110%');
+    expect(resetBtn).toHaveAttribute('aria-pressed', 'false');
     expect(zoomWrapper.style.transform).toContain('scale(1.1)');
     const scrollContainer = container.querySelector('[data-testid="tree-scroll-container"]') as HTMLElement;
     expect(scrollContainer).toHaveClass('roadmap-canvas-frame');
@@ -62,6 +80,7 @@ describe('CourseTreeCanvas', () => {
 
     fireEvent.click(resetBtn);
     expect(resetBtn).toHaveTextContent('100%');
+    expect(resetBtn).toHaveAttribute('aria-pressed', 'true');
     expect(zoomWrapper.style.transform).toContain('scale(1)');
 
     fireEvent.click(zoomOutBtn);

@@ -127,9 +127,17 @@ describe('CourseEditorPage & editor components', () => {
     // Switch row to Upload mode
     fireEvent.click(lessonScope.getByRole('button', { name: /^Upload$/i }));
 
-    // Shows expected extensions hint for default kind (document)
+    // Shows compact single-line expected extensions hint for default kind (document) + expandable full list
     expect(lessonScope.getByText(/Expected for/i)).toBeInTheDocument();
     expect(lessonScope.getByText(/\.pdf, \.doc, \.docx/i)).toBeInTheDocument();
+    const moreBtn = lessonScope.getByRole('button', {
+      name: /Show \d+ more expected document file extensions/i,
+    });
+    expect(moreBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(moreBtn.parentElement?.className).toContain('flex-nowrap');
+    fireEvent.click(moreBtn);
+    expect(moreBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(lessonScope.getByText(/All expected \(document\):/i)).toBeInTheDocument();
 
     // 1) Reject .exe
     const exeInput = lessonScope.getByLabelText(/Upload material file/i) as HTMLInputElement;
@@ -155,7 +163,7 @@ describe('CourseEditorPage & editor components', () => {
       expect(lessonScope.getByText('lecture-01.pptx')).toBeInTheDocument();
     });
     expect(lessonScope.getByText(/Auto-suggested kind: Slides/i)).toBeInTheDocument();
-    expect(lessonScope.getAllByText(/Expected for/i)).toHaveLength(1);
+    expect(lessonScope.queryByText(/Expected for/i)).not.toBeInTheDocument();
 
     const storedIdsAfterPptx = await listFileIds();
     expect(storedIdsAfterPptx).toHaveLength(1);
@@ -1732,7 +1740,8 @@ describe('CourseEditorPage & editor components', () => {
       Boolean(typeSelect.compareDocumentPosition(labelInput) & Node.DOCUMENT_POSITION_FOLLOWING)
     ).toBe(true);
     expect(typeSelect.parentElement?.className).toContain('order-1');
-    expect(typeSelect.parentElement?.className).toContain('flex-1');
+    expect(typeSelect.parentElement?.className).toContain('shrink-0');
+    expect(typeSelect.parentElement?.className).not.toContain('flex-1');
     expect(typeSelect.parentElement?.className).toContain('sm:order-none');
     expect(typeSelect.parentElement?.className).toContain('sm:col-span-2');
     expect(typeSelect.parentElement?.parentElement?.className).toContain('flex-wrap');
@@ -1742,9 +1751,11 @@ describe('CourseEditorPage & editor components', () => {
     expect(labelInput.parentElement?.parentElement?.className).toContain('order-3');
     expect(labelInput.parentElement?.parentElement?.className).toContain('sm:contents');
     expect(removeFieldBtn.parentElement?.className).toContain('order-2');
+    expect(removeFieldBtn.parentElement?.className).toContain('ml-auto');
     expect(removeFieldBtn.parentElement?.className).toContain('max-sm:gap-1.5');
     expect(removeFieldBtn.parentElement?.className).toContain('sm:order-none');
     expect(removeFieldBtn.parentElement?.className).toContain('sm:col-span-2');
+    expect(removeFieldBtn.parentElement?.className).toContain('sm:ml-0');
   });
 
   it('rejects reserved prototype-key slugs (constructor, prototype) in editor validation', () => {
@@ -2019,6 +2030,8 @@ describe('CourseEditorPage & editor components', () => {
     expect(within(importDialog).queryByText(/Browse File/i)).not.toBeInTheDocument();
     fireEvent.click(within(importDialog).getByRole('button', { name: /^Remove file$/i }));
     expect(within(importDialog).getByLabelText(/^Course JSON$/i)).toBeInTheDocument();
+    expect(importDialog).toHaveClass('flex', 'max-h-[90dvh]', 'flex-col', 'overflow-hidden');
+    expect(importDialog.children[1]).toHaveClass('min-h-0', 'flex-1', 'overflow-y-auto');
     fireEvent.click(closeBtn);
 
     // [DES-011] MaterialsEditor Auto-suggested kind keeps Sparkles and uses --status-info-* tokens
@@ -2906,15 +2919,15 @@ describe('CourseEditorPage & editor components', () => {
       ).toBe(true);
     }
 
-    // 4. UnsavedChangesDialog mobile single-line responsive classes
+    // 4. UnsavedChangesDialog aligned CompactDialog layout & mobile single-line responsive classes
     fireEvent.click(screen.getByRole('link', { name: /All Courses/i }));
     const dialog = screen.getByRole('dialog', { name: 'Unsaved changes' });
-    expect(dialog).toHaveClass('p-4', 'sm:p-6');
+    expect(dialog).toHaveClass('flex', 'max-h-[90dvh]', 'flex-col', 'overflow-hidden');
 
     const keepBtn = within(dialog).getByRole('button', { name: 'Keep Editing' });
     const discardBtn = within(dialog).getByRole('button', { name: 'Discard Edits' });
     const saveBtn = within(dialog).getByRole('button', { name: /Save and leave/i });
-    expect(keepBtn.parentElement).toHaveClass('gap-1.5', 'sm:gap-2');
+    expect(keepBtn.parentElement).toHaveClass('px-4', 'sm:px-5', 'gap-1.5', 'sm:gap-2');
     expect(keepBtn).toBeInTheDocument();
     expect(discardBtn).toBeInTheDocument();
     expect(saveBtn).toHaveTextContent('Save & Leave');

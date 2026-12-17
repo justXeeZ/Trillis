@@ -1,8 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { AlertCircle, FileArchive, FileUp, Upload } from 'lucide-react';
-import { ModalShell } from '@/components/ModalShell';
 import { Button } from '@/components/ui/Button';
-import { DialogHeader } from '@/components/ui/DialogHeader';
+import { CompactDialog } from '@/components/ui/CompactDialog';
 import { FilePickerButton } from '@/components/ui/FilePickerButton';
 import { FormField } from '@/components/ui/FormField';
 import { fieldInputClass } from '@/components/ui/formFieldStyles';
@@ -137,28 +136,44 @@ export function ImportCourseDialog({
         : 'Reading archive...';
 
   return (
-    <ModalShell
+    <CompactDialog
       open={open}
       onClose={handleClose}
       closeOnBackdropClick={!importing}
       ariaLabel="Import Course"
       maxWidthClass="max-w-lg"
-      panelClassName="p-5"
+      icon={<Upload className="h-5 w-5" />}
+      tone="accent"
+      title="Import Course"
+      subtitle={
+        <>
+          Upload a <code className="font-mono">.course.zip</code> archive, a{' '}
+          <code className="font-mono">.course.json</code> export, or paste course JSON.
+        </>
+      }
+      closeLabel="Close import dialog"
+      footer={
+        <>
+          <Button variant="secondary" size="md" onClick={handleClose} disabled={importing}>
+            Cancel
+          </Button>
+          <Button
+            variant="primary"
+            size="md"
+            onClick={() => void handleSubmit()}
+            disabled={(!loadedFile && !jsonText.trim()) || importing}
+            className="font-semibold"
+          >
+            <Upload className="h-3.5 w-3.5" />
+            {importing
+              ? stagedZipFile
+                ? 'Importing & Extracting...'
+                : 'Importing...'
+              : 'Import Course'}
+          </Button>
+        </>
+      }
     >
-      <DialogHeader
-        icon={<Upload className="h-5 w-5" />}
-        tone="accent"
-        title="Import Course"
-        subtitle={
-          <>
-            Upload a <code className="font-mono">.course.zip</code> archive, a{' '}
-            <code className="font-mono">.course.json</code> export, or paste course JSON.
-          </>
-        }
-        onClose={handleClose}
-        closeLabel="Close import dialog"
-      />
-
       <div className="space-y-3">
         <div className="dashed-box flex flex-wrap items-center justify-between gap-2 rounded-md bg-[var(--surface-inset)] px-3 py-2.5">
           <div className="flex min-w-0 items-center gap-2 text-xs text-[var(--text-secondary)]">
@@ -265,26 +280,6 @@ export function ImportCourseDialog({
           </div>
         )}
       </div>
-
-      <div className="mt-4 flex items-center justify-end gap-2">
-        <Button variant="secondary" size="md" onClick={handleClose} disabled={importing}>
-          Cancel
-        </Button>
-        <Button
-          variant="primary"
-          size="md"
-          onClick={() => void handleSubmit()}
-          disabled={(!loadedFile && !jsonText.trim()) || importing}
-          className="font-semibold"
-        >
-          <Upload className="h-3.5 w-3.5" />
-          {importing
-            ? stagedZipFile
-              ? 'Importing & Extracting...'
-              : 'Importing...'
-            : 'Import Course'}
-        </Button>
-      </div>
-    </ModalShell>
+    </CompactDialog>
   );
 }
