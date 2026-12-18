@@ -9,6 +9,11 @@ Version headings use `[MAJOR.MINOR.PATCH]` (with an optional `.a-z` suffix) clas
 - **`PATCH`**: Localized bug fixes, small UI polish, or targeted hardening without new features or breaking changes.
 - **`.a-z` suffix**: Follow-up documentation, audit, or metadata entries under the same release without changing app behavior.
 
+## [2.12.0.b]
+
+### Changed
+- **Isolated UI/UX Rebuild Workspace Guardrail (`AGENTS.md`, `docs/UI-UX rebuild/`)**: Added a strict two-way isolation rule in `AGENTS.md` for the tracked `docs/UI-UX rebuild/` workspace—preventing main-project tasks from touching `docs/UI-UX rebuild/` and preventing rebuild tasks from modifying files outside `docs/UI-UX rebuild/`, alongside the initial `UI-Component-Checklist.md` and `visual-identity-kit.html`.
+
 ## [2.12.0.a]
 
 ### Changed
