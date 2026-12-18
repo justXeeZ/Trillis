@@ -162,6 +162,9 @@ Each verifier MUST:
 2. Mark each original ID as `CONFIRMED`, `MERGED-INTO-<ID>`, `DOWNGRADED`, or `REJECTED` (false positive / speculative / low-ROI churn violating "old resolved bugs > new uncaught ones"). Include a concise "Rejected / Merged Log" table at the bottom so nothing disappears silently.
 3. Check cross-track seams between its two tracks and add any genuine missed seam bug (`SEAM-C1`, `SEAM-D1`, etc.).
 4. Compress every `CONFIRMED` catch into a crisp 10–15 line card containing: Canonical ID, Severity (`S0`–`S3`), Disposition (`FIX-NOW` | `RFC-SYNC` | `ROUTE-UI-REBUILD` | `LEAVE-ALONE`), Effort/Radius, verified `file:line`, 2-sentence root cause, and 2-sentence recommended direction.
+5. Targeted extra checks:
+   - `@verify-cluster-c`: explicitly evaluate macro technique ROI on `useTouchPinchZoom` (especially in spreadsheets) and `useCourseEditorDraft`'s state pattern (adding `SEAM-C*` if a better approach clearly beats regression risk, or recording a `LEAVE-ALONE` verdict).
+   - `@verify-cluster-d`: do a quick sanity sweep of `src/components/ui/*` and `src/hooks/*` to verify `T6` (`Hydrogen High`) did not miss any notable sloppy or duplicated cross-app code patterns.
 
 When both verifiers finish, update `docs/audit/DASHBOARD.md` (`Phase 2A-2` = `DONE`, confirmed vs. rejected counts for `T4A`–`T6`) and confirm zero files outside `docs/audit/` changed.
 Once all verification gates pass, explicitly remind the user to **commit and push to `origin`** before closing this chat.
@@ -208,6 +211,7 @@ Produce these 3 deliverables and update `docs/audit/DASHBOARD.md`:
    - Ordered, dependency-safe **Phase 3 Fix Waves** (aim for 4–6 cohesive Waves + Final Closeout Wave), explicitly respecting `CHARTER.md`'s Goal 5/6/11/12 boundaries and Stability-vs-ROI gate.
    - For EVERY Wave, specify: exact Finding IDs included, exact files touched, recommended Google AI Pro quota-smart execution mode (`Orchestrator (Carbon High + Hydrogen High)` / `Orchestrator (Neon Medium + Hydrogen High)` / `Hydrogen High` / `/boost` / small `/swarm`), exact verification commands, and clear Done criteria.
    - Include a dedicated section listing every `LEAVE-ALONE` / `DEFERRED` catch and why.
+   - Include a short **"Macro Techniques & Approaches ROI Verdict"** table explicitly ruling `Keep (LEAVE-ALONE)` vs. `Replace` (with risk-vs-value justification) on major architectural approaches: `useTouchPinchZoom` (especially spreadsheets), `useCourseEditorDraft` state structure, `CourseProvider`/`ProgressProvider` Context re-render scaling under live Google Sync, and any other cross-cluster technique debates.
 4. Populate the master Findings & Waves tables in `docs/audit/DASHBOARD.md` and mark Phase 2B = `DONE` (awaiting Human Approval Gate).
 5. Once all deliverables are verified and the user signs off on the Human Approval Gate, explicitly remind the user to **commit and push to `origin`** before closing this chat.
 ```
