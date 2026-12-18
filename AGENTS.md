@@ -34,6 +34,7 @@ Read only the document(s) that match your task:
 | Repository setup, deploy base path, or quick command overview | [`README.md`](./README.md) |
 | Reviewing completed behavior history | [`docs/CHANGELOG.md`](./docs/CHANGELOG.md) |
 | Full documentation map | [`docs/SPEC.md`](./docs/SPEC.md) |
+| **Active Audit Workspace (Temporary — remove in Closeout Wave)** | [`docs/audit/CHARTER.md`](./docs/audit/CHARTER.md), [`docs/audit/DASHBOARD.md`](./docs/audit/DASHBOARD.md), [`docs/audit/PLAYBOOK.md`](./docs/audit/PLAYBOOK.md) |
 
 **Do not read the other docs unless the task needs them.**
 **Exception:** Full-repository audits or cross-cutting refactors must read all docs before judging or editing.

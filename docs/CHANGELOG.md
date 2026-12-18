@@ -9,6 +9,11 @@ Version headings use `[MAJOR.MINOR.PATCH]` (with an optional `.a-z` suffix) clas
 - **`PATCH`**: Localized bug fixes, small UI polish, or targeted hardening without new features or breaking changes.
 - **`.a-z` suffix**: Follow-up documentation, audit, or metadata entries under the same release without changing app behavior.
 
+## [2.12.0.c]
+
+### Added
+- **Temporary Full-Repository Audit Workspace (`docs/audit/`, `AGENTS.md`, `docs/SPEC.md`)**: Locked Phase 0 audit charter (`CHARTER.md`), human runbook (`PLAYBOOK.md`), live status ledger (`DASHBOARD.md`), and Phase 1A automated baseline metrics (`phase1/00-baseline-metrics.md`) on branch `audit-hardening` (to be removed in the Final Closeout Wave).
+
 ## [2.12.0.a]
 
 ### Changed

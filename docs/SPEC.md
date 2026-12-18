@@ -12,3 +12,4 @@
 - [`CHANGE_PROTOCOL.md`](./CHANGE_PROTOCOL.md) — Scaled verification protocol, Reuse-First Gate checklist, and handoff decision-record template.
 - [`CONTRIBUTING_COURSES.md`](./CONTRIBUTING_COURSES.md) — Step-by-step bundled course authoring, registration, validation, and import/export guidance.
 - [`CHANGELOG.md`](./CHANGELOG.md) — Chronological record of notable Trillis behavior changes.
+- [`audit/CHARTER.md`](./audit/CHARTER.md) — *(Temporary — active audit workspace on `audit-hardening`, removed in Final Closeout Wave)* Audit charter, [`PLAYBOOK.md`](./audit/PLAYBOOK.md), and [`DASHBOARD.md`](./audit/DASHBOARD.md).
