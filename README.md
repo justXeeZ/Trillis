@@ -1,8 +1,8 @@
 <div align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/trillis-wordmark-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="./assets/trillis-wordmark.svg" />
-    <img alt="Trillis" src="./assets/trillis-wordmark.svg" width="240" />
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/Trillis-White-Wordmark-ondark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/Trillis-Dark-Wordmark-onlight.svg" />
+    <img alt="Trillis" src="./assets/Trillis-Dark-Wordmark-onlight.svg" width="240" />
   </picture>
 
   <p><strong>Local-first interactive course roadmaps, syllabus tracking, offline file viewers, and KaTeX exam packs. Stored right in your browser.</strong></p>

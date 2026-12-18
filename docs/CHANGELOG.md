@@ -9,6 +9,11 @@ Version headings use `[MAJOR.MINOR.PATCH]` (with an optional `.a-z` suffix) clas
 - **`PATCH`**: Localized bug fixes, small UI polish, or targeted hardening without new features or breaking changes.
 - **`.a-z` suffix**: Follow-up documentation, audit, or metadata entries under the same release without changing app behavior.
 
+## [2.12.0.a]
+
+### Changed
+- **Surface-Explicit Brand SVG Asset Names (`assets/`, `README.md`, `docs/COMPONENTS.md`, `docs/DESIGN.md`)**: Renamed the four SVG brand assets under `assets/` to explicit surface-targeted filenames (`Trillis-Dark-Tile-onlight.svg`, `Trillis-Dark-Wordmark-onlight.svg`, `Trillis-White-Tile-ondark.svg`, `Trillis-White-Wordmark-ondark.svg`) and updated `README.md` and component/design doc references accordingly.
+
 ## [2.12.0]
 
 ### Added

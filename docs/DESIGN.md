@@ -23,7 +23,7 @@ Central design principles, visual scales, and reusable component blueprints. For
 | **Inset Controls** | `--surface-inset` | Form inputs (`fieldInputClass`), filter pill trays, upload dropzones, and `CodeBlock` / syntax-highlighted previews (`--syntax-*`), paired with `--border-strong` or `--border-subtle`. |
 
 - **Global chrome exceptions & scrollbars:**
-  - `Navbar` (`src/components/Navbar.tsx`) stays sticky (`sticky top-0 z-40`) and dark (`bg-slate-900 text-white`) in **both** Light and Dark modes, rendering the inline light SVG logo (`TrillisLogo` from `assets/Trillis.svg`) alongside `BRAND.shortName`, a Violet-Purple (`from-violet-600 to-purple-600`) `+ New Course` CTA, and `text-violet-400` `Bookmark` icon. All other surfaces support both themes.
+  - `Navbar` (`src/components/Navbar.tsx`) stays sticky (`sticky top-0 z-40`) and dark (`bg-slate-900 text-white`) in **both** Light and Dark modes, rendering the inline light SVG logo (`TrillisLogo` from `assets/Trillis-White-Tile-ondark.svg`) alongside `BRAND.shortName`, a Violet-Purple (`from-violet-600 to-purple-600`) `+ New Course` CTA, and `text-violet-400` `Bookmark` icon. All other surfaces support both themes.
   - Global custom scrollbars (`--scrollbar-*` + `color-scheme: light` / `dark` in `src/index.css`) keep scrollable containers cohesive across Chromium/WebKit and Firefox.
 
 ### Semantic Accents
