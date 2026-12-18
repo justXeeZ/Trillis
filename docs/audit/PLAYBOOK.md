@@ -1,9 +1,12 @@
-# Trillis Audit Playbook — Your Human Runbook
+# Trillis Audit Playbook — Your Human Runbook (Google AI Pro + Remote Sessions)
 
 > **Who this is for:** YOU (the project owner).
 > You only ever need **two files** to run this entire audit from start to finish without getting lost:
 > 1. **`docs/audit/PLAYBOOK.md`** (this file) — tells you *which chat to open*, *which model to pick*, *what prompt to paste*, and *what your duties are*.
 > 2. **`docs/audit/DASHBOARD.md`** — one single status table showing everything done, open, approved, deferred, and committed.
+>
+> **Important for Remote Sessions:** Every **new** remote chat starts in a fresh cloud VM cloned from `main`. That is why every prompt below begins with `git fetch origin && git checkout audit-hardening && git pull` and ends by reminding you to **commit and push to `origin`**.
+> **Important for Google AI Pro Quotas:** This runbook splits heavy steps into small paced mini-waves (`1B-1`/`1B-2`, `2A-1`/`2A-2`), reserves **Carbon `High`** for only the highest-leverage security & master-architecture steps, and avoids burning Claude's fast-draining Pro quota on parallel swarms (keep Claude strictly for surgical single-worker spillover if needed).
 
 ---
 
@@ -11,8 +14,10 @@
 
 - [x] **Phase 0:** Charter, Playbook, Dashboard locked on branch `audit-hardening`
 - [x] **Phase 1A:** Automated baseline reconnaissance (`docs/audit/phase1/00-baseline-metrics.md`)
-- [ ] **Phase 1B:** 8-Track Parallel Read-Only Discovery Audit (`/swarm` — every track <12k LOC)
-- [ ] **Phase 2A:** 4-Cluster Adversarial Verification & Compression (`/swarm` — Carbon `High`)
+- [ ] **Phase 1B-1:** Core Discovery Mini-Swarm — `T1`, `T2`, `T3A`, `T3B` (4 workers)
+- [ ] **Phase 1B-2:** App/UX/Hygiene Discovery Mini-Swarm — `T4A`, `T4B`, `T5`, `T6` (4 workers)
+- [ ] **Phase 2A-1:** Adversarial Verification Mini-Swarm — Clusters `A` & `B` (2 verifiers)
+- [ ] **Phase 2A-2:** Adversarial Verification Mini-Swarm — Clusters `C` & `D` (2 verifiers)
 - [ ] **Phase 2B:** Master Consolidation, Wave Plan & Sync/Drive RFC (Single Carbon `High`)
 - [ ] **HUMAN APPROVAL GATE:** You review, edit, and approve/veto Waves & RFC
 - [ ] **Phase 3 (Waves 1..N):** Execute approved Waves (one fresh chat per Wave)
@@ -20,94 +25,167 @@
 
 ---
 
-## Step 1 — Run Phase 1B: Parallel 8-Track Discovery Audit
+## Step 1A — Run Phase 1B-1: Core Architecture, Persistence & Security (4 Workers)
 
-- **Chat Setup:** Open a **brand-new chat** on branch `audit-hardening`.
-- **Model Selector:** **Gemini 4 Carbon (`High`)** *(for the coordinator, Tracks 1–3B, and `@verifier`; the prompt pins Tracks 4A–6 to **Gemini 4 Neon (`High`)**)*.
+- **Quota Check:** Check `Settings > Models` before starting (aim for ≥50% on your 5-hour Gemini bar).
+- **Chat Setup:** Open a **brand-new remote chat** on this project.
+- **Model Selector:** **Gemini 4 Neon (`Medium`)** *(for the coordinator; the prompt pins individual workers to `Carbon Medium`, `Neon High`, `Carbon High`, and `Neon High`—no redundant `@verifier` here since Phase 2A verifies every finding)*.
 - **Command:** Start your message with `/swarm`.
 
-### Copy-Paste Prompt (Phase 1B)
+### Copy-Paste Prompt (Phase 1B-1)
 ```text
-/swarm Run Phase 1B of the Trillis Full-Repository Audit on branch `audit-hardening`.
+/swarm Run Phase 1B-1 (first 4 tracks) of the Trillis Full-Repository Audit.
+
+First, run `git fetch origin && git checkout audit-hardening && git pull` so this fresh remote workspace is on the latest `audit-hardening` branch.
 
 Read `docs/audit/CHARTER.md` and `docs/audit/phase1/00-baseline-metrics.md` first. Strictly obey every rule in `CHARTER.md` (read-only on `src/`, `tests/`, and config; max 25 findings per track; mandatory `file:line` proof; exact finding template; no legacy CSS polish).
 
-Spawn 8 read-only audit workers with disjoint primary file ownership per Section 4 of `docs/audit/CHARTER.md` (every track is sized <12k LOC to keep context windows clean):
-- `@t1-domain` (model: Gemini 4 Carbon High) -> writes `docs/audit/phase1/t1-domain-sync.md`
-- `@t2-persistence` (model: Gemini 4 Carbon High) -> writes `docs/audit/phase1/t2-persistence-resilience.md`
+Spawn ONLY these 4 read-only audit workers with disjoint primary file ownership per Section 4 of `docs/audit/CHARTER.md` (do NOT spawn a separate `@verifier` — Phase 2A handles deep verification):
+- `@t1-domain` (model: Gemini 4 Carbon Medium) -> writes `docs/audit/phase1/t1-domain-sync.md`
+- `@t2-persistence` (model: Gemini 4 Neon High) -> writes `docs/audit/phase1/t2-persistence-resilience.md`
 - `@t3a-security` (model: Gemini 4 Carbon High) -> writes `docs/audit/phase1/t3a-security-hosting.md`
-- `@t3b-viewers` (model: Gemini 4 Carbon High) -> writes `docs/audit/phase1/t3b-viewers-parsers.md`
-- `@t4a-study` (model: Gemini 4 Neon High) -> writes `docs/audit/phase1/t4a-study-canvas.md`
-- `@t4b-authoring` (model: Gemini 4 Neon High) -> writes `docs/audit/phase1/t4b-editor-assessments.md`
-- `@t5-ux` (model: Gemini 4 Neon High) -> writes `docs/audit/phase1/t5-ux-a11y-rebuild.md` (also read `origin/ui-rebuild`'s `docs/UI-UX rebuild/UI-Component-Checklist.md` via `git show origin/ui-rebuild:"docs/UI-UX rebuild/UI-Component-Checklist.md"`)
-- `@t6-hygiene` (model: Gemini 4 Neon High) -> writes `docs/audit/phase1/t6-hygiene-tests.md` (use targeted test forensics on `tests/e2e/*` + failing/high-risk unit tests; do NOT brute-force read all 35.9k lines of tests)
+- `@t3b-viewers` (model: Gemini 4 Neon High) -> writes `docs/audit/phase1/t3b-viewers-parsers.md`
 
 Every worker MUST read `AGENTS.md` and the authoritative `docs/*.md` files relevant to its track before judging code. Workers should cross-tag each other on the Swarm Board (`@t1-domain`, `@t2-persistence`, etc.) whenever they spot a cross-boundary seam bug.
 
-Spawn `@verifier` (model: Gemini 4 Carbon High) to verify before sign-off that:
-1. All 8 report files exist and follow the exact `CHARTER.md` template.
-2. No track exceeded 25 findings, and every finding cites real `file:line` evidence.
-3. Zero files outside `docs/audit/` were modified (`git status`).
-4. `docs/audit/DASHBOARD.md` is updated to mark Phase 1B `DONE` with finding counts per track.
+Before finishing, the coordinator itself MUST verify:
+1. All 4 report files exist, follow the `CHARTER.md` template, stay ≤25 findings, and cite real `file:line` locations.
+2. Zero files outside `docs/audit/` were modified (`git status`).
+3. `docs/audit/DASHBOARD.md` is updated to mark `Phase 1B-1` `DONE` with raw finding counts for `T1`, `T2`, `T3A`, `T3B`.
 
 Once all verification gates pass, explicitly remind the user to **commit and push to `origin`** before closing this chat.
 ```
 
-### Your Human Duties (Step 1)
-1. Watch the Swarm Board if you like (you can steer or answer if any worker asks a question; if a worker pauses on quota, switch its model or resume it).
-2. When done, glance at `docs/audit/DASHBOARD.md` to confirm all 8 tracks completed and `git status` shows changes ONLY under `docs/audit/`.
-3. Commit and push the Phase 1 reports on `audit-hardening` (`git commit -m "docs(audit): complete phase 1B 8-track discovery reports" && git push`).
+### Your Human Duties (Step 1A)
+1. Watch the Swarm Board if you like (if any worker pauses on quota, see **Quota-Wall Survival** at the bottom—never kill a paused worker!).
+2. Confirm `docs/audit/DASHBOARD.md` shows `T1`, `T2`, `T3A`, `T3B` complete and `git status` shows changes ONLY under `docs/audit/`.
+3. Commit and push (`git add docs/audit/ && git commit -m "docs(audit): complete phase 1B-1 core discovery reports (T1-T3B)" && git push`).
 4. **Close this chat.**
 
 ---
 
-## Step 2 — Run Phase 2A: Adversarial Verification & Compression
+## Step 1B — Run Phase 1B-2: Workflows, UX, Hygiene & Tests (4 Workers)
 
-> **Why this step exists:** Instead of dumping 150+ raw findings into one overloaded agent, 4 **Carbon `High`** verifiers (2 tracks each) independently verify every cited line in real code, kill false positives/nitpicks, deduplicate overlaps, and compress valid catches into tight structured cards.
-
-- **Chat Setup:** Open a **brand-new chat** on branch `audit-hardening`.
-- **Model Selector:** **Gemini 4 Carbon (`High`)**.
+- **Quota Check:** Check your 5-hour Gemini meter (wait for refresh if low; this half uses **zero Carbon**!).
+- **Chat Setup:** Open a **brand-new remote chat** on this project.
+- **Model Selector:** **Gemini 4 Neon (`Medium`)**.
 - **Command:** Start your message with `/swarm`.
 
-### Copy-Paste Prompt (Phase 2A)
+### Copy-Paste Prompt (Phase 1B-2)
 ```text
-/swarm Run Phase 2A (Adversarial Verification & Compression) of the Trillis Audit.
+/swarm Run Phase 1B-2 (remaining 4 tracks) of the Trillis Full-Repository Audit.
+
+First, run `git fetch origin && git checkout audit-hardening && git pull` so this fresh remote workspace is on the latest `audit-hardening` branch.
+
+Read `docs/audit/CHARTER.md` and `docs/audit/phase1/00-baseline-metrics.md` first. Strictly obey every rule in `CHARTER.md` (read-only on `src/`, `tests/`, and config; max 25 findings per track; mandatory `file:line` proof; exact finding template; no legacy CSS polish).
+
+Spawn ONLY these 4 read-only audit workers with disjoint primary file ownership per Section 4 of `docs/audit/CHARTER.md` (do NOT spawn a separate `@verifier` — Phase 2A handles deep verification):
+- `@t4a-study` (model: Gemini 4 Neon Medium) -> writes `docs/audit/phase1/t4a-study-canvas.md`
+- `@t4b-authoring` (model: Gemini 4 Neon Medium) -> writes `docs/audit/phase1/t4b-editor-assessments.md`
+- `@t5-ux` (model: Gemini 4 Neon Medium) -> writes `docs/audit/phase1/t5-ux-a11y-rebuild.md` (also read `origin/ui-rebuild`'s `docs/UI-UX rebuild/UI-Component-Checklist.md` via `git show origin/ui-rebuild:"docs/UI-UX rebuild/UI-Component-Checklist.md"`)
+- `@t6-hygiene` (model: Gemini 4 Hydrogen High) -> writes `docs/audit/phase1/t6-hygiene-tests.md` (use targeted test forensics on `tests/e2e/*` + failing/high-risk unit tests; do NOT brute-force read all 35.9k lines of tests)
+
+Every worker MUST read `AGENTS.md` and the authoritative `docs/*.md` files relevant to its track before judging code. Workers should cross-tag each other on the Swarm Board whenever they spot a cross-boundary seam bug.
+
+Before finishing, the coordinator itself MUST verify:
+1. All 4 report files exist, follow the `CHARTER.md` template, stay ≤25 findings, and cite real `file:line` locations.
+2. Zero files outside `docs/audit/` were modified (`git status`).
+3. `docs/audit/DASHBOARD.md` is updated to mark `Phase 1B-2` `DONE` with raw finding counts for `T4A`, `T4B`, `T5`, `T6`.
+
+Once all verification gates pass, explicitly remind the user to **commit and push to `origin`** before closing this chat.
+```
+
+### Your Human Duties (Step 1B)
+1. Confirm `docs/audit/DASHBOARD.md` shows all 8 tracks (`T1`–`T6`) complete and `git status` shows changes ONLY under `docs/audit/`.
+2. Commit and push (`git add docs/audit/ && git commit -m "docs(audit): complete phase 1B-2 app, UX, and hygiene discovery reports (T4A-T6)" && git push`).
+3. **Close this chat.**
+
+---
+
+## Step 2A — Run Phase 2A-1: Adversarial Verification (Clusters A & B — 2 Verifiers)
+
+> **Why split 2A into 2+2:** Running 2 verifiers per mini-swarm keeps quota burn predictable on Google AI Pro while still verifying every cited `file:line` in real code, rejecting false positives/low-ROI churn, and compressing findings into tight cards.
+
+- **Chat Setup:** Open a **brand-new remote chat** on this project.
+- **Model Selector:** **Gemini 4 Neon (`Medium`)** *(coordinator; Cluster B Security+Viewers runs on `Carbon High`, Cluster A runs on `Neon High`)*.
+- **Command:** Start your message with `/swarm`.
+
+### Copy-Paste Prompt (Phase 2A-1)
+```text
+/swarm Run Phase 2A-1 (Adversarial Verification & Compression — Clusters A & B) of the Trillis Audit.
+
+First, run `git fetch origin && git checkout audit-hardening && git pull` so this fresh remote workspace is on the latest `audit-hardening` branch.
 
 Read `docs/audit/CHARTER.md` and `docs/audit/DASHBOARD.md`. Do NOT modify any runtime `src/` or test files.
 
-Spawn 4 independent verification workers, ALL pinned to Gemini 4 Carbon (High):
-- `@verify-cluster-a` -> audits `t1-domain-sync.md` + `t2-persistence-resilience.md` -> writes `docs/audit/phase2/cluster-a-domain-storage.md`
-- `@verify-cluster-b` -> audits `t3a-security-hosting.md` + `t3b-viewers-parsers.md` -> writes `docs/audit/phase2/cluster-b-security-viewers.md`
-- `@verify-cluster-c` -> audits `t4a-study-canvas.md` + `t4b-editor-assessments.md` -> writes `docs/audit/phase2/cluster-c-workflows-perf.md`
-- `@verify-cluster-d` -> audits `t5-ux-a11y-rebuild.md` + `t6-hygiene-tests.md` -> writes `docs/audit/phase2/cluster-d-ux-hygiene.md`
+Spawn 2 independent verification workers:
+- `@verify-cluster-a` (model: Gemini 4 Neon High) -> audits `docs/audit/phase1/t1-domain-sync.md` + `docs/audit/phase1/t2-persistence-resilience.md` -> writes `docs/audit/phase2/cluster-a-domain-storage.md`
+- `@verify-cluster-b` (model: Gemini 4 Carbon High) -> audits `docs/audit/phase1/t3a-security-hosting.md` + `docs/audit/phase1/t3b-viewers-parsers.md` -> writes `docs/audit/phase2/cluster-b-security-viewers.md`
 
 Each verifier MUST:
 1. Open the actual cited `file:line` in code for EVERY finding in its pair of Phase 1B reports.
 2. Mark each original ID as `CONFIRMED`, `MERGED-INTO-<ID>`, `DOWNGRADED`, or `REJECTED` (false positive / speculative / low-ROI churn violating "old resolved bugs > new uncaught ones"). Include a concise "Rejected / Merged Log" table at the bottom so nothing disappears silently.
-3. Check cross-track seams between its two tracks and add any genuine missed seam bug (`SEAM-A1`, etc.).
+3. Check cross-track seams between its two tracks and add any genuine missed seam bug (`SEAM-A1`, `SEAM-B1`, etc.).
 4. Compress every `CONFIRMED` catch into a crisp 10–15 line card containing: Canonical ID, Severity (`S0`–`S3`), Disposition (`FIX-NOW` | `RFC-SYNC` | `ROUTE-UI-REBUILD` | `LEAVE-ALONE`), Effort/Radius, verified `file:line`, 2-sentence root cause, and 2-sentence recommended direction.
 
-When all 4 verifiers finish, update `docs/audit/DASHBOARD.md` (Phase 2A = `DONE`, confirmed vs. rejected counts) and confirm zero files outside `docs/audit/` changed.
+When both verifiers finish, update `docs/audit/DASHBOARD.md` (`Phase 2A-1` = `DONE`, confirmed vs. rejected counts for `T1`–`T3B`) and confirm zero files outside `docs/audit/` changed.
 Once all verification gates pass, explicitly remind the user to **commit and push to `origin`** before closing this chat.
 ```
 
-### Your Human Duties (Step 2)
-1. Skim the "Rejected / Merged Log" tables at the bottom of the 4 `docs/audit/phase2/cluster-*.md` files—if you disagree with a rejection, note its ID for Step 3.
-2. Commit and push (`git commit -m "docs(audit): complete phase 2A verified finding clusters" && git push`).
+### Your Human Duties (Step 2A)
+1. Skim the "Rejected / Merged Log" tables at the bottom of `cluster-a-domain-storage.md` and `cluster-b-security-viewers.md`—note any rejection you disagree with for Step 3.
+2. Commit and push (`git add docs/audit/ && git commit -m "docs(audit): complete phase 2A-1 verified clusters A and B" && git push`).
+3. **Close this chat.**
+
+---
+
+## Step 2B — Run Phase 2A-2: Adversarial Verification (Clusters C & D — 2 Verifiers)
+
+- **Chat Setup:** Open a **brand-new remote chat** on this project.
+- **Model Selector:** **Gemini 4 Neon (`Medium`)** *(coordinator; both verifiers on `Neon High`)*.
+- **Command:** Start your message with `/swarm`.
+
+### Copy-Paste Prompt (Phase 2A-2)
+```text
+/swarm Run Phase 2A-2 (Adversarial Verification & Compression — Clusters C & D) of the Trillis Audit.
+
+First, run `git fetch origin && git checkout audit-hardening && git pull` so this fresh remote workspace is on the latest `audit-hardening` branch.
+
+Read `docs/audit/CHARTER.md` and `docs/audit/DASHBOARD.md`. Do NOT modify any runtime `src/` or test files.
+
+Spawn 2 independent verification workers:
+- `@verify-cluster-c` (model: Gemini 4 Neon High) -> audits `docs/audit/phase1/t4a-study-canvas.md` + `docs/audit/phase1/t4b-editor-assessments.md` -> writes `docs/audit/phase2/cluster-c-workflows-perf.md`
+- `@verify-cluster-d` (model: Gemini 4 Neon High) -> audits `docs/audit/phase1/t5-ux-a11y-rebuild.md` + `docs/audit/phase1/t6-hygiene-tests.md` -> writes `docs/audit/phase2/cluster-d-ux-hygiene.md`
+
+Each verifier MUST:
+1. Open the actual cited `file:line` in code for EVERY finding in its pair of Phase 1B reports.
+2. Mark each original ID as `CONFIRMED`, `MERGED-INTO-<ID>`, `DOWNGRADED`, or `REJECTED` (false positive / speculative / low-ROI churn violating "old resolved bugs > new uncaught ones"). Include a concise "Rejected / Merged Log" table at the bottom so nothing disappears silently.
+3. Check cross-track seams between its two tracks and add any genuine missed seam bug (`SEAM-C1`, `SEAM-D1`, etc.).
+4. Compress every `CONFIRMED` catch into a crisp 10–15 line card containing: Canonical ID, Severity (`S0`–`S3`), Disposition (`FIX-NOW` | `RFC-SYNC` | `ROUTE-UI-REBUILD` | `LEAVE-ALONE`), Effort/Radius, verified `file:line`, 2-sentence root cause, and 2-sentence recommended direction.
+
+When both verifiers finish, update `docs/audit/DASHBOARD.md` (`Phase 2A-2` = `DONE`, confirmed vs. rejected counts for `T4A`–`T6`) and confirm zero files outside `docs/audit/` changed.
+Once all verification gates pass, explicitly remind the user to **commit and push to `origin`** before closing this chat.
+```
+
+### Your Human Duties (Step 2B)
+1. Skim the "Rejected / Merged Log" tables at the bottom of `cluster-c-workflows-perf.md` and `cluster-d-ux-hygiene.md`—note any rejection you disagree with for Step 3.
+2. Commit and push (`git add docs/audit/ && git commit -m "docs(audit): complete phase 2A-2 verified clusters C and D" && git push`).
 3. **Close this chat.**
 
 ---
 
 ## Step 3 — Run Phase 2B: Consolidated Architecture, Wave Plan & Sync/Drive RFC
 
-> **Why a single agent here:** The 4 compressed Phase 2A files are now compact and pre-verified. One **Carbon `High`** lead architect synthesizes everything into a single conflict-free plan with zero contradictions across waves.
+> **Why a single Carbon `High` agent here:** The 4 compressed Phase 2A files are now compact (~15–25k tokens total) and pre-verified. One **Carbon `High`** lead architect gives maximum coherence with modest token spend.
 
-- **Chat Setup:** Open a **brand-new chat** on branch `audit-hardening`.
+- **Chat Setup:** Open a **brand-new remote chat** on this project.
 - **Model Selector:** **Full Gemini 4 Carbon (`High`)** *(standalone—not Orchestrator, not `/swarm`)*.
 
 ### Copy-Paste Prompt (Phase 2B)
 ```text
 Run Phase 2B (Consolidated Architecture, Remediation Wave Planning & Sync/Drive RFC) of the Trillis Audit.
+
+First, run `git fetch origin && git checkout audit-hardening && git pull` so this fresh remote workspace is on the latest `audit-hardening` branch.
 
 Read:
 1. `docs/audit/CHARTER.md`
@@ -128,7 +206,7 @@ Produce these 3 deliverables and update `docs/audit/DASHBOARD.md`:
    - Explicit additions/updates for `origin/ui-rebuild`'s `UI-Component-Checklist.md`: (a) Sync/Login/Drive/Overlay-vs-Fork surfaces, (b) Arabic/RTL logical-property rules, drawer slide direction fix, Arabic font pairing, and language switcher, (c) non-forcing onboarding ("New to Trillis?"), contextual empty states, and outlines for About Us & FAQ (Goal 12), (d) reconciling the theme-adaptive Navbar with `AGENTS.md`.
 3. `docs/audit/REMEDIATION_PLAN.md`:
    - Ordered, dependency-safe **Phase 3 Fix Waves** (aim for 4–6 cohesive Waves + Final Closeout Wave), explicitly respecting `CHARTER.md`'s Goal 5/6/11/12 boundaries and Stability-vs-ROI gate.
-   - For EVERY Wave, specify: exact Finding IDs included, exact files touched, recommended Antigravity execution mode (`Carbon High` / `/boost` / `/swarm` / `Orchestrator`), exact verification commands, and clear Done criteria.
+   - For EVERY Wave, specify: exact Finding IDs included, exact files touched, recommended Google AI Pro quota-smart execution mode (`Orchestrator (Carbon High + Hydrogen High)` / `Orchestrator (Neon Medium + Hydrogen High)` / `Hydrogen High` / `/boost` / small `/swarm`), exact verification commands, and clear Done criteria.
    - Include a dedicated section listing every `LEAVE-ALONE` / `DEFERRED` catch and why.
 4. Populate the master Findings & Waves tables in `docs/audit/DASHBOARD.md` and mark Phase 2B = `DONE` (awaiting Human Approval Gate).
 5. Once all deliverables are verified and the user signs off on the Human Approval Gate, explicitly remind the user to **commit and push to `origin`** before closing this chat.
@@ -136,11 +214,11 @@ Produce these 3 deliverables and update `docs/audit/DASHBOARD.md`:
 
 ### Your Human Duties (Step 3 — THE MOST IMPORTANT GATE!)
 1. Read `docs/audit/REMEDIATION_PLAN.md`, `docs/audit/SYNC_DRIVE_ARCHITECTURE_RFC.md`, and `docs/audit/UI_REBUILD_FEEDBACK.md`.
-2. **Exercise your veto power:**
-   - Move any risky or low-value catch to `LEAVE-ALONE` or `DEFERRED`.
-   - Confirm the v3 schema decisions (e.g., Semester options, premade overlay UX, Drive folder layout).
+2. **Exercise your veto power ruthlessly:**
+   - Move any risky or low-value `S2`/`S3` catch to `LEAVE-ALONE` or `DEFERRED` (keep Phase 3 to 4–6 high-impact Waves!).
+   - Confirm the v3 schema decisions (Semester options, premade overlay UX, Drive folder layout).
    - Confirm the Wave list & order.
-3. Ask the Phase 2B agent to apply any edits you want, then mark the **Human Approval Gate** as `APPROVED` in `docs/audit/DASHBOARD.md`, and commit & push (`git commit -m "docs(audit): finalize phase 2B remediation plan, sync RFC, and ui-rebuild feedback" && git push`).
+3. Ask the Phase 2B agent to apply any edits you want, mark the **Human Approval Gate** as `APPROVED` in `docs/audit/DASHBOARD.md`, and commit & push (`git add docs/audit/ && git commit -m "docs(audit): finalize phase 2B remediation plan, sync RFC, and ui-rebuild feedback" && git push`).
 4. **Close this chat.**
 
 ---
@@ -149,16 +227,20 @@ Produce these 3 deliverables and update `docs/audit/DASHBOARD.md`:
 
 Repeat this exact pattern for **Wave 1, Wave 2, …, Wave N** (from your approved `REMEDIATION_PLAN.md`):
 
-- **Chat Setup:** Open a **brand-new chat** on branch `audit-hardening` for **each Wave**.
-- **Model & Mode Selection:** Use the exact mode listed in `REMEDIATION_PLAN.md` for that Wave:
-  - **Security / Core v3 Schema / Tricky Storage Races:** Full **Gemini 4 Carbon (`High`)** (or prefix with `/boost` if debugging a gnarly race/edge case).
-  - **Disjoint Multi-File Fixes / Edge-Case Tests:** **`/swarm`** (workers on **Neon `High`**, `@verifier` on **Carbon `High`**) OR **Orchestrator (`Carbon High` planner + `Hydrogen High` executor)**.
-  - **Mechanical Cleanup / Docs / Simple Tests:** **Orchestrator (`Neon Medium` + `Hydrogen High`)** or **Hydrogen `High`**.
-  - **Optional `/teamwork`:** Only if a single Wave is a massive multi-milestone implementation (e.g. >25 files across several hours).
+- **Chat Setup:** Open a **brand-new remote chat** on this project for **each Wave**.
+- **Model & Mode Selection (Pro Quota-Smart):** Use the exact mode listed in `REMEDIATION_PLAN.md` for that Wave:
+  - **Security / Core v3 Schema / Tricky Storage Races:** **Orchestrator (`Carbon High` planner + `Hydrogen High` executor)** *(~24% less quota than standalone Carbon with near-Carbon accuracy!)* — or `/boost` on `Carbon High` / `Neon High` only for a single genuinely gnarly concurrency/race bug.
+  - **Most Multi-File Waves (hosting, i18n scaffold, perf, test fixes):** **Orchestrator (`Neon Medium` planner + `Hydrogen High` executor)**.
+  - **Mechanical Cleanup / Docs / Straightforward Unit Tests:** **Gemini 4 Hydrogen (`High`)**.
+  - **Small `/swarm` (2–3 workers max):** Only if a Wave touches clearly independent modules and you have plenty of 5-hour quota headroom.
 
 ### Copy-Paste Prompt Template (Phase 3 — Replace `<N>`)
 ```text
 Execute **Wave <N>** of the approved Trillis Audit Remediation Plan on branch `audit-hardening`.
+
+First, run:
+`git fetch origin && git checkout audit-hardening && git pull && (test -d node_modules || npm ci)`
+so this fresh remote workspace is synced to `audit-hardening` with dependencies installed.
 
 Read ONLY:
 1. `AGENTS.md` and the authoritative docs required by the files in Wave <N>
@@ -188,12 +270,15 @@ Rules:
 
 ## Step 5 — Final Closeout Wave (Cleanup, Merge & `ui-rebuild` Rebase)
 
-- **Chat Setup:** Open a **brand-new chat** on branch `audit-hardening`.
-- **Model Selector:** **Gemini 4 Neon (`High`)** or **Orchestrator (`Carbon High` + `Hydrogen High`)**.
+- **Chat Setup:** Open a **brand-new remote chat** on this project.
+- **Model Selector:** **Orchestrator (`Neon Medium` + `Hydrogen High`)** or **Gemini 4 Neon (`Medium`)**.
 
 ### Copy-Paste Prompt (Final Closeout Wave)
 ```text
 Run the **Final Closeout Wave** for the Trillis Audit on branch `audit-hardening`.
+
+First, run:
+`git fetch origin && git checkout audit-hardening && git pull && (test -d node_modules || npm ci)`
 
 1. Inspect `docs/audit/DASHBOARD.md` and confirm every verified finding has a terminal status (`FIXED`, `ROUTED-TO-UI-REBUILD`, `DEFERRED`, or `WONT-FIX`) and every approved Wave is complete.
 2. Confirm all authoritative docs (`docs/DATA_MODEL.md`, `docs/COMPONENTS.md`, `docs/CODE_QUALITY.md`, `docs/DESIGN.md`, `docs/CONTRIBUTING_COURSES.md`, `README.md`, `docs/CHANGELOG.md`) accurately reflect the post-audit codebase.
@@ -212,8 +297,16 @@ Run the **Final Closeout Wave** for the Trillis Audit on branch `audit-hardening
 
 ---
 
-## Troubleshooting & Drift Recovery
+## Troubleshooting, Quota-Wall Survival & Drift Recovery
 
-- **If a `/swarm` worker hits quota mid-run:** Do NOT kill & restart it. Ask the coordinator to switch that waiting worker's model (e.g., Carbon -> Neon High) or resume it once quota refreshes—it keeps its full conversation.
-- **If a Wave discovers a surprise architectural blocker:** Stop that Wave, record the blocker in `docs/audit/DASHBOARD.md`, and bring it back to a short Carbon `High` architecture check before editing further.
+- **Before starting any step:** Glance at your quota meters in `Settings > Models`. Because every step commits & pushes small checkpoints (`1B-1`, `1B-2`, `2A-1`, `2A-2`, `2B`, Wave 1..N), hitting a 5-hour cap *between* steps loses **zero progress** and avoids cold-cache resume overhead.
+- **If a `/swarm` worker hits a 5-hour quota wall mid-run:**
+  - Do **NOT** kill and restart it (it keeps its full conversation while paused).
+  - First check `git status` and commit+push any *already-finished* track reports.
+  - When your 5-hour bar refreshes, tell the coordinator to resume the paused worker—or hot-switch that **single** paused worker to **`Neon High`** / **`Hydrogen High`** (or **`Claude Sonnet 5.5`** strictly for a single worker spillover, keeping in mind Claude's Pro quota drains very fast).
+- **If you hit the Weekly Gemini wall (multi-day wait):**
+  - Do **NOT** leave a giant half-finished chat sitting cold for 5 days. Commit & push whatever finished cleanly, update `DASHBOARD.md` with which tracks/items are still pending, and **close the chat**.
+  - After reset (or immediately for a single small step on Claude), open a **fresh chat** that runs `git fetch origin && git checkout audit-hardening && git pull` and picks up cleanly from the unfinished items in `DASHBOARD.md`.
+- **Note on Remote Sessions & BYOK:** Personal `GEMINI_API_KEY` (BYOK) only works in *local* desktop/CLI chats—Remote Sessions always use your Antigravity plan quota.
+- **If a Wave discovers a surprise architectural blocker:** Stop that Wave, record the blocker in `docs/audit/DASHBOARD.md`, commit/push any clean progress or stash/discard partial edits, and do a short `Carbon High` architecture check before continuing.
 - **If you ever feel lost after a break:** Open ONLY `docs/audit/DASHBOARD.md` (to see where you are) and find the next unchecked box in `docs/audit/PLAYBOOK.md` (this file).
