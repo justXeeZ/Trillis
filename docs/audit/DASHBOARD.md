@@ -12,7 +12,7 @@
 |---|---|---|---|---|
 | **Phase 0: Charter & Setup** | Single Agent | `CHARTER.md`, `PLAYBOOK.md`, `DASHBOARD.md`, temporary doc pointers | `DONE` | Locked on `audit-hardening` |
 | **Phase 1A: Automated Recon** | Scripted Baseline | `phase1/00-baseline-metrics.md` | `DONE` | Baseline recorded (see findings below) |
-| **Phase 1B-1: Core Discovery (4 tracks)** | `/swarm` (Coord `Neon Med`; `T1` Carbon Med, `T2`/`T3B` Neon High, `T3A` Carbon High) | `phase1/t1-*.md`, `t2-*.md`, `t3a-*.md`, `t3b-*.md` | `PENDING` | Ready to launch (Step 1A in `PLAYBOOK.md`) |
+| **Phase 1B-1: Core Discovery (4 tracks)** | `/swarm` (Coord `Neon Med`; `T1` Carbon Med, `T2`/`T3B` Neon High, `T3A` Carbon High) | `phase1/t1-*.md`, `t2-*.md`, `t3a-*.md`, `t3b-*.md` | `DONE` | 73 raw findings across T1–T3B (`18` / `19` / `17` / `19`); verified template, ≤25 cap, `file:line` refs, zero edits outside `docs/audit/` |
 | **Phase 1B-2: App/UX/Hygiene (4 tracks)** | `/swarm` (Coord `Neon Med`; `T4A`/`T4B`/`T5` Neon Med, `T6` Hydrogen High) | `phase1/t4a-*.md`, `t4b-*.md`, `t5-*.md`, `t6-*.md` | `PENDING` | Step 1B in `PLAYBOOK.md` |
 | **Phase 2A-1: Verify Clusters A & B** | `/swarm` (Coord `Neon Med`; A `Neon High`, B `Carbon High`) | `phase2/cluster-{a,b}-*.md` | `PENDING` | Step 2A in `PLAYBOOK.md` |
 | **Phase 2A-2: Verify Clusters C & D** | `/swarm` (Coord `Neon Med`; C `Neon High`, D `Neon High`) | `phase2/cluster-{c,d}-*.md` | `PENDING` | Step 2B in `PLAYBOOK.md` |
@@ -27,10 +27,10 @@
 
 | Track | Mini-Wave | Worker | Model (Pro Quota-Smart) | Report File | Raw Count | Verified (2A) | Rejected/Merged (2A) | Status |
 |---|---|---|---|---|---:|---:|---:|---|
-| **T1** Domain, Exchange & Sync Readiness | `1B-1` | `@t1-domain` | Carbon `Medium` | `phase1/t1-domain-sync.md` | — | — | — | `PENDING` |
-| **T2** State, Persistence, App & Resilience | `1B-1` | `@t2-persistence` | Neon `High` | `phase1/t2-persistence-resilience.md` | — | — | — | `PENDING` |
-| **T3A** Core Security, Embeds, Math & Hosting/CI | `1B-1` | `@t3a-security` | Carbon `High` | `phase1/t3a-security-hosting.md` | — | — | — | `PENDING` |
-| **T3B** Binary/Media Native Viewer Engines & Parsers | `1B-1` | `@t3b-viewers` | Neon `High` | `phase1/t3b-viewers-parsers.md` | — | — | — | `PENDING` |
+| **T1** Domain, Exchange & Sync Readiness | `1B-1` | `@t1-domain` | Carbon `Medium` | `phase1/t1-domain-sync.md` | `18` | — | — | `DONE` |
+| **T2** State, Persistence, App & Resilience | `1B-1` | `@t2-persistence` | Neon `High` | `phase1/t2-persistence-resilience.md` | `19` | — | — | `DONE` |
+| **T3A** Core Security, Embeds, Math & Hosting/CI | `1B-1` | `@t3a-security` | Carbon `High` | `phase1/t3a-security-hosting.md` | `17` | — | — | `DONE` |
+| **T3B** Binary/Media Native Viewer Engines & Parsers | `1B-1` | `@t3b-viewers` | Neon `High` | `phase1/t3b-viewers-parsers.md` | `19` | — | — | `DONE` |
 | **T4A** Study Surface, Canvas, Drawer, Search & Perf | `1B-2` | `@t4a-study` | Neon `Medium` | `phase1/t4a-study-canvas.md` | — | — | — | `PENDING` |
 | **T4B** Course Editor & Interactive Assessments | `1B-2` | `@t4b-authoring` | Neon `Medium` | `phase1/t4b-editor-assessments.md` | — | — | — | `PENDING` |
 | **T5** End-User UX, IA, A11y, Onboarding & `ui-rebuild` | `1B-2` | `@t5-ux` | Neon `Medium` | `phase1/t5-ux-a11y-rebuild.md` | — | — | — | `PENDING` |
@@ -70,3 +70,4 @@
 ## 6. Cross-Wave Decisions & Handoff Log
 
 - **Phase 0 / 1A:** Created `audit-hardening` branch off `main` (`0cee11b`), locked Charter/Playbook/Dashboard, added temporary pointers to `AGENTS.md` and `docs/SPEC.md`, and recorded Phase 1A automated reconnaissance in `phase1/00-baseline-metrics.md`.
+- **Phase 1B-1:** Completed 4 read-only core discovery tracks (`T1`: 18, `T2`: 19, `T3A`: 17, `T3B`: 19 — 73 raw findings total, including 8 `S0` findings across all 4 tracks) with cross-track seam coordination on the Swarm Board; verified report format, ≤25 cap, `file:line` citations, and zero edits outside `docs/audit/`. Ready for Phase 1B-2 (`T4A`–`T6`).
