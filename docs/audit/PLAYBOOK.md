@@ -14,8 +14,8 @@
 
 - [x] **Phase 0:** Charter, Playbook, Dashboard locked on branch `audit-hardening`
 - [x] **Phase 1A:** Automated baseline reconnaissance (`docs/audit/phase1/00-baseline-metrics.md`)
-- [ ] **Phase 1B-1:** Core Discovery Mini-Swarm — `T1`, `T2`, `T3A`, `T3B` (4 workers)
-- [ ] **Phase 1B-2:** App/UX/Hygiene Discovery Mini-Swarm — `T4A`, `T4B`, `T5`, `T6` (4 workers)
+- [x] **Phase 1B-1:** Core Discovery Mini-Swarm — `T1`, `T2`, `T3A`, `T3B` (4 workers)
+- [x] **Phase 1B-2:** App/UX/Hygiene Discovery Mini-Swarm — `T4A`, `T4B`, `T5`, `T6` (4 workers)
 - [ ] **Phase 2A-1:** Adversarial Verification Mini-Swarm — Clusters `A` & `B` (2 verifiers)
 - [ ] **Phase 2A-2:** Adversarial Verification Mini-Swarm — Clusters `C` & `D` (2 verifiers)
 - [ ] **Phase 2B:** Master Consolidation, Wave Plan & Sync/Drive RFC (Single Carbon `High`)
@@ -199,11 +199,11 @@ Spot-check code directly ONLY when resolving cross-cluster seams or contested it
 Produce these 3 deliverables and update `docs/audit/DASHBOARD.md`:
 1. `docs/audit/SYNC_DRIVE_ARCHITECTURE_RFC.md`:
    - Zero-cost hosting & sync stack recommendation (Cloudflare Pages Prod + Pages Function OAuth refresh + GitHub Pages Dev + User's Google Drive `drive.appdata` & `drive.file`, behind transport-agnostic `SyncProvider` & `RemoteFileProvider` interfaces).
-   - Complete clean-break **v3 canonical schema** (opaque stable IDs for courses/chapters/lessons/supplements/resources/questions; separated Course Definition + User Personal Overlay + Fork-a-Copy + Progress; tombstones + HLC/ETag conflict resolution; Arabic/Unicode safety + per-course `dir`/`locale`; resolving the Semester `1|2` vs `Fall/Spring/Summer/Winter` mismatch).
+   - Complete clean-break **v3 canonical schema** (opaque stable IDs for courses/chapters/lessons/supplements/resources/questions; separated Course Definition + User Personal Overlay + Fork-a-Copy + Progress; tombstones + HLC/ETag conflict resolution; Arabic/Unicode safety + per-course `dir`/`locale`; enforcing locked **`"Term"` nomenclature** over seasonal/semester naming).
    - Export/import rules for Drive-backed vs. local-backed files.
 2. `docs/audit/UI_REBUILD_FEEDBACK.md`:
    - Structural UX fixes, bad UX to delete/change, missing UX to add, and keyboard/a11y contracts.
-   - Explicit additions/updates for `origin/ui-rebuild`'s `UI-Component-Checklist.md`: (a) Sync/Login/Drive/Overlay-vs-Fork surfaces, (b) Arabic/RTL logical-property rules, drawer slide direction fix, Arabic font pairing, and language switcher, (c) non-forcing onboarding ("New to Trillis?"), contextual empty states, and outlines for About Us & FAQ (Goal 12), (d) reconciling the theme-adaptive Navbar with `AGENTS.md`.
+   - Explicit additions/updates for `origin/ui-rebuild`'s `UI-Component-Checklist.md`: (a) Sync/Login/Drive/Overlay-vs-Fork surfaces, (b) Arabic/RTL logical-property rules, drawer slide direction fix, Arabic font pairing, and language switcher, (c) non-forcing onboarding ("New to Trillis?"), contextual empty states, and outlines for About Us & FAQ (Goal 12), (d) reconciling the theme-adaptive Navbar with `AGENTS.md` and updating Checklist §3.3 to **`"Term"` nomenclature**.
 3. `docs/audit/REMEDIATION_PLAN.md`:
    - Ordered, dependency-safe **Phase 3 Fix Waves** (aim for 4–6 cohesive Waves + Final Closeout Wave), explicitly respecting `CHARTER.md`'s Goal 5/6/11/12 boundaries and Stability-vs-ROI gate.
    - For EVERY Wave, specify: exact Finding IDs included, exact files touched, recommended Google AI Pro quota-smart execution mode (`Orchestrator (Carbon High + Hydrogen High)` / `Orchestrator (Neon Medium + Hydrogen High)` / `Hydrogen High` / `/boost` / small `/swarm`), exact verification commands, and clear Done criteria.
@@ -216,7 +216,7 @@ Produce these 3 deliverables and update `docs/audit/DASHBOARD.md`:
 1. Read `docs/audit/REMEDIATION_PLAN.md`, `docs/audit/SYNC_DRIVE_ARCHITECTURE_RFC.md`, and `docs/audit/UI_REBUILD_FEEDBACK.md`.
 2. **Exercise your veto power ruthlessly:**
    - Move any risky or low-value `S2`/`S3` catch to `LEAVE-ALONE` or `DEFERRED` (keep Phase 3 to 4–6 high-impact Waves!).
-   - Confirm the v3 schema decisions (Semester options, premade overlay UX, Drive folder layout).
+   - Confirm the v3 schema decisions (Term options, premade overlay UX, Drive folder layout).
    - Confirm the Wave list & order.
 3. Ask the Phase 2B agent to apply any edits you want, mark the **Human Approval Gate** as `APPROVED` in `docs/audit/DASHBOARD.md`, and commit & push (`git add docs/audit/ && git commit -m "docs(audit): finalize phase 2B remediation plan, sync RFC, and ui-rebuild feedback" && git push`).
 4. **Close this chat.**

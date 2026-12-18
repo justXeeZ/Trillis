@@ -13,7 +13,7 @@
 | **Phase 0: Charter & Setup** | Single Agent | `CHARTER.md`, `PLAYBOOK.md`, `DASHBOARD.md`, temporary doc pointers | `DONE` | Locked on `audit-hardening` |
 | **Phase 1A: Automated Recon** | Scripted Baseline | `phase1/00-baseline-metrics.md` | `DONE` | Baseline recorded (see findings below) |
 | **Phase 1B-1: Core Discovery (4 tracks)** | `/swarm` (Coord `Neon Med`; `T1` Carbon Med, `T2`/`T3B` Neon High, `T3A` Carbon High) | `phase1/t1-*.md`, `t2-*.md`, `t3a-*.md`, `t3b-*.md` | `DONE` | 73 raw findings across T1–T3B (`18` / `19` / `17` / `19`); verified template, ≤25 cap, `file:line` refs, zero edits outside `docs/audit/` |
-| **Phase 1B-2: App/UX/Hygiene (4 tracks)** | `/swarm` (Coord `Neon Med`; `T4A`/`T4B`/`T5` Neon Med, `T6` Hydrogen High) | `phase1/t4a-*.md`, `t4b-*.md`, `t5-*.md`, `t6-*.md` | `PENDING` | Step 1B in `PLAYBOOK.md` |
+| **Phase 1B-2: App/UX/Hygiene (4 tracks)** | `/swarm` (Coord `Neon Med`; `T4A`/`T4B`/`T5` Neon Med, `T6` Hydrogen High) | `phase1/t4a-*.md`, `t4b-*.md`, `t5-*.md`, `t6-*.md` | `DONE` | 69 raw findings across T4A–T6 (`18` / `18` / `19` / `14`); verified template, ≤25 cap, `file:line` refs, zero edits outside `docs/audit/` |
 | **Phase 2A-1: Verify Clusters A & B** | `/swarm` (Coord `Neon Med`; A `Neon High`, B `Carbon High`) | `phase2/cluster-{a,b}-*.md` | `PENDING` | Step 2A in `PLAYBOOK.md` |
 | **Phase 2A-2: Verify Clusters C & D** | `/swarm` (Coord `Neon Med`; C `Neon High`, D `Neon High`) | `phase2/cluster-{c,d}-*.md` | `PENDING` | Step 2B in `PLAYBOOK.md` |
 | **Phase 2B: Consolidation & RFC** | Single Full **Carbon `High`** Architect | `REMEDIATION_PLAN.md`, `SYNC_DRIVE_ARCHITECTURE_RFC.md`, `UI_REBUILD_FEEDBACK.md` | `PENDING` | Step 3 in `PLAYBOOK.md` |
@@ -31,10 +31,10 @@
 | **T2** State, Persistence, App & Resilience | `1B-1` | `@t2-persistence` | Neon `High` | `phase1/t2-persistence-resilience.md` | `19` | — | — | `DONE` |
 | **T3A** Core Security, Embeds, Math & Hosting/CI | `1B-1` | `@t3a-security` | Carbon `High` | `phase1/t3a-security-hosting.md` | `17` | — | — | `DONE` |
 | **T3B** Binary/Media Native Viewer Engines & Parsers | `1B-1` | `@t3b-viewers` | Neon `High` | `phase1/t3b-viewers-parsers.md` | `19` | — | — | `DONE` |
-| **T4A** Study Surface, Canvas, Drawer, Search & Perf | `1B-2` | `@t4a-study` | Neon `Medium` | `phase1/t4a-study-canvas.md` | — | — | — | `PENDING` |
-| **T4B** Course Editor & Interactive Assessments | `1B-2` | `@t4b-authoring` | Neon `Medium` | `phase1/t4b-editor-assessments.md` | — | — | — | `PENDING` |
-| **T5** End-User UX, IA, A11y, Onboarding & `ui-rebuild` | `1B-2` | `@t5-ux` | Neon `Medium` | `phase1/t5-ux-a11y-rebuild.md` | — | — | — | `PENDING` |
-| **T6** Code Hygiene, Doc Drift & Targeted Test Forensics | `1B-2` | `@t6-hygiene` | Hydrogen `High` | `phase1/t6-hygiene-tests.md` | — | — | — | `PENDING` |
+| **T4A** Study Surface, Canvas, Drawer, Search & Perf | `1B-2` | `@t4a-study` | Neon `Medium` | `phase1/t4a-study-canvas.md` | `18` | — | — | `DONE` |
+| **T4B** Course Editor & Interactive Assessments | `1B-2` | `@t4b-authoring` | Neon `Medium` | `phase1/t4b-editor-assessments.md` | `18` | — | — | `DONE` |
+| **T5** End-User UX, IA, A11y, Onboarding & `ui-rebuild` | `1B-2` | `@t5-ux` | Neon `Medium` | `phase1/t5-ux-a11y-rebuild.md` | `19` | — | — | `DONE` |
+| **T6** Code Hygiene, Doc Drift & Targeted Test Forensics | `1B-2` | `@t6-hygiene` | Hydrogen `High` | `phase1/t6-hygiene-tests.md` | `14` | — | — | `DONE` |
 
 ---
 
@@ -43,6 +43,7 @@
 - **Premade courses:** Support **BOTH** personal overlay (notes/personal files while receiving upstream syllabus updates) AND explicit "Fork a Copy" into user courses.
 - **Zero-cost hosting & storage:** Production on **Cloudflare Pages** (`/` + `_headers` CSP + `_redirects` + free Pages Function OAuth refresh) + Active Dev on **GitHub Pages** (`/Trillis/`); user progress/courses/overlays in Google Drive `drive.appdata` and user files in `drive.file`, behind transport-agnostic `SyncProvider` & `RemoteFileProvider` interfaces.
 - **Clean-break v3 schema:** Allowed (not in production yet; no v1/v2 migration baggage).
+- **Academic Term nomenclature (LOCKED):** `"Term"` nomenclature wins over both seasonal names (`Fall / Spring / Summer / Winter`) and `"Semester"` — standardize on `term` / `Term` across the v3 schema (`SYNC_DRIVE_ARCHITECTURE_RFC.md`) and `ui-rebuild` Checklist §3.3 (`UI_REBUILD_FEEDBACK.md`).
 - **Phase 3 scope vs. `ui-rebuild`:**
   - **Goal 5 (Google Sync & Drive):** Headless v3 schema + transport-agnostic sync/Drive engine + Cloudflare OAuth adapter + tests in Phase 3 -> visible Sync/Account/Drive UI in `ui-rebuild`.
   - **Goal 6 (Cloudflare Pages + GitHub Pages):** Full implementation in Phase 3.
@@ -71,3 +72,5 @@
 
 - **Phase 0 / 1A:** Created `audit-hardening` branch off `main` (`0cee11b`), locked Charter/Playbook/Dashboard, added temporary pointers to `AGENTS.md` and `docs/SPEC.md`, and recorded Phase 1A automated reconnaissance in `phase1/00-baseline-metrics.md`.
 - **Phase 1B-1:** Completed 4 read-only core discovery tracks (`T1`: 18, `T2`: 19, `T3A`: 17, `T3B`: 19 — 73 raw findings total, including 8 `S0` findings across all 4 tracks) with cross-track seam coordination on the Swarm Board; verified report format, ≤25 cap, `file:line` citations, and zero edits outside `docs/audit/`. Ready for Phase 1B-2 (`T4A`–`T6`).
+- **Phase 1B-2:** Completed remaining 4 read-only discovery tracks (`T4A`: 18, `T4B`: 18, `T5`: 19, `T6`: 14 — 69 raw findings total, including 3 `S0` findings in `T4B`; 142 raw findings combined across all 8 Phase 1B tracks); verified `CHARTER.md` template, ≤25 cap, `file:line` citations, and zero edits outside `docs/audit/`. Ready for Phase 2A-1 (`Clusters A & B`).
+- **Owner Decision (Post-1B-2):** Resolved the `Fall / Spring / Summer / Winter` vs. `Term / Semester` collision (`T1-11`, `T5-18`): **`"Term"` nomenclature wins** across both the v3 schema and `ui-rebuild` Checklist §3.3.
