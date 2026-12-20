@@ -14,7 +14,7 @@
 | **Phase 1A: Automated Recon** | Scripted Baseline | `phase1/00-baseline-metrics.md` | `DONE` | Baseline recorded (see findings below) |
 | **Phase 1B-1: Core Discovery (4 tracks)** | `/swarm` (Coord `Neon Med`; `T1` Carbon Med, `T2`/`T3B` Neon High, `T3A` Carbon High) | `phase1/t1-*.md`, `t2-*.md`, `t3a-*.md`, `t3b-*.md` | `DONE` | 73 raw findings across T1–T3B (`18` / `19` / `17` / `19`); verified template, ≤25 cap, `file:line` refs, zero edits outside `docs/audit/` |
 | **Phase 1B-2: App/UX/Hygiene (4 tracks)** | `/swarm` (Coord `Neon Med`; `T4A`/`T4B`/`T5` Neon Med, `T6` Hydrogen High) | `phase1/t4a-*.md`, `t4b-*.md`, `t5-*.md`, `t6-*.md` | `DONE` | 69 raw findings across T4A–T6 (`18` / `18` / `19` / `14`); verified template, ≤25 cap, `file:line` refs, zero edits outside `docs/audit/` |
-| **Phase 2A-1: Verify Clusters A & B** | `/swarm` (Coord `Neon Med`; A `Neon High`, B `Carbon High`) | `phase2/cluster-{a,b}-*.md` | `PENDING` | Step 2A in `PLAYBOOK.md` |
+| **Phase 2A-1: Verify Clusters A & B** | `/swarm` (Coord `Neon Med`; A `Neon High`, B `Carbon High`) | `phase2/cluster-{a,b}-*.md` | `DONE` | 73 raw -> 72 verified (63 confirmed, 9 downgraded), 1 merged (`T2-10`->`T1-05`), 0 rejected, +5 new seam bugs (`SEAM-A1`..`A2`, `SEAM-B1`..`B3`) = 77 compressed cards (`6` S0, `38` S1, `27` S2, `6` S3) |
 | **Phase 2A-2: Verify Clusters C & D** | `/swarm` (Coord `Neon Med`; C `Neon High`, D `Neon High`) | `phase2/cluster-{c,d}-*.md` | `PENDING` | Step 2B in `PLAYBOOK.md` |
 | **Phase 2B: Consolidation & RFC** | Single Full **Carbon `High`** Architect | `REMEDIATION_PLAN.md`, `SYNC_DRIVE_ARCHITECTURE_RFC.md`, `UI_REBUILD_FEEDBACK.md` | `PENDING` | Step 3 in `PLAYBOOK.md` |
 | **Human Approval Gate** | Project Owner (YOU) | Sign-off / vetoes on Waves & RFC | `PENDING` | Blocks Phase 3 until `APPROVED` |
@@ -27,10 +27,10 @@
 
 | Track | Mini-Wave | Worker | Model (Pro Quota-Smart) | Report File | Raw Count | Verified (2A) | Rejected/Merged (2A) | Status |
 |---|---|---|---|---|---:|---:|---:|---|
-| **T1** Domain, Exchange & Sync Readiness | `1B-1` | `@t1-domain` | Carbon `Medium` | `phase1/t1-domain-sync.md` | `18` | — | — | `DONE` |
-| **T2** State, Persistence, App & Resilience | `1B-1` | `@t2-persistence` | Neon `High` | `phase1/t2-persistence-resilience.md` | `19` | — | — | `DONE` |
-| **T3A** Core Security, Embeds, Math & Hosting/CI | `1B-1` | `@t3a-security` | Carbon `High` | `phase1/t3a-security-hosting.md` | `17` | — | — | `DONE` |
-| **T3B** Binary/Media Native Viewer Engines & Parsers | `1B-1` | `@t3b-viewers` | Neon `High` | `phase1/t3b-viewers-parsers.md` | `19` | — | — | `DONE` |
+| **T1** Domain, Exchange & Sync Readiness | `1B-1` | `@t1-domain` | Carbon `Medium` | `phase1/t1-domain-sync.md` | `18` | `18` (`14` conf, `4` down) | `0` | `DONE` |
+| **T2** State, Persistence, App & Resilience | `1B-1` | `@t2-persistence` | Neon `High` | `phase1/t2-persistence-resilience.md` | `19` | `18` (`16` conf, `2` down) | `1` (`T2-10`->`T1-05`) | `DONE` |
+| **T3A** Core Security, Embeds, Math & Hosting/CI | `1B-1` | `@t3a-security` | Carbon `High` | `phase1/t3a-security-hosting.md` | `17` | `17` (`15` conf, `2` down) | `0` | `DONE` |
+| **T3B** Binary/Media Native Viewer Engines & Parsers | `1B-1` | `@t3b-viewers` | Neon `High` | `phase1/t3b-viewers-parsers.md` | `19` | `19` (`18` conf, `1` down) | `0` | `DONE` |
 | **T4A** Study Surface, Canvas, Drawer, Search & Perf | `1B-2` | `@t4a-study` | Neon `Medium` | `phase1/t4a-study-canvas.md` | `18` | — | — | `DONE` |
 | **T4B** Course Editor & Interactive Assessments | `1B-2` | `@t4b-authoring` | Neon `Medium` | `phase1/t4b-editor-assessments.md` | `18` | — | — | `DONE` |
 | **T5** End-User UX, IA, A11y, Onboarding & `ui-rebuild` | `1B-2` | `@t5-ux` | Neon `Medium` | `phase1/t5-ux-a11y-rebuild.md` | `19` | — | — | `DONE` |
@@ -74,3 +74,4 @@
 - **Phase 1B-1:** Completed 4 read-only core discovery tracks (`T1`: 18, `T2`: 19, `T3A`: 17, `T3B`: 19 — 73 raw findings total, including 8 `S0` findings across all 4 tracks) with cross-track seam coordination on the Swarm Board; verified report format, ≤25 cap, `file:line` citations, and zero edits outside `docs/audit/`. Ready for Phase 1B-2 (`T4A`–`T6`).
 - **Phase 1B-2:** Completed remaining 4 read-only discovery tracks (`T4A`: 18, `T4B`: 18, `T5`: 19, `T6`: 14 — 69 raw findings total, including 3 `S0` findings in `T4B`; 142 raw findings combined across all 8 Phase 1B tracks); verified `CHARTER.md` template, ≤25 cap, `file:line` citations, and zero edits outside `docs/audit/`. Ready for Phase 2A-1 (`Clusters A & B`).
 - **Owner Decision (Post-1B-2):** Resolved the `Fall / Spring / Summer / Winter` vs. `Term / Semester` collision (`T1-11`, `T5-18`): **`"Term"` nomenclature wins** across both the v3 schema and `ui-rebuild` Checklist §3.3.
+- **Phase 2A-1 (Clusters A & B):** Independently verified all 73 raw findings across `T1`–`T3B` against live `file:line` code: `72` verified (`63` confirmed, `9` downgraded), `1` merged (`T2-10` → `T1-05`), `0` rejected, and `5` new cross-track seam bugs uncovered (`SEAM-A1` S0, `SEAM-A2` S2, `SEAM-B1` S2, `SEAM-B2` S1, `SEAM-B3` S2) — compressed into `77` cards across `phase2/cluster-a-domain-storage.md` (`38` cards) and `phase2/cluster-b-security-viewers.md` (`39` cards) with zero edits outside `docs/audit/`. Ready for Phase 2A-2 (`Clusters C & D`).
