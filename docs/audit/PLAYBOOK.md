@@ -17,7 +17,7 @@
 - [x] **Phase 1B-1:** Core Discovery Mini-Swarm — `T1`, `T2`, `T3A`, `T3B` (4 workers)
 - [x] **Phase 1B-2:** App/UX/Hygiene Discovery Mini-Swarm — `T4A`, `T4B`, `T5`, `T6` (4 workers)
 - [x] **Phase 2A-1:** Adversarial Verification Mini-Swarm — Clusters `A` & `B` (2 verifiers)
-- [ ] **Phase 2A-2:** Adversarial Verification Mini-Swarm — Clusters `C` & `D` (2 verifiers)
+- [x] **Phase 2A-2:** Adversarial Verification Mini-Swarm — Clusters `C` & `D` (2 verifiers)
 - [ ] **Phase 2B:** Master Consolidation, Wave Plan & Sync/Drive RFC (Single Carbon `High`)
 - [ ] **HUMAN APPROVAL GATE:** You review, edit, and approve/veto Waves & RFC
 - [ ] **Phase 3 (Waves 1..N):** Execute approved Waves (one fresh chat per Wave)
