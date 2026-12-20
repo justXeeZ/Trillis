@@ -12,6 +12,10 @@
 12. [ ] Add Arabic translation, with English being the default language
 13. [ ] Add tutorial pop-up cards, about us and an FAQ
 14. [x] Figure out a better light mode color palette
+15. [ ] Complete the UI/UX rebuild (`ui-rebuild` with `shadcn/ui`)
+16. [ ] Improve E2E & accessibility testing with Playwright + `axe-core`
+17. [ ] Implement PWA support (installable app & offline caching)
+18. [ ] Future mobile port (long-term, after PWA and traction)
 
 
 ## PM notes

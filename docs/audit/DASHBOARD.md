@@ -49,6 +49,9 @@
   - **Goal 6 (Cloudflare Pages + GitHub Pages):** Full implementation in Phase 3.
   - **Goal 11 (Arabic / RTL):** Unicode-safe v3 schema + `src/i18n/` scaffold + RTL rules for `ui-rebuild` in Phase 3 -> translation keys & Arabic QA during/after `ui-rebuild`.
   - **Goal 12 ("New to Trillis?", About Us, FAQ):** Cold-start UX audit + outlines in `UI_REBUILD_FEEDBACK.md` -> built in `ui-rebuild`.
+- **`shadcn/ui` adoption in `ui-rebuild` (LOCKED):** The `ui-rebuild` front-end redesign adopts `shadcn/ui`, which takes over standard overlay, dialog/sheet/drawer, focus-trapping, pointer/keyboard capture, popover/menu/combobox, and form-field `aria-describedby` primitives. Route replaced legacy custom-primitive fixes (`useDialogFocus`, `QuickStatusPill`, `ModalSideDrawer`, `SearchModal`, `FormField`, etc.) to `ROUTE-UI-REBUILD` (as `shadcn/ui` integration notes & Trillis-specific edge cases in `UI_REBUILD_FEEDBACK.md`) rather than fixing dead legacy code in Phase 3; keep non-`shadcn` engine, security, viewer, canvas, router-blocker, and exam-shortcut fixes in Phase 3.
+- **Playwright + `axe-core` E2E plan (LOCKED):** Full real-browser E2E + automated accessibility testing (Playwright + `@axe-core/playwright`) is planned alongside/after `ui-rebuild` rather than rewriting the legacy `jsdom` `tests/e2e/` suite in Phase 3. Keep Phase 3 test work focused on unit/integration stability and minimal smoke checks.
+- **PWA compatibility (LOCKED — implementation post-Phase 3):** PWA support (`vite-plugin-pwa`, offline caching, installable app) will be added after/during `ui-rebuild`, not in Phase 3. Phase 2B's `SYNC_DRIVE_ARCHITECTURE_RFC.md` must stay PWA-compatible: CSP allows `worker-src 'self'`, OAuth supports redirect-safe standalone/PWA mode without caching auth endpoints, and `navigator.storage.persist()` is noted alongside Drive backups.
 
 ---
 
