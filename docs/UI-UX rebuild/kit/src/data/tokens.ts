@@ -14,6 +14,7 @@ import {
   Library,
   ListVideo,
   NotebookText,
+  OctagonAlert,
   Paperclip,
   Presentation,
   ShieldCheck,
@@ -36,16 +37,17 @@ export interface SwatchToken {
 
 export const CORE_SHADCN_SWATCHES: SwatchToken[] = [
   { name: "--background", role: "App canvas", cssVar: "--background", fgVar: "--foreground", lightHex: "#eeedf3", darkHex: "#11111a", lightFg: "#18171f", darkFg: "#f5f3fa" },
-  { name: "--card", role: "Cards & top bar", cssVar: "--card", fgVar: "--card-foreground", lightHex: "#fbfbfd", darkHex: "#1b1b26", lightFg: "#18171f", darkFg: "#f5f3fa" },
-  { name: "--popover", role: "Floating menus & dialogs", cssVar: "--popover", fgVar: "--popover-foreground", lightHex: "#ffffff", darkHex: "#282738", lightFg: "#18171f", darkFg: "#f5f3fa" },
-  { name: "--secondary / --muted", role: "Inset tray surface", cssVar: "--muted", fgVar: "--foreground", lightHex: "#ecebf2", darkHex: "#242431", lightFg: "#18171f", darkFg: "#f5f3fa" },
+  { name: "--card", role: "Cards & top bar", cssVar: "--card", fgVar: "--card-foreground", lightHex: "#fbfbfd", darkHex: "#191924", lightFg: "#18171f", darkFg: "#f5f3fa" },
+  { name: "--popover", role: "Floating menus & dialogs", cssVar: "--popover", fgVar: "--popover-foreground", lightHex: "#ffffff", darkHex: "#20202e", lightFg: "#18171f", darkFg: "#f5f3fa" },
+  { name: "--secondary / --muted", role: "Inset tray surface", cssVar: "--muted", fgVar: "--muted-foreground", lightHex: "#e2e0eb", darkHex: "#2d2c3f", lightFg: "#545063", darkFg: "#c4bfd3" },
   { name: "--primary", role: "Signature purple CTA", cssVar: "--primary", fgVar: "--primary-foreground", lightHex: "#7c3aed", darkHex: "#7c3aed", lightFg: "#ffffff", darkFg: "#ffffff" },
   { name: "--accent", role: "Soft violet wash", cssVar: "--accent", fgVar: "--accent-foreground", lightHex: "#f5f3ff", darkHex: "#302448", lightFg: "#5b21b6", darkFg: "#c4b5fd" },
   { name: "--destructive", role: "Solid destructive CTA", cssVar: "--destructive", fgVar: "--destructive-foreground", lightHex: "#dc2626", darkHex: "#dc2626", lightFg: "#ffffff", darkFg: "#ffffff" },
   { name: "--solid-bg", role: "Inverted solid ink", cssVar: "--solid-bg", fgVar: "--on-ink", lightHex: "#18171f", darkHex: "#f5f3fa", lightFg: "#ffffff", darkFg: "#191923" },
   { name: "--hero", role: "Hero brand wash", cssVar: "--hero", fgVar: "--foreground", lightHex: "#f5f3ff", darkHex: "#251d36", lightFg: "#18171f", darkFg: "#f5f3fa" },
   { name: "--stage", role: "Media viewer stage", cssVar: "--stage", fgVar: "--foreground", lightHex: "#e4e3ec", darkHex: "#0c0c13", lightFg: "#18171f", darkFg: "#f5f3fa" },
-  { name: "--border / --input", role: "Hairline border", cssVar: "--border", lightHex: "#dadae3", darkHex: "#3a3748" },
+  { name: "--border", role: "Structural hairline", cssVar: "--border", lightHex: "#d2cfe0", darkHex: "#3a374b" },
+  { name: "--input", role: "Form control border (>=3:1)", cssVar: "--input", lightHex: "#8f89a1", darkHex: "#6e6985" },
   { name: "--ring", role: "Keyboard focus ring", cssVar: "--ring", lightHex: "#7c3aed", darkHex: "#a78bfa" },
 ]
 
@@ -70,7 +72,6 @@ export const TIER_TONES: SemanticTone[] = [
     bgVar: "--tier-chapter-bg",
     fgVar: "--tier-chapter-fg",
     bdVar: "--tier-chapter-bd",
-    focusVar: "--focus-chapter",
     icon: Library,
   },
   {
@@ -81,7 +82,6 @@ export const TIER_TONES: SemanticTone[] = [
     bgVar: "--tier-lesson-bg",
     fgVar: "--tier-lesson-fg",
     bdVar: "--tier-lesson-bd",
-    focusVar: "--focus-lesson",
     icon: NotebookText,
   },
   {
@@ -92,7 +92,6 @@ export const TIER_TONES: SemanticTone[] = [
     bgVar: "--tier-supplement-bg",
     fgVar: "--tier-supplement-fg",
     bdVar: "--tier-supplement-bd",
-    focusVar: "--focus-supplement",
     icon: Paperclip,
   },
 ]
@@ -169,7 +168,7 @@ export const FEEDBACK_TONES: SemanticTone[] = [
     bgVar: "--feedback-danger-bg",
     fgVar: "--feedback-danger-fg",
     bdVar: "--feedback-danger-bd",
-    icon: AlertTriangle,
+    icon: OctagonAlert,
   },
   {
     id: "success",

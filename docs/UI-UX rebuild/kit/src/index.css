@@ -21,16 +21,16 @@
   --popover-foreground: #18171f;
   --primary: #7c3aed;
   --primary-foreground: #ffffff;
-  --secondary: #ecebf2;
+  --secondary: #e2e0eb;
   --secondary-foreground: #18171f;
-  --muted: #ecebf2;
-  --muted-foreground: #615d70;
+  --muted: #e2e0eb;
+  --muted-foreground: #545063;
   --accent: #f5f3ff;
   --accent-foreground: #5b21b6;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --border: #dadae3;
-  --input: #dadae3;
+  --border: #d2cfe0;
+  --input: #8f89a1;
   --ring: #7c3aed;
 
   /* Trillis extension tokens (Light) */
@@ -81,7 +81,7 @@
 
   /* Chapter progress bar segments */
   --progress-learning: #eab308;
-  --progress-done: #15803d;
+  --progress-done: #16a34a;
 
   /* Non-overlapping feedback tokens (+ aliases to status tokens) */
   --feedback-info-bg: var(--status-learning-bg);
@@ -96,11 +96,6 @@
   --feedback-success-bg: var(--status-done-bg);
   --feedback-success-fg: var(--status-done-fg);
   --feedback-success-bd: var(--status-done-bd);
-
-  /* Tier-aware focus tokens (syllabus cards & SVG roadmap nodes) */
-  --focus-chapter: #f59e0b;
-  --focus-lesson: #e97451;
-  --focus-supplement: #14b8a6;
 
   /* 12-kind resource taxonomy badges */
   --res-slides-bg: #fcd34d;
@@ -133,22 +128,22 @@
   /* Core shadcn/ui tokens (Dark) */
   --background: #11111a;
   --foreground: #f5f3fa;
-  --card: #1b1b26;
+  --card: #191924;
   --card-foreground: #f5f3fa;
-  --popover: #282738;
+  --popover: #20202e;
   --popover-foreground: #f5f3fa;
   --primary: #7c3aed;
   --primary-foreground: #ffffff;
-  --secondary: #242431;
+  --secondary: #2d2c3f;
   --secondary-foreground: #f5f3fa;
-  --muted: #242431;
-  --muted-foreground: #bdb8ca;
+  --muted: #2d2c3f;
+  --muted-foreground: #c4bfd3;
   --accent: #302448;
   --accent-foreground: #c4b5fd;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --border: #3a3748;
-  --input: #3a3748;
+  --border: #3a374b;
+  --input: #6e6985;
   --ring: #a78bfa;
 
   /* Trillis extension tokens (Dark) */
@@ -198,7 +193,7 @@
 
   /* Chapter progress bar segments (Dark) */
   --progress-learning: #fef08a;
-  --progress-done: #a5ddb4;
+  --progress-done: #22c55e;
 
   /* Non-overlapping feedback tokens (Dark) */
   --feedback-warning-bg: #3b2d1b;
@@ -207,11 +202,6 @@
   --feedback-danger-bg: #3f1f24;
   --feedback-danger-fg: #fca5a5;
   --feedback-danger-bd: #8f3a44;
-
-  /* Tier-aware focus tokens (Dark) */
-  --focus-chapter: #ffd78b;
-  --focus-lesson: #ffb299;
-  --focus-supplement: #81e1d2;
 
   /* 12-kind resource taxonomy badges (Dark) */
   --res-slides-bg: #3b2d1b;
@@ -243,7 +233,7 @@
 @theme inline {
   --font-sans: "DM Sans", "Alan Sans", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Fredoka", "Rubik", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-mono: "Cascadia Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -287,51 +277,32 @@
   :lang(ar) {
     line-height: 1.6;
   }
+
+  /* Hide native browser spin buttons on numeric inputs across engines */
+  input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
 }
 
+.trillis-link,
 .trillis-prose-link {
   text-decoration: none;
-  transition: color 140ms var(--ease-trillis), text-decoration-color 140ms var(--ease-trillis);
+  text-underline-offset: 4px;
 }
 
+.trillis-link:hover,
+.trillis-link:focus-visible,
 .trillis-prose-link:hover,
 .trillis-prose-link:focus-visible {
   text-decoration: underline dashed 1px;
-  text-underline-offset: 3px;
-}
-
-@keyframes collapsible-down {
-  from {
-    height: 0;
-    opacity: 0;
-  }
-  to {
-    height: var(--radix-collapsible-content-height);
-    opacity: 1;
-  }
-}
-
-@keyframes collapsible-up {
-  from {
-    height: var(--radix-collapsible-content-height);
-    opacity: 1;
-  }
-  to {
-    height: 0;
-    opacity: 0;
-  }
-}
-
-[data-slot="collapsible-content"] {
-  overflow: hidden;
-}
-
-[data-slot="collapsible-content"][data-state="open"] {
-  animation: collapsible-down 200ms var(--ease-trillis);
-}
-
-[data-slot="collapsible-content"][data-state="closed"] {
-  animation: collapsible-up 180ms var(--ease-trillis);
+  text-underline-offset: 4px;
 }
 
 @media (prefers-reduced-motion: reduce) {
