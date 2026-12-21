@@ -1,38 +1,34 @@
-# Trillis UI/UX Re-Imagination Checklist & Building-Block Kit
+# Trillis UI/UX Rebuild Checklist
 
-> **Authoritative Anchor — Highest Source of Truth**
-> This document (`docs/UI-UX rebuild/UI-Component-Checklist.md`) is the **primary anchor and highest source of truth** for the entire **Trillis UI/UX rebuild**. All visual identity artifacts, building-block kits, and rebuilt screens derive strictly from the tokens, rules, and component inventories defined here.
+> **Single Source of Truth**
+> `docs/UI-UX rebuild/UI-Component-Checklist.md` is the primary anchor for the **Trillis UI/UX rebuild**. Read [`REBUILD_GUIDE.md`](./REBUILD_GUIDE.md) alongside it for core design principles and guardrails.
 >
-> **How to use this document**
-> Every item is described by its **purpose, visual role, exact design tokens, and interactive states** (Light & Dark)—free of legacy codebase CSS classes or old component implementation names—so we can generate clean building blocks and assemble every screen intentionally.
+> **Preview home:** Self-contained live Vite + React + `shadcn/ui` app at `docs/UI-UX rebuild/kit/` (no static HTML mockups).
 >
-> Check off each block as its visual design and interactive states are finalized in both **Light** and **Dark** themes.
+> **Verification key:** Track each item across **L** (Light) · **D** (Dark) · **R** (RTL/Arabic) in `kit/`. Classification tags: `[shadcn/ui: <Component>]`, `[shadcn/ui Extended: <Component>]`, `[Custom Trillis]`.
 
 ---
 
-## 1. Identity Backbone (Keep & Evolve)
+## 1. Locked Architecture & Identity Backbone
 
-These are the non-negotiable visual and functional anchors that define **Trillis**. Everything else around them can be boldly re-imagined.
+### 1.1 Architectural & Identity Backbone
 
-### 1.1 Brand Logo & Wordmark SVGs (Arranged by Target Surface)
+| Scope | Decision |
+| :--- | :--- |
+| UI foundation | `shadcn/ui` (**Radix** base, **`radix-nova`** preset), **Tailwind CSS v4** (`shadcn/tailwind.css` + `tw-animate-css`), `lucide-react` icons, **`rtl: true`**, `<Direction.DirectionProvider>` from `radix-ui` |
+| Preview home | Live Vite + React + `shadcn/ui` app at `docs/UI-UX rebuild/kit/` (visual mirror of this checklist, tested with Playwright + `@axe-core/playwright`) |
+| Language & direction | English default (`lang="en"`, `dir="ltr"`), Arabic/RTL ready (`Rubik` display + `Alan Sans` body, `dir="auto"` user prose, `dir="ltr"` isolated literals, logical Tailwind utilities) |
+| Typography | `DM Sans` + `Alan Sans` (UI/reading), `Fredoka` + `Rubik` (display/roadmap), `IBM Plex Mono` (tabular/code), `KaTeX` (math); **`12px` legibility floor** |
+| Color contract | Standard `shadcn/ui` CSS variables filled with Trillis hex values + Trillis-specific extensions only (Section 2) |
+| Brand marks | 4 canonical contrast-matched SVGs (Section 1.2); Navbar uses contrast-matched Logo tile + `Trillis` in `Fredoka` (wordmark reserved for hero/brand surfaces) |
+| Academic cadence | Universal `Year 1, 2, ...` + `Term 1, 2, ...` nomenclature (no seasonal Fall/Spring/Semester labels) |
+| Signature patterns | Solid theme-adaptive sticky top bar on `--card` (`border-b border-border`, no backdrop blur), dashed creation triggers, `underline dashed 1px` prose hover links, custom segmented filter trays & vertical rail with sliding `--solid-bg` indicator (RTL-safe `ResizeObserver` + `getBoundingClientRect()`), slimmer segmented chapter progress bar (`h-1.5`) |
 
-The Trillis mark and wordmark encode the product's core visual language—the vertical roadmap spine, violet branch curves, and the three syllabus tier dots (**Amber** for Chapters, **Burnt Peach** for Lessons, **Teal** for Supplements).
+### 1.2 Brand Logo & Wordmark SVGs (Canonical — Preserved Verbatim)
 
-- **For Light Surfaces (Dark Assets):** Dark-colored tile logo + dark-ink wordmark for crisp contrast on light backgrounds (`#eeedf3` / `#fbfbfd`).
-- **For Dark Surfaces (Light Assets):** White/light-colored tile logo + light-ink wordmark for crisp contrast on dark backgrounds (`#11111a` / `#1b1b26`).
-
-#### Visual Previews
-
-> *Note:* The copy-ready SVGs below are the canonical brand sources. (If referencing repository files in `../../assets/`, verify wordmark stem contrast: dark-stem wordmark goes on Light surfaces and light-stem wordmark goes on Dark surfaces.)
-
-| For Light Surfaces *(Dark Tile Logo + Dark Wordmark)* | For Dark Surfaces *(White Tile Logo + Light Wordmark)* |
-| :---: | :---: |
-| `trillis-logo-dark-tile-for-light-surfaces.svg` | `trillis-logo-light-tile-for-dark-surfaces.svg` |
-| `trillis-wordmark-dark-for-light-surfaces.svg` | `trillis-wordmark-light-for-dark-surfaces.svg` |
-
-#### Standalone SVG Source (Copy-Ready)
-
-##### For Light Surfaces (Dark Assets)
+Contrast-matched by target surface:
+- **Light surfaces (`--background` / `--card`):** Dark-Tile Logo + Dark Wordmark.
+- **Dark surfaces (`--background` / `--card` in `.dark`):** White-Tile Logo + Light Wordmark.
 
 **1. Dark-Tile Logo for Light Surfaces —** `trillis-logo-dark-tile-for-light-surfaces.svg`
 
@@ -149,8 +145,6 @@ The Trillis mark and wordmark encode the product's core visual language—the ve
 </svg>
 ```
 
-##### For Dark Surfaces (Light Assets)
-
 **3. White-Tile Logo for Dark Surfaces —** `trillis-logo-light-tile-for-dark-surfaces.svg`
 
 ```svg
@@ -266,76 +260,98 @@ The Trillis mark and wordmark encode the product's core visual language—the ve
 </svg>
 ```
 
-### 1.2 Core Visual & Functional Backbone Checklist
-
-- [x] **Logo & Wordmark Lockups** — Standalone tile logo and full wordmark paired cleanly on Light surfaces (dark-tile logo + dark-ink wordmark) and Dark surfaces (white-tile logo + light-ink wordmark).
-  - *Choice:* Contrast-matched standalone tile logos + wordmarks: Dark-Tile Logo + Dark Wordmark on Light surfaces; White-Tile Logo + Light Wordmark on Dark surfaces.
-- [x] **Signature Accent Purple** — Primary brand accent used for primary CTAs, active brand emphasis, focus highlights, recommended pins, and active viewer toggles.
-  - *Choice:* `--cta` `#7c3aed` (`--on-cta` `#ffffff`) for primary CTAs in both themes; `--brand` `#7c3aed` (`--on-brand` `#ffffff`) in Light and `#a78bfa` (`--on-brand` `#191923`) in Dark; soft wash `--brand-soft` `#f5f3ff` (`--on-brand-soft` `#5b21b6`) in Light and `#302448` (`--on-brand-soft` `#c4b5fd`) in Dark.
-- [x] **3-Tier Syllabus Accents** — Unmistakable color coding across the tree, checklist, inspection views, and course editor:
-  - **Amber** → Chapters (spine milestones) — *Choice:* `#fde68a` bg / `#451a03` fg / `#b45309` bd (Light) · `#3b2d1b` bg / `#ffd78b` fg / `#6b512c` bd (Dark)
-  - **Burnt Peach** → Lessons (chapter branches) — *Choice:* `#fad2c6` bg / `#6b240f` fg / `#ad3c1a` bd (Light) · `#3d2729` bg / `#ffb299` fg / `#734448` bd (Dark)
-  - **Teal** → Supplements (standalone / auxiliary milestones) — *Choice:* `#ccfbf1` bg / `#134e4a` fg / `#0f766e` bd (Light) · `#173632` bg / `#81e1d2` fg / `#286159` bd (Dark)
-- [x] **High-Contrast Solid Black / Ink Filled Controls** — Bold, crisp solid-ink buttons, active segmented pills, sliding rail indicators, and high-contrast metadata badges (inverted cleanly in Dark mode so the punchy contrast survives).
-  - *Choice:* `--solid-bg` `#18171f` with `--on-ink` `#ffffff` in Light mode; `--solid-bg` `#f5f3fa` with `--on-ink` `#191923` in Dark mode.
-- [x] **Tabs & Segmented Filter Trays** — Tactile segmented controls, vertical sliding filter rails, and clear tab strips for switching views, filtering progress, and toggling modes.
-- [ ] **Core Interactive SVG Roadmap Tree** — Central vertical spine with left/right branching lessons and supplements, status fills & corner completion badges, container progress pills, and fast status toggling.
-- [x] **Core Product Pillars** — Full Light & Dark theme parity (including a theme-adaptive sticky Top Navigation Bar on `--paper`), clear top-level hierarchy in both themes, crisp KaTeX math rendering, 12-kind color-coded resource taxonomy, and a focused, local-first study experience.
-  - *Choice:* Unified `lucide-react` stroke iconography (`stroke-width: 2`) across all UI and viewers, using rounded-square (`rx="3"`) stroke icons for status and feedback badges to match the squircle border convention. All directional arrows use `lucide-react` icons (never ASCII arrows), and keyboard command shortcuts pair the Lucide `Command` icon with lowercase `k` (never ASCII `⌘` or uppercase `K`).
-
 ---
 
-## 2. Foundations, Surface Tiers & Typography Criteria
+## 2. Token Contract, Typography & Directionality
 
-Define these tokens first so every building block in Sections 3–5 inherits a coherent visual language. All CSS variables are canonical across Light and Dark themes.
+All tokens are scoped to `:root` (Light) and `.dark` (Dark). Use `shadcn/ui`'s exact CSS variable names for everything it covers; define Trillis extension tokens only where `shadcn/ui` has no equivalent.
 
-### 2.1 Surface, Ink, Border & Brand Tiers (Light & Dark)
+### 2.1 Core `shadcn/ui` CSS Variables (`:root` / `.dark`)
 
-- [x] **Canvas / App Background (`--canvas` / `--on-canvas`)** — Low-fatigue reading surface behind all views.
-  - *Choice:* `#eeedf3` / `#18171f` (Light) · `#11111a` / `#f5f3fa` (Dark).
-- [x] **Primary Card / Content Surface (`--paper` / `--on-paper`)** — Clean elevated layer for cards, sticky navigation bar, sticky rails, editor sections, and checklist items.
-  - *Choice:* `#fbfbfd` / `#18171f` (Light — soft off-white cutting pure-white glare) · `#1b1b26` / `#f5f3fa` (Dark).
-- [x] **Sunken / Tray Surface (`--tray` / `--on-tray`)** — Subtle inset fill for segmented filter trays, search triggers, code blocks, and grouped controls.
-  - *Choice:* `#ecebf2` / `#18171f` (Light — clearly legible inset depth inside cards) · `#242431` / `#f5f3fa` (Dark).
-- [x] **Elevated / Floating Surface (`--elevated` / `--on-elevated`)** — Distinct top layer for modals, popovers, dropdown menus, command palette, and floating viewer pills.
-  - *Choice:* `#ffffff` / `#18171f` + crisp ambient shadow `0 12px 32px rgba(24, 23, 31, 0.10), 0 2px 6px rgba(24, 23, 31, 0.06)` (Light — true brightest top layer) · `#282738` / `#f5f3fa` + `#3a3748` border & `0 16px 40px rgba(0, 0, 0, 0.50)` shadow (Dark).
-- [x] **Hero / Brand Wash Surface (`--hero` / `--on-hero`)** — Subtle violet-tinted header banner and onboarding wash.
-  - *Choice:* `#f5f3ff` / `#18171f` (Light) · `#251d36` / `#f5f3fa` (Dark).
-- [x] **Media / Viewer Stage Surface (`--stage` / `--on-stage`)** — Neutral framing surface behind videos, PDFs, slides, images, and spreadsheets so content remains the focus.
-  - *Choice:* `#e4e3ec` / `#18171f` (Light) · `#0c0c13` / `#f5f3fa` (Dark).
-- [x] **Modal Backdrop / Scrim (`--scrim`)** — Dimmed translucent overlay separating modal workspaces from background views.
-  - *Choice:* `rgba(0, 0, 0, 0.50)` (Light) · `rgba(0, 0, 0, 0.72)` (Dark).
-- [x] **Primary Ink & Muted Text (`--ink` / `--muted`)** — Core readable copy and secondary metadata/helper labels.
-  - *Choice:* `#18171f` ink / `#615d70` muted (Light) · `#f5f3fa` ink / `#bdb8ca` muted (Dark).
-- [x] **Structural & Strong Borders (`--line` / `--line-strong`)** — Hairline structural dividers and stronger interactive borders.
-  - *Choice:* `#dadae3` hairline / `#7c7689` strong (Light) · `#3a3748` hairline / `#58546b` strong (Dark).
-- [x] **Primary CTA, Brand Accent & Soft Wash (`--cta`, `--on-cta`, `--brand`, `--on-brand`, `--brand-soft`, `--on-brand-soft`)** — Signature Purple interactive identity tokens.
-  - *Choice:* CTA `#7c3aed` / `#ffffff` (both themes); Brand `#7c3aed` / `#ffffff` (Light) · `#a78bfa` / `#191923` (Dark); Soft Wash `#f5f3ff` / `#5b21b6` (Light) · `#302448` / `#c4b5fd` (Dark).
-- [x] **High-Contrast Solid Ink (`--solid-bg` / `--on-ink`)** — Punchy inverted surface for solid utility CTAs, sliding active filter pills, and course code badges.
-  - *Choice:* `#18171f` / `#ffffff` (Light) · `#f5f3fa` / `#191923` (Dark).
+| Token | Role | Light (`:root`) | Dark (`.dark`) |
+| :--- | :--- | :--- | :--- |
+| `--background` | App background | `#eeedf3` | `#11111a` |
+| `--foreground` | Primary ink | `#18171f` | `#f5f3fa` |
+| `--card` | Cards, sticky top bar, rails, checklist items | `#fbfbfd` | `#1b1b26` |
+| `--card-foreground` | Ink on `--card` | `#18171f` | `#f5f3fa` |
+| `--popover` | Floating popovers, menus, dialogs | `#ffffff` | `#282738` |
+| `--popover-foreground` | Ink on `--popover` | `#18171f` | `#f5f3fa` |
+| `--primary` | Signature purple CTA | `#7c3aed` | `#7c3aed` |
+| `--primary-foreground` | Ink on `--primary` | `#ffffff` | `#ffffff` |
+| `--secondary` | Secondary / inset control fill | `#ecebf2` | `#242431` |
+| `--secondary-foreground` | Ink on `--secondary` | `#18171f` | `#f5f3fa` |
+| `--muted` | Muted / inset surface (filter trays, code) | `#ecebf2` | `#242431` |
+| `--muted-foreground` | Secondary helper/meta ink | `#615d70` | `#bdb8ca` |
+| `--accent` | Soft violet wash | `#f5f3ff` | `#302448` |
+| `--accent-foreground` | Ink on `--accent` | `#5b21b6` | `#c4b5fd` |
+| `--destructive` | Solid destructive CTA | `#dc2626` | `#dc2626` |
+| `--destructive-foreground` | Ink on `--destructive` | `#ffffff` | `#ffffff` |
+| `--border` | Structural hairline border | `#dadae3` | `#3a3748` |
+| `--input` | Form input border | `#dadae3` | `#3a3748` |
+| `--ring` | Standard keyboard focus ring | `#7c3aed` | `#a78bfa` |
 
-### 2.2 Semantic Status, Progress & Accent Palette
+### 2.2 Trillis Extension Tokens (Non-Overlapping)
 
-- [x] **Syllabus 3-Tier Accents (`--tier-{chapter,lesson,supplement}-{bg,fg,bd}`)** — Amber (Chapter), Burnt Peach (Lesson), Teal (Supplement) with soft tint, strong border, and high-contrast label pairs:
-  - **Chapter (`Layers`):** `#fde68a` bg / `#451a03` fg / `#b45309` bd (Light) · `#3b2d1b` bg / `#ffd78b` fg / `#6b512c` bd (Dark).
-  - **Lesson (`GitBranch`):** `#fad2c6` bg / `#6b240f` fg / `#ad3c1a` bd (Light) · `#3d2729` bg / `#ffb299` fg / `#734448` bd (Dark).
-  - **Supplement (`Sparkles`):** `#ccfbf1` bg / `#134e4a` fg / `#0f766e` bd (Light) · `#173632` bg / `#81e1d2` fg / `#286159` bd (Dark).
-- [x] **Study Status Semantics (`--status-{todo,learning,done,skipped}-{bg,fg,bd}`)** — Distinct visual treatments for the 4 required statuses paired with rounded-square Lucide-style icons:
-  - **`Todo` (`Square`):** `#fbfbfd` bg / `#484556` fg / `#dadae3` bd (Light) · `#242431` bg / `#bdb8ca` fg / `#3a3748` bd (Dark).
-  - **`Learning` (`BookOpen`):** `#f5f3ff` bg / `#5b21b6` fg / `#7c3aed` bd (Light) · `#302448` bg / `#c4b5fd` fg / `#7c5fd6` bd (Dark).
-  - **`Done` (`SquareCheck`):** `#dcfce7` bg / `#14532d` fg / `#15803d` bd (Light) · `#22382c` bg / `#a5ddb4` fg / `#39664d` bd (Dark).
-  - **`Skipped` (`SquareSlash`):** `#e6e6ee` bg / `#3f3c4a` fg / `#7c7689` bd (Light) · `#242431` bg / `#9e99ad` fg / `#58546b` bd (Dark).
-- [x] **Chapter Progress Bar Semantics (`--progress-learning`, `--progress-done`)** — Color encoding for sectioned chapter progress bars:
-  - **Completed chapter segment:** `--brand` (`#7c3aed` Light · `#a78bfa` Dark).
-  - **Active learning chapter segment (`--progress-learning`):** `#fde68a` (Light) · `#ffd78b` (Dark).
-  - **100% course completion bar (`--progress-done`):** `#15803d` (Light) · `#a5ddb4` (Dark).
-  - **Remaining untouched chapter segment:** `--tray` (`#ecebf2` Light · `#242431` Dark).
-- [x] **System Feedback Semantics (`--feedback-{info,warning,danger,success}-{bg,fg,bd}`, `--feedback-danger-solid`)** — Rounded-square Lucide-style icons with Purple Info matching Trillis's brand accent:
-  - **`Info` (`SquareInfo`):** `#f5f3ff` bg / `#5b21b6` fg / `#7c3aed` bd (Light) · `#302448` bg / `#c4b5fd` fg / `#7c5fd6` bd (Dark).
-  - **`Warning / Flagged` (`AlertTriangle`):** `#fff7ed` bg / `#9a3412` fg / `#c2410c` bd (Light) · `#3b2d1b` bg / `#ffd78b` fg / `#7c5726` bd (Dark).
-  - **`Danger / Destructive` (`SquareAlert`):** `#fef2f2` bg / `#b91c1c` fg / `#dc2626` bd (Light) · `#3f1f24` bg / `#fca5a5` fg / `#8f3a44` bd (Dark). Solid destructive CTA (`--feedback-danger-solid`): `#dc2626` with `#ffffff` ink in both themes.
-  - **`Success / Passed` (`SquareCheck`):** `#dcfce7` bg / `#14532d` fg / `#15803d` bd (Light) · `#22382c` bg / `#a5ddb4` fg / `#39664d` bd (Dark).
-- [x] **12-Kind Resource Palette (`--res-{kind}-{bg,fg}`)** — Distinct, harmonious, readable tint + ink pairs for all 12 material types paired with `lucide-react` icons (Light tints verified on `#eeedf3`, harmonized opaque Dark washes verified on `#11111a`; `exam` uses a non-button-like Fuchsia/Plum wash):
+#### Inverted Solid Ink, Brand, Stage & Interactive Accents
+
+| Token | Role | Light (`:root`) | Dark (`.dark`) |
+| :--- | :--- | :--- | :--- |
+| `--solid-bg` | High-contrast inverted pill / sliding indicator / code badge | `#18171f` | `#f5f3fa` |
+| `--on-ink` | Ink on `--solid-bg` | `#ffffff` | `#191923` |
+| `--brand` | Theme-adaptive purple emphasis (completed progress segment, links) | `#7c3aed` | `#a78bfa` |
+| `--on-brand` | Ink on `--brand` | `#ffffff` | `#191923` |
+| `--line-strong` | Accented / dashed creation borders | `#7c7689` | `#58546b` |
+| `--hero` | Subtle violet hero / onboarding wash | `#f5f3ff` | `#251d36` |
+| `--stage` | Neutral viewer canvas (video, PDF, slides, images) | `#e4e3ec` | `#0c0c13` |
+| `--scrim` | Modal backdrop overlay | `rgba(0, 0, 0, 0.50)` | `rgba(0, 0, 0, 0.72)` |
+| `--shadow-elevated` | Ambient floating layer shadow | `0 12px 32px rgba(24, 23, 31, 0.10), 0 2px 6px rgba(24, 23, 31, 0.06)` | `0 16px 40px rgba(0, 0, 0, 0.50)` |
+| `--ease-trillis` | Easing curve for sliding indicators & custom drawers | `cubic-bezier(0.22, 1, 0.36, 1)` | `cubic-bezier(0.22, 1, 0.36, 1)` |
+
+#### Dark-Stage Media Overlay Tokens (`--overlay-*`)
+
+Elevated high-legibility HUD controls floating over `--stage` media, tuned so controls lift cleanly off `#0c0c13` in Dark mode and stay crisp over `#e4e3ec` in Light mode:
+
+| Token | Role | Light (`:root`) | Dark (`.dark`) |
+| :--- | :--- | :--- | :--- |
+| `--overlay-bg` | Control bar / pill surface | `rgba(18, 17, 26, 0.88)` | `rgba(26, 25, 38, 0.88)` |
+| `--overlay-bg-hover` | Tonal hover lift on controls | `rgba(42, 40, 58, 0.96)` | `rgba(52, 50, 72, 0.96)` |
+| `--overlay-fg` | Control foreground ink | `#f5f3fa` | `#f5f3fa` |
+| `--overlay-bd` | Crisp hairline separator | `rgba(245, 243, 250, 0.16)` | `rgba(245, 243, 250, 0.18)` |
+| `--overlay-bd-hover` | Hovered hairline border | `rgba(245, 243, 250, 0.36)` | `rgba(245, 243, 250, 0.40)` |
+| `--overlay-ring` | Keyboard focus ring | `#a78bfa` | `#c4b5fd` |
+| `--overlay-shadow` | Floating separation shadow | `0 8px 24px rgba(12, 12, 19, 0.28)` | `0 10px 28px rgba(0, 0, 0, 0.62)` |
+
+#### 3-Tier Syllabus Accents & Tier-Aware Focus Rings
+
+| Tier | Icon | Light (`bg` / `fg` / `bd`) | Dark (`bg` / `fg` / `bd`) | Focus Ring (`Light` / `Dark`) |
+| :--- | :--- | :--- | :--- | :--- |
+| `chapter` (Amber) | `Library` | `#fde68a` / `#451a03` / `#b45309` | `#3b2d1b` / `#ffd78b` / `#6b512c` | `--focus-chapter`: `#f59e0b` / `#ffd78b` |
+| `lesson` (Burnt Peach) | `NotebookText` | `#fad2c6` / `#6b240f` / `#ad3c1a` | `#3d2729` / `#ffb299` / `#734448` | `--focus-lesson`: `#e97451` / `#ffb299` |
+| `supplement` (Teal) | `Paperclip` | `#ccfbf1` / `#134e4a` / `#0f766e` | `#173632` / `#81e1d2` / `#286159` | `--focus-supplement`: `#14b8a6` / `#81e1d2` |
+
+Tokens: `--tier-{chapter,lesson,supplement}-{bg,fg,bd}` and `--focus-{chapter,lesson,supplement}` (used on syllabus cards and SVG roadmap tree nodes; standard controls use `--ring`).
+
+#### Study Status Semantics (`--status-{todo,learning,done,skipped}-{bg,fg,bd}`)
+
+| Status | Icon | Light (`bg` / `fg` / `bd`) | Dark (`bg` / `fg` / `bd`) |
+| :--- | :--- | :--- | :--- |
+| `todo` | `Square` | `#fbfbfd` / `#484556` / `#dadae3` | `#242431` / `#bdb8ca` / `#3a3748` |
+| `learning` | `BookOpen` | `#f5f3ff` / `#5b21b6` / `#7c3aed` | `#302448` / `#c4b5fd` / `#7c5fd6` |
+| `done` | `SquareCheck` | `#dcfce7` / `#14532d` / `#15803d` | `#22382c` / `#a5ddb4` / `#39664d` |
+| `skipped` | `SquareSlash` | `#e6e6ee` / `#3f3c4a` / `#7c7689` | `#242431` / `#9e99ad` / `#58546b` |
+
+#### Chapter Progress Bar & Non-Overlapping Feedback Tokens
+
+| Token | Role | Light | Dark |
+| :--- | :--- | :--- | :--- |
+| `--progress-learning` | Active learning chapter segment | `#eab308` | `#fef08a` |
+| `--progress-done` | 100% course completion bar | `#15803d` | `#a5ddb4` |
+| `--feedback-warning-{bg,fg,bd}` | Warning / Flagged (`AlertTriangle`) | `#fff7ed` / `#9a3412` / `#c2410c` | `#3b2d1b` / `#ffd78b` / `#7c5726` |
+| `--feedback-danger-{bg,fg,bd}` | Soft Danger banner/outline (`SquareAlert`) | `#fef2f2` / `#b91c1c` / `#dc2626` | `#3f1f24` / `#fca5a5` / `#8f3a44` |
+
+*(Completed chapter segment uses `--brand`; untouched segment uses `--muted`. Info banners reuse `--status-learning-*`; Success banners reuse `--status-done-*`; solid destructive CTAs reuse `--destructive` / `--destructive-foreground`.)*
+
+#### 12-Kind Resource Taxonomy (`--res-{kind}-{bg,fg}`)
 
 | Kind | Label | Lucide Icon | Light (`bg` / `fg`) | Dark (`bg` / `fg`) |
 | :--- | :--- | :--- | :--- | :--- |
@@ -352,331 +368,204 @@ Define these tokens first so every building block in Sections 3–5 inherits a c
 | `exam` | Exam | `ClipboardCheck` | `#f5d0fe` / `#701a75` | `#3b1f3d` / `#f0abfc` |
 | `assignment` | Assignment | `ClipboardList` | `#4f46e5` / `#ffffff` | `#29274c` / `#c7d2fe` |
 
-### 2.3 Goal-Driven Typography Criteria & Canonical Type Scale
+### 2.3 Typography, Directionality & Iconography
 
-Font families are intentionally evaluated against these four functional & personality criteria. Keep **`12px`** as the minimum body/label legibility floor across UI copy (with micro-exceptions strictly for the `9px` `i` inside the `14×14px` Contextual Info trigger and compact `11px` body copy inside its titleless clarification popover).
-
-- [x] **1. Primary UI & Reading Font**
-  - **Goal:** Effortless long-form readability across study notes, course descriptions, syllabus cards, forms, and dense toolbars.
-  - **Criteria:** High legibility at small UI sizes (12–14px) and comfortable body sizes (15–16px); unambiguous glyph distinction (`1`/`l`/`I`, `0`/`O`); complete weight ladder (Regular, Medium, Semibold, Bold); calm, modern academic tone that pairs well with math and code.
-  - **Choice:** **`DM Sans`** (`400` / `500` / `600` / `700`).
-- [x] **2. Roadmap & Display Font**
-  - **Goal:** Give the interactive SVG syllabus tree, course headers, and catalog header an inviting, distinctive personality without sacrificing clarity.
-  - **Criteria:** Approachable and memorable at medium-to-large sizes; stays crisp inside compact SVG node boxes and multi-line wrapped labels; balances well with the geometric/organic Trillis wordmark and solid-ink controls.
-  - **Choice:** **`Fredoka`** (`400` / `500` / `600` / `700`).
-- [x] **3. Monospace (Tabular) Font**
-  - **Goal:** Precision alignment for code viewers, JSON/Markdown source tabs, course codes, countdown timers, zoom percentages, file sizes, and keyboard shortcuts (`<kbd>`).
-  - **Criteria:** Strict tabular numerals (`tabular-nums`) so timers, percentages, and line numbers never jitter; crisp punctuation and brackets for code and LaTeX authoring; high contrast in both Light and Dark themes.
-  - **Choice:** **`JetBrains Mono`** (`400` / `500` / `600`, `tabular-nums`).
-- [x] **4. Math / Formula Typography (KaTeX)**
-  - **Goal:** Publication-grade mathematical notation in study notes, descriptions, Markdown, notebooks, and assessments.
-  - **Criteria:** Seamless baseline alignment and optical size match with the Primary UI font; clear superscripts, fractions, and symbols in both Light and Dark themes without stroke thinning or haloing.
-  - **Choice:** **`KaTeX_Main` / `KaTeX_Math`** optically sized and baseline-matched to `DM Sans`.
-- [x] **5. Canonical 10-Step Type Token Scale**
-
-| Token | Font Family | Size / Line-Height | Weight | Tracking | Primary Usage |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `headline-lg` | Fredoka | `28px` / `34px` | `700` | `-0.25px` | Page hero & major view titles |
-| `headline-md` | Fredoka | `20px` / `26px` | `600–700` | `-0.15px` | Brand title, top-level section headers |
-| `headline-sm` | Fredoka | `18px` / `24px` | `600` | `0px` | Department group headings, action cards |
-| `title-md` | Fredoka | `16px` / `22px` | `600` | `0px` | Course card titles, rail headers, dialog titles |
-| `body-md` | DM Sans | `14px` / `21px` | `400` | `0px` | Reading copy, hero descriptions, study notes |
-| `body-sm` | DM Sans | `13px` / `19px` | `400` | `0px` | Card summaries, popovers, form helper text |
-| `label-md` | DM Sans | `13px` / `18px` | `600` | `0px` | Buttons, nav links, rail items, form labels |
-| `label-sm` | DM Sans | `12px` / `16px` | `600` | `0px` | Status tabs, small links, uppercase section labels |
-| `mono-md` | JetBrains Mono | `12px` / `16px` | `500` | `0px` | Chapter/lesson counts, code lines, file sizes (`tnum`) |
-| `mono-sm` | JetBrains Mono | `12px` / `14px` | `600` | `0px` | Course codes, counters, percentages, `<kbd>` (`tnum`) |
-
-### 2.4 Interaction & Accessibility Principles
-
-- [x] **Spacing Scale (Margins & Padding)** — Consistent `4px` base grid powering concentric nesting (`outerRadius = innerRadius + innerPadding`):
-  - `xs: 4px` (tray inner pad) · `sm: 8px` (icon/inline gap) · `md: 12px` (button/input pad) · `lg: 16px` (grid/card gap) · `xl: 20px` (card internal pad) · `2xl: 24px` (section gap) · `3xl: 32px` (block spacing) · `section: 48px` (page vertical rhythm).
-- [x] **Border & Elevation Scale** — Hairline structural borders, crisp interactive borders, dashed affordances, and tonal elevation tiers:
-  - **Borders:** Hairline (`1px solid --line`: `#dadae3` Light · `#3a3748` Dark), Strong (`1.5px solid --line-strong`: `#7c7689` Light · `#58546b` Dark), Dashed (`1.5px dashed --line-strong` for creation triggers, dropzones, and secondary affordances).
-  - **Elevation:** Tonal surface tiers (`--canvas` → `--tray` inset → `--paper` → `--elevated`) paired with subtle ambient shadows in Light mode (`0 12px 32px rgba(24, 23, 31, 0.10), 0 2px 6px rgba(24, 23, 31, 0.06)`) and crisp border luminance + deep ambient lift in Dark mode (`0 16px 40px rgba(0, 0, 0, 0.50)`).
-- [x] **Border Radii Scale** — Concentric squircle silhouette aligned with the Trillis tile logo and rounded-square icons:
-  - `xs: 3px` (micro icon corners, hatch swatches) · `sm: 6px` (badges, `<kbd>`, micro-tags) · `md: 10px` (buttons, inputs, trays, rail items) · `lg: 14px` (cards, rails, editor blocks, dialogs) · `xl: 18px` (modals, command palette, hero frames).
-  - `full: 9999px` is restricted strictly to thin progress/sectioned chapter bar segments, media slider thumbs, and the compact circular Contextual Info (`i`) trigger—never full-pill shapes on buttons, badges, or filter trays.
-- [x] **Focus Ring System (`--focus-{default,chapter,lesson,supplement}`)** — Unmistakable `2.5px` high-contrast keyboard focus indicator across all interactive controls (including SVG roadmap nodes and media overlays):
-  - **Default (Purple):** `#7c3aed` (Light) · `#a78bfa` (Dark).
-  - **Chapter (Amber):** `#f59e0b` (Light) · `#ffd78b` (Dark).
-  - **Lesson (Burnt Peach):** `#e97451` (Light) · `#ffb299` (Dark).
-  - **Supplement (Teal):** `#14b8a6` (Light) · `#81e1d2` (Dark).
-- [x] **Motion & Transitions** — Fluid app-wide transitions using `cubic-bezier(0.22, 1, 0.36, 1)` across interactions, honoring `prefers-reduced-motion: reduce` (`0.01ms` fallback):
-  - `state-change` (`140ms`): color/border hovers, dashed prose link underlines, tactile button press (`scale(0.97)` on `:active`), and interactive card hover lift (`-2px`).
-  - `popover` (`180ms`): popovers opening above their trigger with bottom-to-top scale+fade (`translateY(6px) scale(0.95) → 0 scale(1)`); modals & command palette (`180–200ms`).
-  - `slider` (`220ms`): displaced active solid-ink fills **sliding** smoothly across both horizontal segmented filter trays and vertical sticky navigation/department rails.
-  - `collapse` (`240ms`): symmetrical open & close card/section height + opacity transitions (`grid-template-rows: 0fr ↔ 1fr`).
-  - `drawer` (`260ms`): slide-over drawers (`translateX(100%) ↔ 0`) paired with a synchronized `220ms` scrim fade.
-  - `kinetic-wordmark`: staggered `420ms` hero node entrance (`60ms` delay steps) with a gentle `2.4s` hover float.
-- [x] **Responsive & Touch Targets** — Ergonomic hit geometry adapting cleanly between touch and pointer viewports:
-  - **Touch / Mobile viewports:** Minimum `40–44px` tap targets (`min-height: 44px`, `min-width: 44px`) with at least `8px` spacing between adjacent interactive controls.
-  - **Desktop compact toolbars:** Precision `36×36px` icon triggers and `32px` compact pills/readouts for dense viewer toolbars, editor bars, and headers.
+- [ ] **L / D / R** — **Fonts (`@theme inline`)**: `DM Sans` + `Alan Sans` (`--font-sans`), `Fredoka` + `Rubik` (`--font-display`), `IBM Plex Mono` (`tabular-nums`, `--font-mono`), `KaTeX` (math, always `dir="ltr"`). Enforce **`12px`** minimum legibility floor across UI copy.
+- [ ] **L / D / R** — **Arabic/RTL Prose Rhythm**: Set `line-height: 1.6` on `[dir="rtl"]` and `:lang(ar)` prose containers.
+- [ ] **L / D / R** — **Direction Provider & Root Defaults**: English default (`<html lang="en" dir="ltr">`), `rtl: true` in `components.json`, `<Direction.DirectionProvider dir={dir}>` from `radix-ui` wrapping the app root.
+- [ ] **L / D / R** — **Logical Utilities**: Use `ms-`/`me-`/`ps-`/`pe-`/`start-`/`end-`/`border-s`/`border-e`/`text-start`/`text-end` and `rtl:rotate-180` on directional icons (back links, breadcrumbs, `From → To`, page/slide/match navigation).
+- [ ] **L / D / R** — **Mixed-Direction Isolation**: `dir="auto"` on user-authored content (titles, descriptions, notes, assessment text, custom fields); `dir="ltr"` on media sliders, `DD / MM / YYYY` dates, course codes (`CS 204`), URLs, code blocks, KaTeX, and `<kbd>` keycaps (Lucide `Command` + lowercase `k`).
+- [ ] **L / D / R** — **SVG Tree Mirroring**: Mirror chapter branch sides (`start`/`end`) symmetrically around the central spine in RTL.
+- [ ] **L / D / R** — **Component-Role Consistency**: Use stock `shadcn/ui` primitives for their intended roles (every metadata tag/pill uses `<Badge>`, keycaps use `<kbd>`, cards use `<Card>`) so `radix-nova` radii, paddings, and margins stay consistent without hand-rolled `<span>` mismatches.
+- [ ] **L / D / R** — **Signature Affordances & Icons**: Unified `lucide-react` stroke iconography; `underline dashed 1px` on inline prose link hover; dashed creation triggers (`--line-strong`); `prefers-reduced-motion: reduce` honored for sliding indicators and transitions.
 
 ---
 
-## 3. Atomic Building Blocks (Drag-and-Drop Kit)
+## 3. Atomic Building Blocks
 
-Every visible primitive needed across the app. Design each with **Light & Dark** variants and the listed states.
+Every primitive needed across Trillis, verified across **L** (Light) · **D** (Dark) · **R** (RTL) in `kit/`.
 
 ### 3.1 Buttons & Interactive Triggers
 
-- [x] **Primary CTA Button** — High-emphasis primary action (e.g., Save, Start Assessment, Create Course).
-  - *States:* Default · Hover · Active/Pressed · Focus · Disabled · Loading
-- [x] **High-Contrast Solid Button** — Signature punchy action button (e.g., Export, Download, Backup All, Primary Utility CTA).
-  - *States:* Default · Hover · Active/Pressed · Focus · Disabled
-- [x] **Secondary / Neutral Outline Button** — Standard low-emphasis action (Cancel, Back, Import Course, Secondary Tools).
-  - *States:* Default · Hover · Active/Pressed · Focus · Disabled
-- [x] **Danger Solid Button** — High-stakes destructive confirmation inside dialogs (Delete Course, Reset Progress), using `--feedback-danger-solid` (`#dc2626`).
-  - *States:* Default · Hover · Active/Pressed · Focus · Disabled
-- [x] **Danger Outline / Subtle Button** — Inline destructive trigger (Remove Item, Delete Question, Clear All).
-  - *States:* Default · Hover · Active/Pressed · Focus · Disabled
-- [x] **Inline Creation / Add Trigger** — Inviting inline "add new item" trigger supporting neutral and tier-scoped flavors (Add Chapter, Add Lesson, Add Supplement), using `1.5px dashed` borders.
-  - *States:* Default · Hover · Focus · Disabled
-- [x] **Ghost Icon Button Family** — Borderless icon-only trigger supporting standard functional tones (`Default`, `Active/Selected`, `Destructive`). Covers Edit, Delete, Bookmark, Duplicate, Revert, Save, Close (`X`), Shortcuts.
-  - *States:* Default · Hover · Active/Selected · Focus · Disabled · Compact/Overlay variant
-- [x] **Item Reorder Controls** — Reordering triggers for chapters, lessons, supplements, materials, and questions (e.g., directional steppers, drag handles, or both).
-  - *States:* Default · Hover · Active/Dragging · Focus · Disabled (at boundary)
-- [x] **Disclosure / Collapse Toggle** — Chevron trigger (vertical expand/collapse, or panel toggle) for cards, sections, and outlines.
-  - *States:* Collapsed · Expanded · Hover · Focus
-- [x] **File Picker Trigger Button** — Styled trigger opening native OS file selection (used standalone or inside dropzones).
-  - *States:* Default · Hover · Focus · Disabled
-- [x] **Viewer Shell & Toolbar Action Buttons** — Compact icon or icon+label controls covering all existing viewer capabilities:
-  - *Shell actions:* Download, Open in new tab, Expand / Restore viewer size, Close viewer
-  - *Stage toolbar actions:* Outline / Table of Contents, Speaker Notes, Slide Thumbnails, Search / Find, Word Wrap, Copy (source or code cell), Rotate 90°, Fullscreen, Zoom / Fit, Font Size (`A-` / reset / `A+`), Reading Tint, Preview / Source toggle
-  - *States:* Default · Hover · Active · Focus · Disabled
-- [x] **Media Overlay Controls** — High-legibility icon controls floating over video, slides, or images (Play/Pause, Seek ±10s, Mute, Fullscreen, Next/Prev, Close).
-  - *States:* Default · Hover · Active · Focus · Disabled
-- [x] **Primary Audio Play / Pause Trigger** — Prominent primary transport trigger for the Audio Studio Deck.
-  - *States:* Paused (Play) · Playing (Pause) · Hover · Focus · Buffering/Loading
-- [x] **Responsive Course Action Group** — Course-level action cluster (Bookmark toggle, Edit, Export, View Switch) adapting cleanly between desktop and mobile viewports.
-  - *States:* Default · Bookmarked/Active · Compact / Overflow
-- [x] **Toggle Action Chips & Micro-Triggers** — Specialized stateful triggers:
-  - Pin as Recommended toggle (`Unpinned` / `Pinned`)
-  - Flag Question toggle (`Unflagged` / `Flagged`)
-  - Show / Hide Answer Key toggle (`Off` / `On`)
-  - Elapsed / Remaining Time toggle (clickable timer display)
-  - `+N more` expandable extensions chip
-  - Image Zoom Trigger (click-to-zoom image preview)
-  - Spreadsheet column sort header trigger (`Unsorted` / `Asc` / `Desc`)
-  - Clickable LaTeX error jump card & Clickable assessment review row
-- [x] **Contextual Info (`i`) Trigger** — Compact inline circular `i` icon button placed beside ambiguous labels or controls to open a clarification popover on click/Enter (distinct from the `Info` system feedback banner/badge).
-  - *States:* Default · Hover · Active/Open · Focus
-  - *Choice:* Circular `14×14px` (`w-3.5 h-3.5`, `rounded-full`) button with a `1px` neutral border (`--line`) and an optically centered `9px` medium monospace `i` (`JetBrains Mono`), vertically optical-aligned (`+1px` baseline balance) with adjacent label text so it never sits high; stays neutral across states (`opacity: 0.65` default → `opacity: 1` + `--line-strong` & `--ink` on hover → `--solid-bg` / `--on-ink` toggle when expanded), opening a **compact, titleless** popover (`max-w-[200px]`, `px-2.5 py-1.5`, readable `11px` / `15px` body-only copy — no header/title) centered **above** the trigger with a bottom-to-top `180ms` scale+fade (`translateY(6px) → 0`).
+- [ ] **L / D / R** — **Primary CTA Button** `[shadcn/ui: Button]` (`variant="default"`, `--primary` / `--primary-foreground`) — Save, Start Assessment, Create Course.
+- [ ] **L / D / R** — **High-Contrast Solid Button** `[shadcn/ui Extended: Button]` (`--solid-bg` / `--on-ink`) — Export, Download, Backup All, primary utility actions.
+- [ ] **L / D / R** — **Secondary / Outline Button** `[shadcn/ui: Button]` (`variant="outline"` / `variant="secondary"`) — Cancel, Back, Import, secondary tools.
+- [ ] **L / D / R** — **Danger Solid Button** `[shadcn/ui: Button]` (`variant="destructive"`) — Delete Course, Reset Progress confirmation.
+- [ ] **L / D / R** — **Danger Outline / Subtle Button** `[shadcn/ui Extended: Button]` (`--feedback-danger-*`) — Remove Item, Delete Question, Clear All.
+- [ ] **L / D / R** — **Inline Creation / Add Trigger** `[shadcn/ui Extended: Button]` (dashed `--line-strong`, neutral or `--tier-*` scoped) — Add Chapter / Lesson / Supplement.
+- [ ] **L / D / R** — **Ghost Icon Button Family** `[shadcn/ui: Button]` (`variant="ghost"` `size="icon"`) — Edit, Delete, Bookmark, Duplicate, Revert, Save, Close, Shortcuts.
+- [ ] **L / D / R** — **Item Reorder Controls** `[Custom Trillis]` — Directional steppers and/or drag handles for chapters, lessons, supplements, materials, questions.
+- [ ] **L / D / R** — **Disclosure / Collapse Toggle** `[shadcn/ui: Collapsible]` (`CollapsibleTrigger` chevron, `rtl:rotate-180` when horizontal).
+- [ ] **L / D / R** — **File Picker Trigger** `[shadcn/ui: Button]` (`variant="outline"`) opening native file chooser.
+- [ ] **L / D / R** — **Viewer Shell & Toolbar Action Buttons** `[shadcn/ui Extended: Button / Toggle]` — Download, Open in new tab, Expand/Restore, Close, Outline/TOC, Speaker Notes, Thumbnails, Search/Find, Word Wrap, Copy, Rotate 90°, Fullscreen, Zoom/Fit, Font Size (`A-`/`A+`), Reading Tint, Preview/Source.
+- [ ] **L / D / R** — **Media Overlay Controls** `[shadcn/ui Extended: Button]` (`--overlay-*` tokens over `--stage`) — Play/Pause, Seek ±10s, Mute, Fullscreen, Prev/Next (`rtl:rotate-180`), Close.
+- [ ] **L / D / R** — **Primary Audio Play / Pause Trigger** `[Custom Trillis]` — Main transport button for Audio Studio Deck.
+- [ ] **L / D / R** — **Responsive Course Action Group** `[shadcn/ui Extended: Button / DropdownMenu]` — Bookmark, Edit, Export, View Switch collapsing cleanly to overflow menu on narrow screens.
+- [ ] **L / D / R** — **Toggle Action Chips & Micro-Triggers** `[shadcn/ui Extended: Toggle / Button]` — Pin as Recommended, Flag Question, Show/Hide Answer Key, Elapsed/Remaining Timer toggle, `+N more` chip, Image Zoom trigger, Spreadsheet column sort header, clickable LaTeX error jump card, clickable assessment review row.
+- [ ] **L / D / R** — **`<InfoPopover>` Trigger** `[shadcn/ui: Popover + Button]` — Tiny stock wrapper: `Popover` + `PopoverTrigger asChild` + `PopoverContent` wrapping a stock `Button variant="ghost" size="icon-xs"` with `lucide-react` `Info` (no custom circle/micro-font/baseline hack).
 
 ### 3.2 Links & Navigation Items
 
-- [x] **Primary Top-Nav Link** — Top-level destination link (`Courses`, `Bookmarked` with optional count pill).
-  - *States:* Default · Hover · Active (Current Route) · Focus
-- [x] **Back Navigation Link** — Return link above headers (e.g., Back to Catalog, Back to Course).
-  - *States:* Default · Hover · Focus
-- [x] **Breadcrumb Trail Link** — Hierarchical path links inside detail/inspection views and the Course Editor (`Course / Chapter / Lesson / Supplement`).
-  - *States:* Default · Hover · Current/Non-clickable leaf · Focus
-- [x] **Resource / Material Row Link** — Rich interactive row representing a study material, with distinct visual affordances for **4 target types**:
-  1. Interactive Assessment (opens runner, shows score badge)
-  2. Stored Local File (opens native viewer, shows size/type)
-  3. Embeddable External URL (opens native embed stage)
-  4. External Web URL (shows external-link indicator + confirmation flow)
-  - *States:* Default · Hover · Recommended/Pinned highlight · Focus
-- [x] **Full-Card Clickable Link** — Entire Course Card acting as a navigable target without breaking nested action buttons (Bookmark, Edit).
-  - *States:* Default · Hover · Focus-within
-- [x] **Inline Prose Link** — Contextual text link inside descriptions, notes, documentation, TOCs, and PDF annotations.
-  - *States:* Default · Hover · Visited (subtle) · Focus
-  - *Choice:* Dashed underline (`1px dashed`) on hover to match dashed borders; Lucide arrow/external icons reserved strictly for directional navigation and external links.
-- [x] **External "Open in New Tab" Link** — Explicit external-arrow link inside viewer toolbars, fallback cards, and custom metadata fields.
-  - *States:* Default · Hover · Focus
-- [x] **Footer Utility & Documentation Link** — Subtle secondary navigation links (`Quick Start`, `Data Formats`, GitHub/Project links).
-  - *States:* Default · Hover · Focus
+- [ ] **L / D / R** — **Primary Top-Nav Link** `[shadcn/ui Extended: Button]` — `Courses`, `Bookmarked` (with count `Badge`).
+- [ ] **L / D / R** — **Back Navigation Link** `[shadcn/ui: Button]` (`variant="ghost"` with `rtl:rotate-180` arrow).
+- [ ] **L / D / R** — **Breadcrumb Trail** `[shadcn/ui: Breadcrumb]` — `Course / Chapter / Lesson / Supplement` (`dir="auto"` on user titles, `rtl:rotate-180` separator).
+- [ ] **L / D / R** — **Resource / Material Row Link** `[Custom Trillis]` — 4 target types: Interactive Assessment (score badge), Stored Local File (size/type), Embeddable External URL, External Web URL (external icon + confirm flow); `dir="auto"` on titles.
+- [ ] **L / D / R** — **Full-Card Clickable Link** `[Custom Trillis]` — Course `Card` link preserving nested action buttons and tier-aware focus ring.
+- [ ] **L / D / R** — **Inline Prose Link** `[Custom Trillis]` — `underline dashed 1px` on hover; Lucide arrow/external icons only when directional (`rtl:rotate-180`) or external.
+- [ ] **L / D / R** — **External "Open in New Tab" Link** `[shadcn/ui: Button]` (`variant="link"` / `<a>`).
+- [ ] **L / D / R** — **Footer Utility & Docs Link** `[shadcn/ui: Button]` (`variant="link"`) — `Quick Start`, `Data Formats`, GitHub/project links.
 
 ### 3.3 Form Fields & Selection Controls
 
-- [x] **Labeled Form Field Wrapper** — Standard vertical field frame: Label, optional right-aligned helper/action slot (e.g., character count, LaTeX hint), input slot, helper hint text, and inline validation error message.
-  - *States:* Default · Focused · Error · Disabled
-- [x] **Text, URL, Number & Password Inputs** — Single-line input primitives supporting type-aware focus accents per Section 2.4.
-  - *States:* Default · Hover · Focused/Active · Error · Disabled · Read-only
-- [x] **Multi-Line Textarea** — Comfortably sized text area for course descriptions, item notes, Markdown, and assessment explanations (with optional LaTeX support and type-aware focus per Section 2.4).
-  - *States:* Default · Hover · Focused/Active · Error · Disabled
-- [x] **Borderless Search Input** — Clean icon-prefixed search field for the Command Palette and Floating Viewer Search/Filter pill (with clear `X` trigger and match counter slot).
-  - *States:* Empty · Typing/Active · Has Matches · Zero Matches · Focus
-- [x] **Standard Select Dropdown** — Native or custom-styled single-select dropdown (department, question type, sort order, export format).
-  - *States:* Default · Hover · Focused/Open · Error · Disabled
-- [x] **12-Kind Color-Coded Resource Selector** — Material kind picker showing the matching resource color indicator alongside each kind label.
-  - *States:* Default · Hover · Open · Selected · Focus
-- [x] **Segmented Date Input (`DD / MM / YYYY`)** — Compact 3-part numeric date field with clear separators for course/term dates.
-  - *States:* Default · Segment Focused · Filled · Error · Disabled
-- [x] **Dual Week Range Pair (`From → To`)** — Paired compact numeric inputs joined by a directional separator for chapter/lesson week spans.
-  - *States:* Default · Focused · Filled · Error · Disabled
-- [x] **Single-Choice Selector (Required & Optional)** — Single-choice selection control supporting both mandatory choices and optional/clearable choices (e.g., Semester: Fall / Spring / Summer / Winter, where "unspecified" is valid without forcing a clearable-radio workaround).
-  - *States:* Unselected · Hover · Selected · Focus · Disabled
-- [x] **Checkboxes** — Standard checkbox + label (Trackable item, Include uploaded files, Shuffle questions, Case-sensitive grading, Multi-select answer, Markdown task list item).
-  - *States:* Unchecked · Checked · Indeterminate (if needed) · Hover · Focus · Disabled
-- [x] **Choice / Option Card (with `A` / `B` / `C` Keycap)** — Tactile full-width selectable answer card used in Assessment Builder and Assessment Runner.
-  - *Editor States:* Unchecked · Checked (marked correct) · Hover · Focus
-  - *Student States:* Default · Hover · Selected · Checked-Correct · Checked-Incorrect · Disabled/Locked
-- [x] **Range Sliders (Media Seek & Volume)** — Custom scrub bar (showing buffered track + played fill + thumb) and compact volume slider.
-  - *States:* Default · Hover · Dragging/Scrubbing · Focus · Muted/Disabled
+- [ ] **L / D / R** — **Labeled Form Field Wrapper** `[shadcn/ui: Label]` — Label, optional `ms-auto` helper/action slot, control, hint, inline error.
+- [ ] **L / D / R** — **Text, URL, Number & Password Inputs** `[shadcn/ui: Input]` — `dir="auto"` prose, `dir="ltr"` URLs/numbers.
+- [ ] **L / D / R** — **Multi-Line Textarea** `[shadcn/ui: Textarea]` — `dir="auto"` for descriptions, notes, Markdown, explanations.
+- [ ] **L / D / R** — **Borderless Search Input** `[shadcn/ui Extended: CommandInput / Input]` — Icon-prefixed with clear button and match counter.
+- [ ] **L / D / R** — **Standard Select Dropdown** `[shadcn/ui: Select]` — Department, question type, sort order, export format.
+- [ ] **L / D / R** — **12-Kind Resource Selector** `[shadcn/ui Extended: Select]` — Shows `--res-{kind}-{bg,fg}` swatch + Lucide icon beside each label.
+- [ ] **L / D / R** — **Segmented Date Input (`DD / MM / YYYY`)** `[Custom Trillis]` — 3-part numeric input isolated with `dir="ltr"`.
+- [ ] **L / D / R** — **Dual Week Range Pair (`From → To`)** `[Custom Trillis]` — Paired numeric inputs with directional Lucide arrow (`rtl:rotate-180`).
+- [ ] **L / D / R** — **Single-Choice Selector (Required & Optional)** `[shadcn/ui: RadioGroup / ToggleGroup]` — `RadioGroup` for mandatory choices; `ToggleGroup` (`type="single"`) for clearable choices (e.g., `Term 1, 2, ...`).
+- [ ] **L / D / R** — **Checkboxes** `[shadcn/ui: Checkbox]` — Trackable item, Include uploaded files, Shuffle, Case-sensitive, Multi-select, Markdown tasks.
+- [ ] **L / D / R** — **Choice / Option Card (`A` / `B` / `C` Keycap)** `[Custom Trillis]` — Full-width selectable answer card (`dir="auto"` copy) for Assessment Builder & Runner (editor correct state + student states).
+- [ ] **L / D / R** — **Range Sliders (Media Seek & Volume)** `[shadcn/ui Extended: Slider]` — Isolated `dir="ltr"` with buffered track + played fill.
 
 ### 3.4 Badges, Tags, Pills & Indicators
 
-- [x] **12 Resource Kind Badges** — Color-coded compact badges for every material category (`slides`, `video`, `audio`, `image`, `playlist`, `lab`, `document`, `textbook`, `course`, `official`, `exam`, `assignment` — tokens defined in Section 2.2).
-- [x] **Study Status Icons & Pills** — Unified visual indicators for `Todo`, `Learning`, `Done`, and `Skipped` (standalone icon, icon+label pill, and SVG tree node corner badge).
-- [x] **Syllabus Position & Tier Tags** — Tier-colored micro-badges: Chapter (`Ch1`), Lesson (`Ch1 / L1`), Supplement (`S1`, `S1.1`), Week Range (`W1–W3`), Material Count (`4 items`), `Informational` (non-trackable), and Custom Metadata badges.
-- [x] **Metadata Badges & Pills** — Course Code (`CS 204` on `--solid-bg`/`--on-ink`), Editor Mode (`EDIT COURSE` / `NEW COURSE`), Term/Semester, Department, File Size, Question ID / Type / Points, Viewer Meta Pills (file extension, `Sandboxed`, image dimensions, row-cap notice, Jupyter `[In n]` / `[Out n]`), and Keyboard Shortcut (`<kbd>`) Keycaps (command shortcut pairs Lucide `Command` icon with lowercase `k`).
-- [x] **Progress, Score & Timer Badges** —
-  - Course/Container `% Done` badge (`0%`, `1–99%`, `100%`)
-  - Assessment `Best: XX%` pill
-  - Countdown Timer pill (`Normal` / `Low-time urgent`)
-  - Outcome badges (`Passed` / `Not Passed`, `Correct` / `Incorrect` / `Unanswered` / `Flagged`)
-- [x] **Question Navigator Pills** — Compact numbered tiles inside Assessment Builder & Runner showing state at a glance:
-  - *States:* Unanswered · Answered · Flagged · Checked-Correct · Checked-Incorrect · LaTeX-Error · Current Step
-- [x] **Prerequisite Chips** —
-  - *Editor variant:* Selectable/removable chip showing linked chapter/lesson/supplement with tier accent.
-  - *Study variant:* Status-aware chip (reflecting whether the prerequisite is `Done`, `Learning`, `Todo`, or `Skipped`) that jumps directly to that node.
-- [x] **Dialog & Fallback Icon Badge** — Semantic icon container anchoring confirmation dialogs, empty states, password prompts, and unsupported-file fallback cards (`Info`, `Warning`, `Danger`, `Brand`, `Neutral`).
+- [ ] **L / D / R** — **12 Resource Kind Badges** `[shadcn/ui Extended: Badge]` — `--res-{kind}-{bg,fg}` + Lucide icon (Section 2.2).
+- [ ] **L / D / R** — **Study Status Icons & Pills** `[shadcn/ui Extended: Badge]` — `Todo` / `Learning` / `Done` / `Skipped` using `--status-*` tokens (icon, pill, SVG corner badge).
+- [ ] **L / D / R** — **Syllabus Position & Tier Tags** `[shadcn/ui Extended: Badge]` — `--tier-*` tags (`Ch1`, `Ch1 / L1`, `S1`, `S1.1`, `W1–W3`, item count, `Informational`, custom metadata).
+- [ ] **L / D / R** — **Metadata Badges & `<kbd>`** `[shadcn/ui Extended: Badge]` — Course code (`--solid-bg`/`--on-ink`, `dir="ltr"`), Editor Mode (`EDIT`/`NEW`), Term, Department, File Size, Question ID/Type/Points, Viewer Meta Pills (ext, `Sandboxed`, dimensions, row-cap, Jupyter `[In n]`/`[Out n]`), `<kbd>` (`dir="ltr"`, Lucide `Command` + lowercase `k`).
+- [ ] **L / D / R** — **Progress, Score & Timer Badges** `[shadcn/ui Extended: Badge]` — `tabular-nums`: `% Done`, `Best: XX%`, Countdown Timer (normal / urgent), Outcome (`Passed`/`Not Passed`, `Correct`/`Incorrect`/`Unanswered`/`Flagged`).
+- [ ] **L / D / R** — **Question Navigator Pills** `[Custom Trillis]` — Unanswered, Answered, Flagged, Checked-Correct, Checked-Incorrect, LaTeX-Error, Current Step.
+- [ ] **L / D / R** — **Prerequisite Chips** `[Custom Trillis]` — Editor selectable/removable chip (`--tier-*`) and Study jump chip (`--status-*`).
+- [ ] **L / D / R** — **Dialog & Fallback Icon Badge** `[Custom Trillis]` — Semantic icon container (`Info`, `Warning`, `Danger`, `Brand`, `Neutral`).
 
 ---
 
 ## 4. Composite Controls (Molecules)
 
-Reusable multi-part assemblies built directly from Section 3 atoms.
-
 ### 4.1 Navigation, Tabs & Segmented Controls
 
-- [ ] **Underline Tab Bar** — Clean horizontal tab strip with clear active indicator (Course: `Tree` / `Checklist`; Editor: `Content` / `Preview`; Assessment Builder: `Edit` / `Preview` / `Settings` with count pill & math-error indicator).
-  - *States:* Default · Hover · Active · With Count/Warning Badge · Focus
-- [ ] **Contained Tab Strip** — Contained tab switcher inside panels and viewers (Detail Surface: `Materials` / `Overview` / `Notes` + `Add Notes` action tab; Backup Scope: `This Course` / `All Courses`; Viewer: `Preview` / `Source`; Spreadsheet: Sheet Tabs).
-  - *States:* Default · Hover · Active · Focus
-- [ ] **Segmented Filter Tray** — Multi-option segmented control with a smooth sliding solid-ink displaced fill (`220ms`) for filtering and mode switching:
-  - Catalog Status Filter (`All` / `In Progress` / `Completed` / `Bookmarked` with counts)
-  - Progress Strip filter (`All` / `Todo` / `Learning` / `Done` / `Skipped` with counts)
-  - Assessment Results filter (`All` / `Incorrect` / `Unanswered` / `Flagged`)
-  - Material Source switcher (`Link` / `Upload` / `Interactive`)
-  - Question Image source switcher (`Link` / `Upload`)
-  - *States:* Default · Hover · Active Segment · Focus · Horizontal scroll / compact mobile
-- [ ] **Sticky Vertical Filter / TOC Rail** — Sticky left-column card (`--paper`, `rounded-lg`) containing a vertical list of selectable items with monospace count badges, an optional `(i)` clarification trigger, and a vertical sliding solid-ink displaced fill (`220ms`). Used for Catalog Departments and long-form Documentation / Visual Identity TOCs.
-  - *States:* Default · Hover · Active (sliding solid-ink) · Focus · Mobile collapsible variant
-- [ ] **3-State Study Status Segmented Control** — Tactile `Learning` / `Done` / `Skip` selector (+ optional `Reset` trigger) in both **Standard** and **Compact Mobile** densities.
-  - *States:* Unset (`Todo`) · `Learning` active · `Done` active · `Skipped` active · Hover · Focus
+- [ ] **L / D / R** — **Underline Tab Bar** `[shadcn/ui Extended: Tabs]` — Course (`Tree`/`Checklist`), Editor (`Content`/`Preview`), Assessment Builder (`Edit`/`Preview`/`Settings` with count & math-error badge).
+- [ ] **L / D / R** — **Contained Tab Strip** `[shadcn/ui: Tabs]` — Detail Surface (`Materials`/`Overview`/`Notes` + `Add Notes`), Backup Scope (`This Course`/`All Courses`), Viewer (`Preview`/`Source`), Spreadsheet Sheet Tabs.
+- [ ] **L / D / R** — **Segmented Filter Tray** `[Custom Trillis]` — Sliding `--solid-bg` active indicator using RTL-safe `ResizeObserver` + `getBoundingClientRect()` (honoring `prefers-reduced-motion`). Used for Catalog Status, Progress Strip, Assessment Results, Material Source (`Link`/`Upload`/`Interactive`), and Question Image source (`Link`/`Upload`).
+- [ ] **L / D / R** — **Sticky Vertical Filter / TOC Rail** `[Custom Trillis]` — Sticky `start`-side `--card` rail with monospace counts, optional `<InfoPopover>`, vertical sliding `--solid-bg` indicator, and mobile collapsible variant. Used for Catalog Departments and Documentation TOCs.
+- [ ] **L / D / R** — **3-State Study Status Control** `[shadcn/ui Extended: ToggleGroup]` — `Learning` / `Done` / `Skip` (+ Reset) using `--status-*` tokens in Standard & Compact Mobile densities.
 
 ### 4.2 Viewer & Media Control Clusters
 
-- [ ] **Zoom Control Cluster** — Toolbar, floating pill, or SVG canvas variant: Fit control (single cycling Fit or `Fit Width` + `Fit Page`), Zoom Out (`-`), clickable `%` reset control, Zoom In (`+`).
-- [ ] **Sequential Page / Slide / Chapter Navigator** — Previous / Next triggers flanking a click-to-edit numeric jump input (`3 / 24`) or chapter title, shared across PDF, Slides, and EPUB viewers.
-  - *States:* Viewing · Editing Target Number · At First/Last Boundary (disabled)
-- [ ] **Reading Tint Toggle** — 3-way surface comfort switcher (`Original` / `Cream` / `Dark`) for long-form document/EPUB reading.
-- [ ] **Font Size Stepper** — Compact `A-` / current size / `A+` typography control with min/max boundary states (used in EPUB / reader views).
-- [ ] **Playback Speed Menu Trigger** — Compact speed control (`1x`) opening a selector (`0.5x` – `2x`).
-- [ ] **Floating Viewer Search / Filter Pill** — Compact floating bar with borderless search input, match count (`2 / 14`), Prev/Next match triggers, and Close (`X`).
-- [ ] **Audio / Video Transport Bar** — Unified media bar combining Play/Pause, Seek ±10s, Seek Slider with buffered track, Elapsed/Remaining time toggle, Volume slider + Mute, Playback Speed, Shortcuts help, and Fullscreen.
+- [ ] **L / D / R** — **Zoom Control Cluster** `[Custom Trillis]` — Fit, Zoom Out (`-`), clickable `%` reset, Zoom In (`+`).
+- [ ] **L / D / R** — **Sequential Page / Slide / Chapter Navigator** `[Custom Trillis]` — Prev/Next (`rtl:rotate-180`) + click-to-edit jump input (`3 / 24`) for PDF, Slides, EPUB.
+- [ ] **L / D / R** — **Reading Tint Toggle** `[shadcn/ui Extended: ToggleGroup]` — `Original` / `Cream` / `Dark`.
+- [ ] **L / D / R** — **Font Size Stepper** `[Custom Trillis]` — `A-` / current size / `A+` for EPUB / reader views.
+- [ ] **L / D / R** — **Playback Speed Menu** `[shadcn/ui: DropdownMenu]` — `0.5x`–`2x` radio group.
+- [ ] **L / D / R** — **Floating Viewer Search / Filter Pill** `[Custom Trillis]` — Borderless search input, match count (`2 / 14`), Prev/Next (`rtl:rotate-180`), Close (`X`); peeled on `Esc` before closing `ViewerShell`.
+- [ ] **L / D / R** — **Audio / Video Transport Bar** `[Custom Trillis]` — Play/Pause, Seek ±10s, `dir="ltr"` Seek & Volume `Slider`s, Elapsed/Remaining toggle, Mute, Speed `DropdownMenu`, Shortcuts `Popover`, Fullscreen.
 
 ### 4.3 Rich Form & Feedback Molecules
 
-- [ ] **File Dropzone & Staged File Bar** —
-  - *States:* Empty (dashed drop area + browse button + accepted formats) · Drag-Over (accented feedback) · Staged/Loaded File Bar (file icon, name, size, preview/replace, Remove button) · Validation Error
-- [ ] **Interactive Assessment Material Card (Editor)** —
-  - *States:* Unconfigured (prompt to open Assessment Builder) · Configured (question count, time limit, passing score summary + Edit/Remove triggers)
-- [ ] **Question Header Image Control** —
-  - *States:* Empty (Link/Upload switcher + input/dropzone) · Active (thumbnail preview + alt text + Remove)
-- [ ] **On-Blur LaTeX Math Feedback Module** —
-  - *Valid state:* Live KaTeX rendered preview beneath the input.
-  - *Error state:* Error highlight + clickable error card identifying the malformed expression.
-- [ ] **Inline Alert / Status Banner** — Unified banner component for **4 severities** (`Info`, `Warning`, `Danger`, `Success`) with optional icon, action button, and dismiss trigger.
-- [ ] **Empty State Block** — Structured empty-view layout with optional visual/icon badge, heading, concise guidance, and optional primary action (empty catalog, zero search results, no bookmarks, no materials, no notes).
-- [ ] **Loading & Progress Indicators** — Spinner (inline & overlay), determinate progress bar (ZIP import/export, backup/restore, course completion bar), and loading indicator (external embed loading).
-  - *Choice:* Course completion uses a sectioned chapter progress bar (one `9999px`-rounded segment per chapter reflecting completed `--brand`, active learning `--progress-learning`, 100% done `--progress-done`, and remaining `--tray` chapters).
+- [ ] **L / D / R** — **File Dropzone & Staged File Bar** `[Custom Trillis]` — Empty (dashed `--line-strong`), Drag-Over, Staged/Loaded bar, Validation Error.
+- [ ] **L / D / R** — **Interactive Assessment Material Card (Editor)** `[Custom Trillis]` — Unconfigured prompt vs. Configured summary (count, timer, pass score) + Edit/Remove.
+- [ ] **L / D / R** — **Question Header Image Control** `[Custom Trillis]` — Empty (Link/Upload switcher) vs. Active preview + alt text + Remove.
+- [ ] **L / D / R** — **On-Blur LaTeX Math Feedback Module** `[Custom Trillis]` — Live KaTeX preview (`dir="ltr"`) or clickable error card.
+- [ ] **L / D / R** — **Inline Alert / Status Banner** `[shadcn/ui Extended: Alert]` — 4 severities (`Info` → `--status-learning-*`, `Warning` → `--feedback-warning-*`, `Danger` → `--feedback-danger-*`, `Success` → `--status-done-*`), optional action & dismiss.
+- [ ] **L / D / R** — **Empty State Block** `[Custom Trillis]` — Icon badge, heading, concise guidance, optional CTA.
+- [ ] **L / D / R** — **Loading & Progress Indicators** `[shadcn/ui Extended: Progress]` — Spinner, `Progress` bar (ZIP/backup), embed loader, and **slim segmented chapter progress bar (`h-1.5`)** (one segment per chapter: `--brand` done, `--progress-learning` active, `--progress-done` 100% course, `--muted` untouched).
 
 ---
 
-## 5. Complete Container & Surface Pathway (What We Need to Build)
+## 5. Complete Container & Surface Inventory (56 Surfaces)
 
-This is the master assembly map—every page, chrome bar, inspection surface, dialog, workspace modal, native viewer stage, floating overlay, and in-page visual container in **Trillis**, organized into **8 clear groups (56 surfaces)**.
+Every page, chrome bar, inspection panel, dialog, workspace modal, viewer stage, overlay, and visual container across **8 groups**.
 
 ### Group 1: Pages & Full Views (9)
 
-- [x] **1. Course Catalog Page** — Home view with hero wordmark banner, sticky left department rail with sliding fill, inline search + segmented status filter tray (`All` / `In Progress` / `Completed` / `Bookmarked`), department-grouped 2-column course card grids, bottom dashed backup/import/create dropzone, and footer.
-- [ ] **2. Course Study Page — Tree View** — Primary study view featuring the Course Header, Progress Strip, and interactive SVG Roadmap Tree.
-- [ ] **3. Course Study Page — Checklist View** — Linear, scannable alternative to the SVG tree with chapter cards, nested lessons, supplements, and quick status controls.
-- [ ] **4. Course Editor Page — Content Form View** — Full syllabus authoring workspace with sticky context/action bar, course metadata card, and collapsible Chapter / Lesson / Supplement editors.
-- [ ] **5. Course Editor Page — Live Tree Preview View** — Live interactive preview of the syllabus tree while authoring, sharing the editor's sticky action bar.
-- [ ] **6. Quick Start Guide Page** — Documentation view with section navigation (desktop sticky rail + mobile collapsible TOC), structured walkthrough sections, and themed screenshots.
-- [ ] **7. Data Formats Guide Page** — Technical reference documentation with schema tables, copyable code/JSON blocks, and section navigation.
-- [ ] **8. 404 / Course Not Found View** — Clean recovery screen when a route or course ID does not exist, with return-to-catalog CTA.
-- [ ] **9. App Crash / Error Boundary View** — Resilient fallback screen displaying error details, safe recovery actions, and reload/export guidance.
+- [ ] **L / D / R** — **1. Course Catalog Page** `[Custom Trillis]` — Hero wordmark banner, sticky `start`-side department rail, search + segmented status filter tray, department-grouped 2-column course grids, bottom dashed backup/import/create dropzone, footer.
+- [ ] **L / D / R** — **2. Course Study Page — Tree View** `[Custom Trillis]` — Course Header, Progress Strip, interactive SVG Roadmap Tree (mirrored in RTL).
+- [ ] **L / D / R** — **3. Course Study Page — Checklist View** `[Custom Trillis]` — Linear chapter cards, nested lessons, supplements, inline status controls.
+- [ ] **L / D / R** — **4. Course Editor Page — Content Form View** `[Custom Trillis]` — Sticky action bar, course metadata card, collapsible Chapter / Lesson / Supplement editors.
+- [ ] **L / D / R** — **5. Course Editor Page — Live Tree Preview View** `[Custom Trillis]` — Live interactive tree preview sharing editor action bar.
+- [ ] **L / D / R** — **6. Quick Start Guide Page** `[Custom Trillis]` — Docs layout with sticky rail / mobile collapsible TOC, walkthrough sections, themed screenshots.
+- [ ] **L / D / R** — **7. Data Formats Guide Page** `[Custom Trillis]` — Schema tables, copyable code/JSON blocks (`dir="ltr"`), section navigation.
+- [ ] **L / D / R** — **8. 404 / Course Not Found View** `[Custom Trillis]` — Recovery screen with return-to-catalog CTA.
+- [ ] **L / D / R** — **9. App Crash / Error Boundary View** `[Custom Trillis]` — Error details, safe recovery, reload/export guidance.
 
 ### Group 2: Global & Sticky Chrome (4)
 
-- [x] **10. Top Navigation Bar** — Theme-adaptive sticky top bar (`--paper` surface with `1px solid --line` bottom border in both Light and Dark modes, replacing the legacy always-dark navbar) featuring contrast-matched tile logo + bold Fredoka `Trillis`, `Courses` and `Bookmarked` (with count badge) links, global `Search anything…` (Lucide `Command` icon + lowercase `k`) trigger, Light/Dark theme toggle, and `+ New Course` Signature Purple CTA.
-- [ ] **11. Global Storage Recovery / Error Banner** — High-visibility top banner surfacing IndexedDB/local-storage warnings, quota issues, or recovery actions.
-- [ ] **12. Course Editor Sticky Context & Action Bar** — Persistent top workspace bar showing mode pill (`NEW` / `EDIT`), breadcrumb/course title, `Content` / `Preview` tabs, dirty state, Discard/Cancel, and Save CTA.
-- [ ] **13. Mobile Scroll-Revealed Section Jumper Bar** — Compact floating/sticky mobile bar revealing the current section and quick-jump controls during long scrolls.
+- [ ] **L / D / R** — **10. Top Navigation Bar** `[Custom Trillis]` — Solid theme-adaptive sticky bar on `--card` (`border-b border-border`, no backdrop blur) in both Light & Dark modes: contrast-matched logo tile + `Trillis` title in `Fredoka` (wordmark reserved for hero/brand surfaces), `Courses`/`Bookmarked` (count badge), global search trigger (`dir="ltr"` `<kbd>` `Command` + `k`), Light/Dark toggle, EN/AR direction toggle, `+ New Course` CTA (`--primary`).
+- [ ] **L / D / R** — **11. Global Storage Recovery / Error Banner** `[shadcn/ui Extended: Alert]` — Top banner for IndexedDB/storage warnings, quota, and recovery actions.
+- [ ] **L / D / R** — **12. Course Editor Sticky Context & Action Bar** `[Custom Trillis]` — Mode badge (`NEW`/`EDIT`), course title (`dir="auto"`), `Content`/`Preview` tabs, dirty state, Discard/Cancel, Save CTA.
+- [ ] **L / D / R** — **13. Mobile Scroll-Revealed Section Jumper Bar** `[Custom Trillis]` — Compact sticky mobile bar showing current section and quick-jump controls.
 
-### Group 3: Inspection & Secondary Navigation Surfaces (2 Groups / 7 Surfaces)
+### Group 3: Inspection & Secondary Navigation Surfaces (7)
 
-- [ ] **14. Course Item Detail Surface** — Dedicated surface for inspecting and studying a selected Chapter, Lesson, or Supplement: tier-accented header, breadcrumbs, 3-state status control, `Materials` / `Overview` / `Notes` (+ `Add Notes`) views, prerequisite chips, materials list, custom fields, and inline study notes.
-- [ ] **15. In-Modal Navigation & Outline Surfaces** — Secondary navigation, outline, and companion-notes surfaces paired with full-height workspaces and viewers:
-  - [ ] 15a. **Assessment Builder Question List** (reorderable list, add question, math-error indicators)
-  - [ ] 15b. **Assessment Runner / Preview Question Navigator** (numbered state grid, legend, submit trigger)
-  - [ ] 15c. **PDF Outline / Bookmarks**
-  - [ ] 15d. **Word (`.docx`) Heading Outline**
-  - [ ] 15e. **EPUB Table of Contents**
-  - [ ] 15f. **Slide Deck Speaker Notes**
+- [ ] **L / D / R** — **14. Course Item Detail Surface** `[Custom Trillis]` — Tier-accented header, `Breadcrumb`, 3-state status control, `Materials`/`Overview`/`Notes` (+ `Add Notes`) tabs, prerequisite chips, materials list, custom fields, inline study notes (`dir="auto"`).
+- [ ] **L / D / R** — **15. Scoped In-Modal Navigation & Outline Surfaces (`ModalSideDrawer`)** `[Custom Trillis]` — Container-scoped `position: absolute` drawer (`start-0`/`end-0`, `border-s`/`border-e`, logical `inline-end` slide) inside full-height workspaces and `ViewerShell` (kept scoped rather than using full-viewport `Sheet` portals):
+  - [ ] **15a.** Assessment Builder Question List (reorder, add, math-error markers)
+  - [ ] **15b.** Assessment Runner / Preview Question Navigator (numbered grid, legend, submit)
+  - [ ] **15c.** PDF Outline / Bookmarks
+  - [ ] **15d.** Word (`.docx`) Heading Outline
+  - [ ] **15e.** EPUB Table of Contents
+  - [ ] **15f.** Slide Deck Speaker Notes
 
 ### Group 4: Compact Utility & Confirmation Dialogs (6)
 
-- [ ] **16. Destructive Confirm Dialog** — Semantic danger/warning icon badge, clear consequence copy, Cancel + Danger Solid confirmation CTA.
-- [ ] **17. External Link Confirm Dialog** — Safety/context prompt before opening external URLs in a new tab, displaying target domain/URL.
-- [ ] **18. Unsaved Changes Guard Dialog** — Navigation-interception prompt (`Stay & Keep Editing` vs `Discard Changes`).
-- [ ] **19. Export Course Dialog** — Format selection (JSON / ZIP bundle with uploaded files toggle), file summary, and Export CTA.
-- [ ] **20. Import Course Dialog** — File dropzone for JSON/ZIP course bundles, validation feedback, duplicate-handling feedback, and ZIP extraction progress bar.
-- [ ] **21. Backup & Restore Progress Dialog** — Scope switcher (`This Course` / `All Courses`), include-files option, live progress bar, and completion/error summary.
+- [ ] **L / D / R** — **16. Destructive Confirm Dialog** `[shadcn/ui: AlertDialog]` — Semantic icon badge, consequence copy, Cancel + `--destructive` confirm.
+- [ ] **L / D / R** — **17. External Link Confirm Dialog** `[shadcn/ui: AlertDialog]` — Safety prompt showing target domain/URL (`dir="ltr"`).
+- [ ] **L / D / R** — **18. Unsaved Changes Guard Dialog** `[shadcn/ui: AlertDialog]` — `Stay & Keep Editing` vs `Discard Changes`.
+- [ ] **L / D / R** — **19. Export Course Dialog** `[shadcn/ui Extended: Dialog]` — `RadioGroup` (JSON/ZIP), include-files `Checkbox`, summary, Export CTA.
+- [ ] **L / D / R** — **20. Import Course Dialog** `[shadcn/ui Extended: Dialog]` — Dropzone, validation `Alert`, duplicate handling, `Progress` extraction bar.
+- [ ] **L / D / R** — **21. Backup & Restore Progress Dialog** `[shadcn/ui Extended: Dialog]` — Scope `Tabs` (`This Course`/`All Courses`), include-files `Checkbox`, `Progress` bar, summary.
 
 ### Group 5: Full-Height Workspaces & Overlay Modals (5)
 
-- [ ] **22. Global Search / Command Palette** — Keyboard-first overlay (`Cmd/Ctrl+K`) with borderless search input, grouped results (courses, chapters, lessons, supplements, materials), and keyboard shortcut hints.
-- [ ] **23. Image Lightbox Overlay** — Full-viewport media preview overlay with zoom, pan/fit, caption, and close controls.
-- [ ] **24. Assessment Builder Modal** — Full-height authoring workspace with `Edit` / `Preview` / `Settings` underline tabs, question list navigation, question editor (stem, LaTeX feedback, header image, choice cards, explanation, points), and live interactive preview.
-- [ ] **25. Assessment Runner Modal** — Full-height study/exam workspace spanning **4 distinct views**:
-  - `Overview` (rules, question count, time limit, previous best score, Start CTA)
-  - `Active` (live question view, choice cards, flag toggle, timer pill, question navigator)
-  - `Review` (pre-submit summary of answered/unanswered/flagged questions)
-  - `Results` (score/pass badge, segmented results filter tray, detailed answer-key review)
-- [ ] **26. Native Material Viewer Shell** — Unified full-height viewer frame supporting **Default**, **Compact**, and **Expanded/Fullscreen** layouts with header metadata, kind badge, `Preview` / `Source` tabs (where applicable), download/external actions, and stage host for all 14 viewer stages below.
+- [ ] **L / D / R** — **22. Global Search / Command Palette** `[shadcn/ui: Command]` — `CommandDialog` (`Cmd/Ctrl+K`), borderless `CommandInput`, grouped results, `dir="ltr"` `<kbd>` hints.
+- [ ] **L / D / R** — **23. Image Lightbox Overlay** `[shadcn/ui Extended: Dialog]` — Fullscreen pan/zoom stage, caption (`dir="auto"`), `--overlay-*` controls.
+- [ ] **L / D / R** — **24. Assessment Builder Modal** `[shadcn/ui Extended: Dialog]` — `Edit`/`Preview`/`Settings` underline `Tabs`, scoped `ModalSideDrawer` list, editor fields, LaTeX feedback, live preview.
+- [ ] **L / D / R** — **25. Assessment Runner Modal** `[shadcn/ui Extended: Dialog]` — Scoped `ModalSideDrawer` navigator across 4 views: `Overview`, `Active`, `Review`, `Results`.
+- [ ] **L / D / R** — **26. Native Material Viewer Shell (`ViewerShell`)** `[shadcn/ui Extended: Dialog]` — Default / Compact / Expanded-Fullscreen layouts, header meta, kind `Badge`, `Preview`/`Source` tabs, download/external actions, **multi-layer `onEscapeKeyDown` peeling** (internal drawer/search/popover/fullscreen peeled before closing outer `Dialog`).
 
 ### Group 6: Native File Viewer & Media Stages (14)
 
-- [ ] **27. Video Player Stage** — Video canvas, overlay play/pause feedback, custom transport bar (seek, volume, speed, fullscreen, shortcuts popover).
-- [ ] **28. Audio Studio Deck Stage** — Focused audio player with live 32-bar visualizer, primary Play/Pause trigger, seek bar, speed menu, and track metadata.
-- [ ] **29. Image Viewer Stage** — Pannable/zoomable image stage with floating control pill, dimensions pill, rotate/fullscreen controls, and optional `Source` tab for SVG files.
-- [ ] **30. PDF Reader Stage** — Scrollable/paginated PDF canvas, zoom & page-jump toolbar, outline navigation, search pill, and encrypted-PDF **Password Unlock Card**.
-- [ ] **31. Word (`.docx`) Reader Stage** — Clean document prose canvas with reading tint toggle, heading outline navigation, and search pill.
-- [ ] **32. EPUB Reader Stage** — Paginated book reader with TOC navigation, font-size stepper (`A-`/`A+`), reading tint toggle, and sequential chapter navigation.
-- [ ] **33. Slide Deck (`.pptx`) Stage** — Presentation stage with sequential slide navigation, zoom/fit control pill (in fullscreen), **Thumbnail Strip**, and **Speaker Notes**.
-- [ ] **34. Spreadsheet (`.xlsx` / `.ods` / `.csv` / `.tsv`) Stage** — Scrollable data grid with sortable column headers, search/filter pill, row-cap meta pill, and **Sheet Tabs**.
-- [ ] **35. Code & Plain Text Stage** — Monospace syntax-highlighted viewer with line numbers, language/extension meta pill, word-wrap toggle, copy button, and search pill.
-- [ ] **36. Web Markup (Sandboxed HTML) Stage** — Sandboxed iframe preview with `Sandboxed` security pill + `Source` tab toggle.
-- [ ] **37. Markdown Stage** — GFM + KaTeX + task-list rendered prose view with `Preview` / `Source` tabs and search pill.
-- [ ] **38. Jupyter Notebook (`.ipynb`) Stage** — Structured notebook renderer supporting Markdown, Raw, and Code cells with `[In n]` / `[Out n]` pills, copy-cell trigger, ANSI terminal output, rendered plots/images, and `JSON Source` tab.
-- [ ] **39. External Embed Stage** — Embedded iframe stage with loading indicator, timeout/blocked helper bar, and graceful open-externally fallback card.
-- [ ] **40. Unsupported File Graceful Fallback Stage** — Clean centered card with semantic icon badge, file metadata (name, extension, size), explanation, and Download / Open Externally CTA.
+- [ ] **L / D / R** — **27. Video Player Stage** `[Custom Trillis]` — `--stage` canvas, `--overlay-*` feedback, custom transport bar.
+- [ ] **L / D / R** — **28. Audio Studio Deck Stage** `[Custom Trillis]` — 32-bar visualizer, primary Play/Pause, `dir="ltr"` seek bar, speed menu, track meta.
+- [ ] **L / D / R** — **29. Image Viewer Stage** `[Custom Trillis]` — Pan/zoom stage, floating control pill, dimensions pill, rotate/fullscreen, SVG `Source` tab.
+- [ ] **L / D / R** — **30. PDF Reader Stage** `[Custom Trillis]` — Paginated/scrolled canvas, zoom & page-jump toolbar, outline drawer, search pill, encrypted-PDF **Password Unlock Card**.
+- [ ] **L / D / R** — **31. Word (`.docx`) Reader Stage** `[Custom Trillis]` — Document prose, reading tint toggle, heading outline drawer, search pill.
+- [ ] **L / D / R** — **32. EPUB Reader Stage** `[Custom Trillis]` — Paginated reader, TOC drawer, font stepper (`A-`/`A+`), reading tint toggle, chapter nav.
+- [ ] **L / D / R** — **33. Slide Deck (`.pptx`) Stage** `[Custom Trillis]` — Sequential nav, zoom/fit pill, Thumbnail Strip, Speaker Notes drawer.
+- [ ] **L / D / R** — **34. Spreadsheet (`.xlsx`/`.ods`/`.csv`/`.tsv`) Stage** `[Custom Trillis]` — Sortable grid, search/filter pill, row-cap pill, Sheet Tabs.
+- [ ] **L / D / R** — **35. Code & Plain Text Stage** `[Custom Trillis]` — Syntax-highlighted `dir="ltr"` monospace viewer, line numbers, language pill, word-wrap, copy, search pill.
+- [ ] **L / D / R** — **36. Web Markup (Sandboxed HTML) Stage** `[Custom Trillis]` — Sandboxed iframe, `Sandboxed` pill, `dir="ltr"` `Source` tab.
+- [ ] **L / D / R** — **37. Markdown Stage** `[Custom Trillis]` — GFM + KaTeX + task lists (`dir="auto"` prose, `dir="ltr"` code/KaTeX), `Preview`/`Source` tabs, search pill.
+- [ ] **L / D / R** — **38. Jupyter Notebook (`.ipynb`) Stage** `[Custom Trillis]` — Markdown/Raw/Code cells (`dir="ltr"` code/outputs), `[In n]`/`[Out n]` pills, copy-cell, ANSI output, plots, `JSON Source` tab.
+- [ ] **L / D / R** — **39. External Embed Stage** `[Custom Trillis]` — Iframe stage, loader, timeout/blocked bar, open-externally fallback.
+- [ ] **L / D / R** — **40. Unsupported File Fallback Stage** `[Custom Trillis]` — Semantic icon badge, file metadata, explanation, Download / Open Externally CTA.
 
 ### Group 7: Floating Popovers & Menus (7)
 
-- [ ] **41. Quick Status Popover (SVG Roadmap Nodes)** — Compact floating status picker triggered directly from tree nodes for rapid `Todo` / `Learning` / `Done` / `Skip` updates without opening the full detail surface.
-- [ ] **42. Contextual Info (`i`) Popover** — Compact, titleless clarification popover (`max-w-[200px]`, `px-2.5 py-1.5`, crisp `11px` / `15px` body-only copy) anchored centered above circular `14×14px` `i` triggers (opens on click/Enter with `180ms` bottom-to-top scale+fade transition; closes on `Esc` or outside click; distinct from `Info` status banners).
-- [ ] **43. Floating Viewer Search / Filter Pill** — Compact anchored search bar floating cleanly over documents, code, spreadsheets, and PDFs.
-- [ ] **44. Floating Viewer Control Pill** — Compact floating zoom/fit/navigation bar for the Image Viewer and Fullscreen Slide Deck.
-- [ ] **45. Dropdown Menus** — Unified popover menu list for Navbar `+ Add` actions, Media Playback Speed (`0.5x–2x`), and Mobile Docs TOC.
-- [ ] **46. Media Keyboard Shortcuts Popover** — Compact `<kbd>` shortcut reference table anchored to video/audio player controls.
-- [ ] **47. Lazy-Modal Loading Overlay** — Lightweight centered spinner scrim shown briefly while heavy modal/viewer chunks load.
+- [ ] **L / D / R** — **41. Quick Status Popover (SVG Nodes)** `[shadcn/ui: Popover]` — Rapid `Todo`/`Learning`/`Done`/`Skip` picker on roadmap tree nodes.
+- [ ] **L / D / R** — **42. `<InfoPopover>` Contextual Help** `[shadcn/ui: Popover + Button]` — Stock `Popover` + `Button variant="ghost" size="icon-xs"` + `lucide-react` `Info` (click/Enter open, `Esc`/outside dismiss; distinct from `Info` banners).
+- [ ] **L / D / R** — **43. Floating Viewer Search / Filter Pill** `[Custom Trillis]` — Anchored search over docs/code/spreadsheets/PDFs; peeled first by `ViewerShell` `Esc`.
+- [ ] **L / D / R** — **44. Floating Viewer Control Pill** `[Custom Trillis]` — Zoom/fit/nav bar for Image Viewer and Fullscreen Slide Deck.
+- [ ] **L / D / R** — **45. Dropdown Menus** `[shadcn/ui: DropdownMenu]` — Navbar `+ Add`, Playback Speed, Course Action overflow, Mobile Docs TOC.
+- [ ] **L / D / R** — **46. Media Keyboard Shortcuts Popover** `[shadcn/ui: Popover]` — `dir="ltr"` `<kbd>` shortcut reference table.
+- [ ] **L / D / R** — **47. Lazy-Modal Loading Overlay** `[Custom Trillis]` — Centered spinner scrim while heavy viewer chunks load.
 
 ### Group 8: Major In-Page Visual Containers (9)
 
-- [ ] **48. Catalog Header & Department Course Grid** — Top catalog hero banner + sticky department rail + inline search & segmented status filter bar + department section headers with responsive 2-column grids of Course Cards (code pill, term, bookmark toggle, title, description, chapter/lesson counts, sectioned chapter progress bar).
-- [ ] **49. Course Header & Progress Strip** — Course identity header (back link, code/term pills, title, description, responsive action group) paired with the Progress Strip (overall completion bar + segmented status filter tray).
-- [ ] **50. Interactive SVG Course Tree Frame** — Dedicated pan/zoom/scroll-friendly framed canvas hosting the backbone SVG roadmap tree, zoom controls, legend/hint bar, and node interactions.
-- [ ] **51. Checklist Spine Cards & Nested Lists** — Tier-coded Chapter cards containing collapsible nested Lesson lists and Supplement cards with inline status controls and material counts.
-- [ ] **52. Course Metadata & Collapsible Editor Cards** — Structured editor cards for Course Metadata, Chapters (Amber accent), Lessons (Burnt Peach accent), and Supplements (Teal accent) with reorder controls and collapse toggles.
-- [ ] **53. Materials List & Recommended Group Box** — Highlighted container grouping pinned/recommended materials above standard material rows inside study views and editors.
-- [ ] **54. Prerequisites & Custom Fields Blocks** — Structured metadata blocks displaying selectable/status-aware prerequisite chips and key-value custom syllabus fields (text or external link).
-- [ ] **55. Study Notes Card (View & Inline Edit)** — Personal Markdown + KaTeX study notes surface switching cleanly between rendered reading mode and focused inline edit mode with Save/Cancel controls.
-- [ ] **56. Docs Content Sections, Schema Tables, Code Blocks & Themed Screenshots** — Documentation layout primitives for Quick Start and Data Formats pages, including auto-theme-aware screenshot frames.
+- [ ] **L / D / R** — **48. Catalog Header & Department Course Grid** `[Custom Trillis]` — Hero banner, sticky `start`-side rail, search + status filter bar, 2-column course cards (code `dir="ltr"`, term, bookmark, `dir="auto"` copy, counts, sectioned chapter progress bar).
+- [ ] **L / D / R** — **49. Course Header & Progress Strip** `[Custom Trillis]` — Back link (`rtl:rotate-180`), `dir="ltr"` code/term, `dir="auto"` title/description, action group, overall bar + segmented status tray.
+- [ ] **L / D / R** — **50. Interactive SVG Course Tree Frame** `[Custom Trillis]` — Pan/zoom/scroll frame, RTL-mirrored branch sides (`start`/`end`), zoom controls, legend, tier-aware `--focus-{chapter,lesson,supplement}` rings.
+- [ ] **L / D / R** — **51. Checklist Spine Cards & Nested Lists** `[Custom Trillis]` — Tier-coded Chapter cards with collapsible Lessons & Supplements, inline status, material counts, tier-aware focus rings.
+- [ ] **L / D / R** — **52. Course Metadata & Collapsible Editor Cards** `[Custom Trillis]` — Course Metadata, Chapters (Amber), Lessons (Burnt Peach), Supplements (Teal) with reorder & collapse.
+- [ ] **L / D / R** — **53. Materials List & Recommended Group Box** `[Custom Trillis]` — Pinned/recommended materials grouped above standard rows.
+- [ ] **L / D / R** — **54. Prerequisites & Custom Fields Blocks** `[Custom Trillis]` — Prerequisite chips + key-value metadata (`dir="auto"` text / `dir="ltr"` URL).
+- [ ] **L / D / R** — **55. Study Notes Card (View & Inline Edit)** `[Custom Trillis]` — Markdown + KaTeX (`dir="auto"` prose, `dir="ltr"` math/code) with View/Edit toggle, Save/Cancel.
+- [ ] **L / D / R** — **56. Docs Content Sections, Schema Tables, Code Blocks & Themed Screenshots** `[Custom Trillis]` — Quick Start & Data Formats primitives (`dir="ltr"` code/JSON), theme-aware screenshot frames.
+
+### Overlay Plumbing Migration Cross-Reference (`src/`)
+
+- **Replaced natively by Radix primitives (`Dialog` / `AlertDialog` / `Popover` / `DropdownMenu`):** `dialogStack.ts`, `scrollLock.ts`, `useBodyScrollLock.ts`, `useDialogFocus.ts`.
+- **Kept / adapted:** `ViewerShell` multi-layer `onEscapeKeyDown` peeling, container-scoped `ModalSideDrawer` (`position: absolute`, `start-0`/`end-0`, `border-s`/`border-e`, logical `inline-end` slide), and domain-specific keyboard/viewer handlers.

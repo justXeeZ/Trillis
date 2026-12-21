@@ -1,0 +1,346 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+ * Single-Rulebook Token Contract: shadcn/ui (radix-nova) + Trillis Extensions
+ * ========================================================================== */
+
+:root {
+  /* Stock radix-nova default radius */
+  --radius: 0.625rem;
+
+  /* Core shadcn/ui tokens (Light) */
+  --background: #eeedf3;
+  --foreground: #18171f;
+  --card: #fbfbfd;
+  --card-foreground: #18171f;
+  --popover: #ffffff;
+  --popover-foreground: #18171f;
+  --primary: #7c3aed;
+  --primary-foreground: #ffffff;
+  --secondary: #ecebf2;
+  --secondary-foreground: #18171f;
+  --muted: #ecebf2;
+  --muted-foreground: #615d70;
+  --accent: #f5f3ff;
+  --accent-foreground: #5b21b6;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --border: #dadae3;
+  --input: #dadae3;
+  --ring: #7c3aed;
+
+  /* Trillis extension tokens (Light) */
+  --solid-bg: #18171f;
+  --on-ink: #ffffff;
+  --brand: #7c3aed;
+  --on-brand: #ffffff;
+  --hero: #f5f3ff;
+  --stage: #e4e3ec;
+  --scrim: rgba(0, 0, 0, 0.5);
+  --line-strong: #7c7689;
+  --shadow-elevated: 0 12px 32px rgba(24, 23, 31, 0.1), 0 2px 6px rgba(24, 23, 31, 0.06);
+  --ease-trillis: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Media overlay controls over --stage (Light) */
+  --overlay-bg: rgba(18, 17, 26, 0.88);
+  --overlay-bg-hover: rgba(42, 40, 58, 0.96);
+  --overlay-fg: #f5f3fa;
+  --overlay-bd: rgba(245, 243, 250, 0.16);
+  --overlay-bd-hover: rgba(245, 243, 250, 0.36);
+  --overlay-ring: #a78bfa;
+  --overlay-shadow: 0 8px 24px rgba(12, 12, 19, 0.28);
+
+  /* 3-tier syllabus accents (Amber / Burnt Peach / Teal) */
+  --tier-chapter-bg: #fde68a;
+  --tier-chapter-fg: #451a03;
+  --tier-chapter-bd: #b45309;
+  --tier-lesson-bg: #fad2c6;
+  --tier-lesson-fg: #6b240f;
+  --tier-lesson-bd: #ad3c1a;
+  --tier-supplement-bg: #ccfbf1;
+  --tier-supplement-fg: #134e4a;
+  --tier-supplement-bd: #0f766e;
+
+  /* 4 study statuses */
+  --status-todo-bg: #fbfbfd;
+  --status-todo-fg: #484556;
+  --status-todo-bd: #dadae3;
+  --status-learning-bg: #f5f3ff;
+  --status-learning-fg: #5b21b6;
+  --status-learning-bd: #7c3aed;
+  --status-done-bg: #dcfce7;
+  --status-done-fg: #14532d;
+  --status-done-bd: #15803d;
+  --status-skipped-bg: #e6e6ee;
+  --status-skipped-fg: #3f3c4a;
+  --status-skipped-bd: #7c7689;
+
+  /* Chapter progress bar segments */
+  --progress-learning: #eab308;
+  --progress-done: #15803d;
+
+  /* Non-overlapping feedback tokens (+ aliases to status tokens) */
+  --feedback-info-bg: var(--status-learning-bg);
+  --feedback-info-fg: var(--status-learning-fg);
+  --feedback-info-bd: var(--status-learning-bd);
+  --feedback-warning-bg: #fff7ed;
+  --feedback-warning-fg: #9a3412;
+  --feedback-warning-bd: #c2410c;
+  --feedback-danger-bg: #fef2f2;
+  --feedback-danger-fg: #b91c1c;
+  --feedback-danger-bd: #dc2626;
+  --feedback-success-bg: var(--status-done-bg);
+  --feedback-success-fg: var(--status-done-fg);
+  --feedback-success-bd: var(--status-done-bd);
+
+  /* Tier-aware focus tokens (syllabus cards & SVG roadmap nodes) */
+  --focus-chapter: #f59e0b;
+  --focus-lesson: #e97451;
+  --focus-supplement: #14b8a6;
+
+  /* 12-kind resource taxonomy badges */
+  --res-slides-bg: #fcd34d;
+  --res-slides-fg: #0f172a;
+  --res-video-bg: #fda4af;
+  --res-video-fg: #0f172a;
+  --res-audio-bg: #d8b4fe;
+  --res-audio-fg: #0f172a;
+  --res-image-bg: #a5f3fc;
+  --res-image-fg: #0f172a;
+  --res-playlist-bg: #dc2626;
+  --res-playlist-fg: #ffffff;
+  --res-lab-bg: #34d399;
+  --res-lab-fg: #0f172a;
+  --res-document-bg: #bae6fd;
+  --res-document-fg: #0f172a;
+  --res-textbook-bg: #0f766e;
+  --res-textbook-fg: #ffffff;
+  --res-course-bg: #f97316;
+  --res-course-fg: #0f172a;
+  --res-official-bg: #2563eb;
+  --res-official-fg: #ffffff;
+  --res-exam-bg: #f5d0fe;
+  --res-exam-fg: #701a75;
+  --res-assignment-bg: #4f46e5;
+  --res-assignment-fg: #ffffff;
+}
+
+.dark {
+  /* Core shadcn/ui tokens (Dark) */
+  --background: #11111a;
+  --foreground: #f5f3fa;
+  --card: #1b1b26;
+  --card-foreground: #f5f3fa;
+  --popover: #282738;
+  --popover-foreground: #f5f3fa;
+  --primary: #7c3aed;
+  --primary-foreground: #ffffff;
+  --secondary: #242431;
+  --secondary-foreground: #f5f3fa;
+  --muted: #242431;
+  --muted-foreground: #bdb8ca;
+  --accent: #302448;
+  --accent-foreground: #c4b5fd;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --border: #3a3748;
+  --input: #3a3748;
+  --ring: #a78bfa;
+
+  /* Trillis extension tokens (Dark) */
+  --solid-bg: #f5f3fa;
+  --on-ink: #191923;
+  --brand: #a78bfa;
+  --on-brand: #191923;
+  --hero: #251d36;
+  --stage: #0c0c13;
+  --scrim: rgba(0, 0, 0, 0.72);
+  --line-strong: #58546b;
+  --shadow-elevated: 0 16px 40px rgba(0, 0, 0, 0.5);
+
+  /* Media overlay controls over --stage (Dark) */
+  --overlay-bg: rgba(26, 25, 38, 0.88);
+  --overlay-bg-hover: rgba(52, 50, 72, 0.96);
+  --overlay-fg: #f5f3fa;
+  --overlay-bd: rgba(245, 243, 250, 0.18);
+  --overlay-bd-hover: rgba(245, 243, 250, 0.4);
+  --overlay-ring: #c4b5fd;
+  --overlay-shadow: 0 10px 28px rgba(0, 0, 0, 0.62);
+
+  /* 3-tier syllabus accents (Dark) */
+  --tier-chapter-bg: #3b2d1b;
+  --tier-chapter-fg: #ffd78b;
+  --tier-chapter-bd: #6b512c;
+  --tier-lesson-bg: #3d2729;
+  --tier-lesson-fg: #ffb299;
+  --tier-lesson-bd: #734448;
+  --tier-supplement-bg: #173632;
+  --tier-supplement-fg: #81e1d2;
+  --tier-supplement-bd: #286159;
+
+  /* 4 study statuses (Dark) */
+  --status-todo-bg: #242431;
+  --status-todo-fg: #bdb8ca;
+  --status-todo-bd: #3a3748;
+  --status-learning-bg: #302448;
+  --status-learning-fg: #c4b5fd;
+  --status-learning-bd: #7c5fd6;
+  --status-done-bg: #22382c;
+  --status-done-fg: #a5ddb4;
+  --status-done-bd: #39664d;
+  --status-skipped-bg: #242431;
+  --status-skipped-fg: #9e99ad;
+  --status-skipped-bd: #58546b;
+
+  /* Chapter progress bar segments (Dark) */
+  --progress-learning: #fef08a;
+  --progress-done: #a5ddb4;
+
+  /* Non-overlapping feedback tokens (Dark) */
+  --feedback-warning-bg: #3b2d1b;
+  --feedback-warning-fg: #ffd78b;
+  --feedback-warning-bd: #7c5726;
+  --feedback-danger-bg: #3f1f24;
+  --feedback-danger-fg: #fca5a5;
+  --feedback-danger-bd: #8f3a44;
+
+  /* Tier-aware focus tokens (Dark) */
+  --focus-chapter: #ffd78b;
+  --focus-lesson: #ffb299;
+  --focus-supplement: #81e1d2;
+
+  /* 12-kind resource taxonomy badges (Dark) */
+  --res-slides-bg: #3b2d1b;
+  --res-slides-fg: #ffd78b;
+  --res-video-bg: #3e212b;
+  --res-video-fg: #fda4af;
+  --res-audio-bg: #302448;
+  --res-audio-fg: #d8b4fe;
+  --res-image-bg: #16353d;
+  --res-image-fg: #8be9fd;
+  --res-playlist-bg: #471e24;
+  --res-playlist-fg: #fca5a5;
+  --res-lab-bg: #1c382c;
+  --res-lab-fg: #86efac;
+  --res-document-bg: #1d3247;
+  --res-document-fg: #93c5fd;
+  --res-textbook-bg: #173632;
+  --res-textbook-fg: #81e1d2;
+  --res-course-bg: #3d271c;
+  --res-course-fg: #fdba74;
+  --res-official-bg: #252f4b;
+  --res-official-fg: #aebfff;
+  --res-exam-bg: #3b1f3d;
+  --res-exam-fg: #f0abfc;
+  --res-assignment-bg: #29274c;
+  --res-assignment-fg: #c7d2fe;
+}
+
+@theme inline {
+  --font-sans: "DM Sans", "Alan Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fredoka", "Rubik", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  [dir="rtl"],
+  :lang(ar) {
+    line-height: 1.6;
+  }
+}
+
+.trillis-prose-link {
+  text-decoration: none;
+  transition: color 140ms var(--ease-trillis), text-decoration-color 140ms var(--ease-trillis);
+}
+
+.trillis-prose-link:hover,
+.trillis-prose-link:focus-visible {
+  text-decoration: underline dashed 1px;
+  text-underline-offset: 3px;
+}
+
+@keyframes collapsible-down {
+  from {
+    height: 0;
+    opacity: 0;
+  }
+  to {
+    height: var(--radix-collapsible-content-height);
+    opacity: 1;
+  }
+}
+
+@keyframes collapsible-up {
+  from {
+    height: var(--radix-collapsible-content-height);
+    opacity: 1;
+  }
+  to {
+    height: 0;
+    opacity: 0;
+  }
+}
+
+[data-slot="collapsible-content"] {
+  overflow: hidden;
+}
+
+[data-slot="collapsible-content"][data-state="open"] {
+  animation: collapsible-down 200ms var(--ease-trillis);
+}
+
+[data-slot="collapsible-content"][data-state="closed"] {
+  animation: collapsible-up 180ms var(--ease-trillis);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
